@@ -30,13 +30,19 @@ export class ApiError extends Error {
   }
 }
 
-const CSRF_COOKIE = "__Host-fcp_csrftoken";
+// Deployed over https the CSRF cookie is "__Host-fcp_csrftoken"; the local install on the
+// owner's computer (plain http, where Safari keeps no Secure cookies) names it "fcp_csrftoken".
+const CSRF_COOKIES = ["__Host-fcp_csrftoken", "fcp_csrftoken"];
 
-function csrfToken(): string {
-  const match = document.cookie
-    .split("; ")
-    .find((c) => c.startsWith(`${CSRF_COOKIE}=`));
-  return match ? decodeURIComponent(match.slice(CSRF_COOKIE.length + 1)) : "";
+export function csrfToken(): string {
+  const cookies = document.cookie.split("; ");
+  for (const name of CSRF_COOKIES) {
+    const match = cookies.find((c) => c.startsWith(`${name}=`));
+    if (match) {
+      return decodeURIComponent(match.slice(name.length + 1));
+    }
+  }
+  return "";
 }
 
 async function toProblem(response: Response): Promise<Problem> {
