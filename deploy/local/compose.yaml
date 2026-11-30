@@ -93,6 +93,9 @@ services:
 
   antivirus:
     image: clamav/clamav:1.4.3
+    # Published for Intel (amd64) only: Apple silicon Macs run it through Docker Desktop's
+    # emulation; Intel and Linux machines natively.
+    platform: linux/amd64
     restart: unless-stopped
     environment:
       CLAMAV_NO_FRESHCLAMD: "true"

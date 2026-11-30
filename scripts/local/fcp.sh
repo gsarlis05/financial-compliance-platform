@@ -20,6 +20,8 @@ compose() { docker compose --project-directory "$DIR" -f "$DIR/compose.yaml" --e
 say() { printf '%s\n' "$*"; }
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 secret() { python3 -c "import secrets; print(secrets.token_urlsafe($1))"; }
+# SHA-256 checksums: sha256sum on Linux, shasum on macOS (same output and check format).
+sums() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 
 need_docker() {
   command -v docker >/dev/null || die "Docker is not installed. Install Docker Desktop (or Docker Engine) first."
@@ -51,8 +53,9 @@ build() {
     flags=(--network host --secret "id=extra_ca,src=$BUILD_CA" --build-arg HTTPS_PROXY --build-arg https_proxy)
   fi
   say "Building the application images (a few minutes the first time)..."
-  docker build "${flags[@]}" -q -t fcp-backend:local "$ROOT/backend" >/dev/null
-  docker build "${flags[@]}" -q -t fcp-web:local "$ROOT/frontend" >/dev/null
+  # ${flags[@]+...}: an empty list is an error under `set -u` in macOS's bash 3.2.
+  docker build ${flags[@]+"${flags[@]}"} -q -t fcp-backend:local "$ROOT/backend" >/dev/null
+  docker build ${flags[@]+"${flags[@]}"} -q -t fcp-web:local "$ROOT/frontend" >/dev/null
 }
 
 wait_ready() {
@@ -124,7 +127,7 @@ cmd_backup() {
   compose exec -T objectstore tar -C /data -cf - . > "$work/documents.tar"
   cp "$ENV_FILE" "$work/env"
   printf 'created=%s\nversion=%s\n' "$stamp" "$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)" > "$work/manifest"
-  (cd "$work" && sha256sum fcp.dump keycloak.dump documents.tar env manifest > SHA256SUMS)
+  (cd "$work" && sums fcp.dump keycloak.dump documents.tar env manifest > SHA256SUMS)
   out="$BACKUPS/fcp-$stamp.tar.gz"
   umask 077
   tar -C "$work" -czf "$out" .
@@ -139,7 +142,7 @@ cmd_restore() {
   work="$(mktemp -d)"
   trap '[ -n "$work" ] && rm -rf "$work"' EXIT
   tar -C "$work" -xzf "$file"
-  (cd "$work" && sha256sum -c --quiet SHA256SUMS) || die "The backup is damaged (checksums do not match)."
+  (cd "$work" && sums -c --status SHA256SUMS) || die "The backup is damaged (checksums do not match)."
   say "This replaces everything in your local platform with the backup of $(grep '^created=' "$work/manifest" | cut -d= -f2)."
   if [ "${FCP_YES:-}" != "1" ]; then
     read -r -p "Type RESTORE to continue: " answer
