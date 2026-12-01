@@ -189,6 +189,99 @@ describe("Financial statements page (M2-8)", () => {
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });
 
+  it("shows the general ledger of every account and prints it (#269)", async () => {
+    const full = {
+      date_from: "2026-01-01",
+      date_to: "2026-12-31",
+      agrees_with_trial_balance: true,
+      total_debit: "1500.00",
+      total_credit: "1500.00",
+      accounts: [
+        {
+          account_id: "a1300",
+          code: "1300",
+          name: "Bank",
+          name_el: "",
+          opening: "10000.00",
+          total_debit: "0.00",
+          total_credit: "1500.00",
+          closing: "8500.00",
+          lines: [
+            {
+              entry_id: "e2",
+              entry_ref: "GJ-2",
+              accounting_date: "2026-02-10",
+              description: "Rent February",
+              reference: "RENT-02",
+              debit: "0.00",
+              credit: "1500.00",
+              balance: "8500.00",
+            },
+          ],
+        },
+        {
+          account_id: "a3000",
+          code: "3000",
+          name: "Share capital",
+          name_el: "",
+          opening: "-10000.00",
+          total_debit: "0.00",
+          total_credit: "0.00",
+          closing: "-10000.00",
+          lines: [],
+        },
+      ],
+    };
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        asked.push(url);
+        return Promise.resolve(
+          respond(url.includes("/reports/full-ledger") ? full : data),
+        );
+      }),
+    );
+    const { container } = renderPage();
+    await screen.findByRole("table", { name: "Profit and loss" });
+    fireEvent.click(screen.getByRole("tab", { name: "General ledger" }));
+    const gl = await screen.findByRole("table", { name: "General ledger" });
+    expect(within(gl).getByText("1300 · Bank")).toBeInTheDocument();
+    expect(within(gl).getByText("10,000.00 Dr")).toBeInTheDocument();
+    expect(within(gl).getAllByText("8,500.00 Dr")).toHaveLength(2);
+    expect(within(gl).getAllByText("10,000.00 Cr")).toHaveLength(2);
+    expect(within(gl).getByRole("link", { name: "GJ-2" })).toHaveAttribute(
+      "href",
+      "/w/demo/e/ent/entries/e2",
+    );
+    expect(screen.getByTestId("gl-total-debit")).toHaveTextContent("1,500.00");
+    expect(
+      screen.getByText(/agrees with the trial balance/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Print (PDF)" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/reports/full-ledger/export?") as string,
+    );
+
+    fireEvent.change(screen.getByLabelText("Accounts from"), {
+      target: { value: "6000" },
+    });
+    fireEvent.change(screen.getByLabelText("to"), {
+      target: { value: "6999" },
+    });
+    await screen.findByRole("table", { name: "General ledger" });
+    expect(asked.at(-1)).toContain("code_from=6000&code_to=6999");
+    expect(screen.getByRole("link", { name: "Print (PDF)" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("format=pdf") as string,
+    );
+
+    const results = await axe.run(container, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+
   it("explains what blocks the statements and links to the mapping", async () => {
     vi.stubGlobal(
       "fetch",

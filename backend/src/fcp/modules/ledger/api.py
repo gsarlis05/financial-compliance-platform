@@ -28,6 +28,7 @@ from . import (
     corrections,
     dimensions,
     entries,
+    full_ledger,
     fx,
     fxdiff,
     idempotency,
@@ -1586,6 +1587,120 @@ def general_ledger_csv(
         f"general-ledger-{gl.account.code}-{gl.date_to.isoformat()}.csv",
         "general_ledger",
     )
+
+
+# --- the general ledger of every account (#269) -------------------------------------------------
+
+
+class FullLedgerQuery(Schema):
+    date_from: date
+    date_to: date
+    code_from: str = Field(default="", max_length=20)
+    code_to: str = Field(default="", max_length=20)
+
+
+class FullLedgerExportQuery(FullLedgerQuery):
+    format: Literal["pdf", "xlsx", "csv"] = "pdf"
+    lang: Literal["en", "el"] = "en"
+
+
+class FullLedgerLineOut(Schema):
+    entry_id: UUID
+    entry_ref: str
+    accounting_date: date
+    description: str
+    reference: str
+    debit: str
+    credit: str
+    balance: str = Field(description="Running balance, debit positive")
+
+
+class FullLedgerAccountOut(Schema):
+    account_id: UUID
+    code: str
+    name: str
+    name_el: str
+    opening: str
+    lines: list[FullLedgerLineOut]
+    total_debit: str
+    total_credit: str
+    closing: str
+
+
+class FullLedgerOut(Schema):
+    date_from: date
+    date_to: date
+    accounts: list[FullLedgerAccountOut]
+    total_debit: str
+    total_credit: str
+    agrees_with_trial_balance: bool
+
+
+def _full(request: HttpRequest, slug: str, entity_id: UUID, q: FullLedgerQuery) -> Any:
+    ctx = workspace_ctx(request, slug, entity_id)
+    return ctx, full_ledger.build(
+        ctx,
+        entity_id,
+        date_from=q.date_from,
+        date_to=q.date_to,
+        code_from=q.code_from.strip(),
+        code_to=q.code_to.strip(),
+    )
+
+
+@router.get(f"{BASE}/reports/full-ledger", response=FullLedgerOut)
+@requires("reports.read")
+def get_full_ledger(
+    request: HttpRequest, slug: str, entity_id: UUID, q: Query[FullLedgerQuery]
+) -> FullLedgerOut:
+    """Every account's posted lines for the period, with opening, running and closing balances
+    (debit positive), checked against the trial balance."""
+    _, gl = _full(request, slug, entity_id, q)
+    return FullLedgerOut(
+        date_from=gl.date_from, date_to=gl.date_to,
+        accounts=[FullLedgerAccountOut(
+            account_id=b.account_id, code=b.code, name=b.name, name_el=b.name_el,
+            opening=f"{b.opening:.2f}", total_debit=f"{b.total_debit:.2f}",
+            total_credit=f"{b.total_credit:.2f}", closing=f"{b.closing:.2f}",
+            lines=[FullLedgerLineOut(
+                entry_id=ln.entry_id, entry_ref=ln.entry_ref, accounting_date=ln.accounting_date,
+                description=ln.description, reference=ln.reference, debit=f"{ln.debit:.2f}",
+                credit=f"{ln.credit:.2f}", balance=f"{ln.balance:.2f}") for ln in b.lines],
+        ) for b in gl.accounts],
+        total_debit=f"{gl.total_debit:.2f}", total_credit=f"{gl.total_credit:.2f}",
+        agrees_with_trial_balance=gl.agrees_with_trial_balance,
+    )  # fmt: skip
+
+
+_FULL_TYPES = {
+    "pdf": "application/pdf",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "csv": "text/csv; charset=utf-8",
+}
+
+
+@router.get(f"{BASE}/reports/full-ledger/export")
+@requires("reports.export")
+def export_full_ledger(
+    request: HttpRequest, slug: str, entity_id: UUID, q: Query[FullLedgerExportQuery]
+) -> HttpResponse:
+    """The general ledger as a PDF to print (landscape, page numbers), XLSX or CSV; audited."""
+    ctx, gl = _full(request, slug, entity_id, q)
+    generated = timezone.localtime()
+    content: str | bytes
+    if q.format == "csv":
+        content = full_ledger.to_csv(gl, q.lang)
+    elif q.format == "xlsx":
+        content = full_ledger.to_xlsx(gl, q.lang, generated=generated)
+    else:
+        content = full_ledger.to_pdf(gl, q.lang, generated=generated)
+    filename = f"general-ledger-{gl.date_from.isoformat()}-{gl.date_to.isoformat()}.{q.format}"
+    audit(tenant_id=ctx.tenant.id, actor_user_id=ctx.user.id, action="reports.exported",
+          subject_type="report", subject_id="general_ledger_all", entity_id=entity_id,
+          changes={"format": q.format, "filename": filename, "lines": gl.line_count})  # fmt: skip
+    response = HttpResponse(content, content_type=_FULL_TYPES[q.format])
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
 
 
 # --- integrity checks (M1-11) --------------------------------------------------------------------

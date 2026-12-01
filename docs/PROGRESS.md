@@ -9,6 +9,11 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**General ledger of every account** (2026-12-01, #269): a General ledger tab on the financial
+statements screen shows every account's opening balance, posted lines with running balances and
+closing balance for a period (optionally a range of codes), checked against the trial balance, and
+prints as a landscape PDF with page numbers, or exports to XLSX and CSV.
+
 **General journal** (2026-12-01, #263; ADR-0073; [guide](user-guide/general-journal.md)): one
 line is one entry, with the amount or the net typed and the VAT worked out from the code. Lines
 are kept as drafts and sent for approval together. Accounts, customers and suppliers are chosen
