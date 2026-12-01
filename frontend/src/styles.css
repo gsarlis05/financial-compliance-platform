@@ -996,6 +996,16 @@ ul.checklist li {
   color: var(--muted);
 }
 
+/* General ledger of every account (#269) */
+.full-ledger .heading-row th {
+  text-align: start;
+  padding-top: 0.9rem;
+}
+.full-ledger .subtotal-row td {
+  font-weight: 600;
+  border-bottom: 2px solid var(--border);
+}
+
 /* General journal (#263): one wide line per entry. The page may use the whole screen, the boxes
    are wide enough for a code and a name, and the table grows while a search list is open, so the
    list is never cut off by the table's scroll edge (the same holds on the New entry screen). */
