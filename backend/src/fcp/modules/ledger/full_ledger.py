@@ -1,9 +1,9 @@
 """The general ledger of every account (#269): the detailed ledger, to read, print or export.
 
-For a period (and optionally a range of account codes), every account with a balance or a
-movement: its opening balance, every posted line in date order with a running balance, and its
-closing balance. Balances are signed debit-positive and shown as "Dr" or "Cr". Posted entries
-only, as in every report.
+For a period (and optionally one account or heading with everything under it, or a range of
+account codes), every account with a balance or a movement: its opening balance, every posted
+line in date order with a running balance, and its closing balance. Balances are signed
+debit-positive and shown as "Dr" or "Cr". Posted entries only, as in every report.
 
 The report checks itself against the trial balance: each account's closing balance must equal its
 trial balance at the end of the period, and, for the whole chart, the debits equal the credits.
@@ -71,17 +71,19 @@ class FullLedger:
     total_debit: Decimal
     total_credit: Decimal
     agrees_with_trial_balance: bool
+    # The account chosen, with every account under it when it is a heading: (code, name, name_el).
+    account: tuple[str, str, str] | None = None
 
     @property
     def whole_chart(self) -> bool:
-        return not self.code_from and not self.code_to
+        return not self.code_from and not self.code_to and self.account is None
 
     @property
     def line_count(self) -> int:
         return sum(len(a.lines) for a in self.accounts)
 
 
-def build(
+def build(  # noqa: PLR0913 - the period and three optional filters
     ctx: WorkspaceContext,
     entity_id: UUID,
     *,
@@ -89,6 +91,7 @@ def build(
     date_to: date,
     code_from: str = "",
     code_to: str = "",
+    account_id: UUID | None = None,
 ) -> FullLedger:
     entity = get_entity(ctx, entity_id, "reports.read")
     if date_to < date_from:
@@ -101,6 +104,16 @@ def build(
         accounts = accounts.filter(code__gte=code_from)
     if code_to:
         accounts = accounts.filter(code__lte=code_to)
+    chosen = None
+    if account_id is not None:
+        everything = list(Account.objects.filter(legal_entity=entity))
+        chosen = next((a for a in everything if a.id == account_id), None)
+        if chosen is None:
+            raise ValidationFailedError(
+                "Choose an account of this entity.", field_errors={"account_id": ["not found"]}
+            )
+        under = _with_descendants(chosen.id, everything)
+        accounts = accounts.filter(id__in=under)
     chart = {a.id: a for a in accounts}
     with connection.cursor() as cursor:
         cursor.execute(
@@ -181,7 +194,7 @@ def build(
     )
     total_debit = sum((b.total_debit for b in blocks), ZERO)
     total_credit = sum((b.total_credit for b in blocks), ZERO)
-    if not code_from and not code_to:
+    if not code_from and not code_to and chosen is None:
         agrees = agrees and total_debit == total_credit
     return FullLedger(
         entity.legal_name,
@@ -193,7 +206,23 @@ def build(
         total_debit,
         total_credit,
         agrees,
+        (chosen.code, chosen.name, chosen.name_el) if chosen else None,
     )
+
+
+def _with_descendants(root: UUID, accounts: list[Any]) -> set[UUID]:
+    """The account and every account under it (a heading's whole branch of the chart)."""
+    children: dict[UUID, list[UUID]] = {}
+    for a in accounts:
+        if a.parent_id is not None:
+            children.setdefault(a.parent_id, []).append(a.id)
+    found, todo = {root}, [root]
+    while todo:
+        for child in children.get(todo.pop(), []):
+            if child not in found:
+                found.add(child)
+                todo.append(child)
+    return found
 
 
 # --- exports ------------------------------------------------------------------------------------
@@ -235,7 +264,13 @@ def _scope(gl: FullLedger, lang: Lang) -> str:
     t = _TEXT[lang]
     if gl.whole_chart:
         return ""
-    return f" · {t['accounts']} {gl.code_from or '…'}\u2013{gl.code_to or '…'}"
+    parts = []
+    if gl.account is not None:
+        code, name, name_el = gl.account
+        parts.append(f"{code} {name_el if lang == 'el' and name_el else name}")
+    if gl.code_from or gl.code_to:
+        parts.append(f"{t['accounts']} {gl.code_from or '…'}\u2013{gl.code_to or '…'}")
+    return "".join(f" · {p}" for p in parts)
 
 
 def to_csv(gl: FullLedger, lang: Lang = "en") -> str:

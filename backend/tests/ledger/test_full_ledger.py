@@ -74,6 +74,33 @@ def test_a_range_of_accounts_and_the_checks(ledger: dict[str, Any]) -> None:
     assert "before its start" in refused["detail"]
 
 
+def test_one_account_or_a_heading_with_everything_under_it(ledger: dict[str, Any]) -> None:
+    acc = ledger["accounts"]
+    heading = get(ledger, f"date_from=2026-03-01&date_to=2026-05-31&account_id={acc['6']['id']}")
+    assert [a["code"] for a in heading["accounts"]] == ["6100", "6200"]
+    rent = heading["accounts"][0]
+    assert (rent["opening"], rent["closing"]) == ("1500.00", "3000.00")
+    assert [ln["reference"] for ln in rent["lines"]] == ["RENT-03"]
+    assert (heading["total_debit"], heading["total_credit"]) == ("1750.00", "0.00")
+    assert heading["agrees_with_trial_balance"] is True
+    one = get(ledger, f"date_from=2026-01-01&date_to=2026-12-31&account_id={acc['1300']['id']}")
+    assert [a["code"] for a in one["accounts"]] == ["1300"]
+    assert one["accounts"][0]["closing"] == "6750.00"
+    both = get(ledger, f"date_from=2026-01-01&date_to=2026-12-31&account_id={acc['6']['id']}"
+                       "&code_from=6200")  # fmt: skip
+    assert [a["code"] for a in both["accounts"]] == ["6200"]
+    missing = "00000000-0000-0000-0000-000000000000"
+    refused = get(ledger, f"date_from=2026-01-01&date_to=2026-12-31&account_id={missing}", 422)
+    assert "Choose an account" in refused["detail"]
+    exported = ledger["client"].get(
+        f"{ledger['base']}/reports/full-ledger/export?date_from=2026-03-01&date_to=2026-05-31"
+        f"&account_id={acc['6']['id']}&format=xlsx")  # fmt: skip
+    assert exported.status_code == 200
+    sheet = load_workbook(io.BytesIO(exported.content)).active
+    assert sheet is not None
+    assert any("6 Operating expenses" in str(sheet.cell(r, 1).value) for r in range(1, 4))
+
+
 @pytest.mark.parametrize("lang", ["en", "el"])
 def test_exports_print_and_are_audited(ledger: dict[str, Any], lang: str) -> None:
     c, base = ledger["client"], ledger["base"]

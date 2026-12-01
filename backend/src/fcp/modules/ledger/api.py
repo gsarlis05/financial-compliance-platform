@@ -1673,6 +1673,7 @@ class FullLedgerQuery(Schema):
     date_to: date
     code_from: str = Field(default="", max_length=20)
     code_to: str = Field(default="", max_length=20)
+    account_id: UUID | None = None
 
 
 class FullLedgerExportQuery(FullLedgerQuery):
@@ -1721,6 +1722,7 @@ def _full(request: HttpRequest, slug: str, entity_id: UUID, q: FullLedgerQuery) 
         date_to=q.date_to,
         code_from=q.code_from.strip(),
         code_to=q.code_to.strip(),
+        account_id=q.account_id,
     )
 
 
