@@ -7,6 +7,7 @@
 #   scripts/local/fcp.sh restore backups/fcp-....tar.gz    replace everything with a backup
 #   scripts/local/fcp.sh upgrade                           backup, rebuild from this checkout, migrate
 #   scripts/local/fcp.sh verify                            audit chain, ledger and actuals checks
+#   scripts/local/fcp.sh showcase [--owner EMAIL]          add the fictional showcase company
 #
 # Everything runs in Docker and listens on 127.0.0.1 only. Nothing is sent anywhere.
 set -euo pipefail
@@ -196,5 +197,9 @@ case "${1:-}" in
   restore) shift; cmd_restore "$@" ;;
   upgrade) cmd_upgrade ;;
   verify) cmd_verify ;;
+  showcase)
+    need_docker; shift
+    say "Adding the showcase company (fictional data). This takes several minutes..."
+    compose exec -T api python -m fcp.devtools.showcase "$@" ;;
   *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

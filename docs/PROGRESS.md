@@ -7,7 +7,15 @@ The single place to see where implementation stands. It is updated with every PR
 depends on a chat session. Until 2026-11-16 branches were stacked (each PR targeted the previous one); since the
 consolidation every new PR targets `main`.
 
-## Status (updated 2026-11-26)
+## Status (updated 2026-12-01)
+
+**A showcase company for presenting version 1** (2026-12-01, branch `claude/showcase`, on top of
+`claude/mac-local`; no issue yet, as GitHub access from the session is down): `fcp.sh showcase` (or
+`python -m fcp.devtools.showcase` in development) loads the fictional Olive Coast Roasters Ltd,
+January 2025 to November 2026, through the API into a one-person workspace of the person who
+signed in. See [Install version 1 on your computer](user-guide/install-on-your-computer.md).
+
+### Status of 2026-11-26
 
 **Real books readiness is complete** (2026-11-26, brief 26): bank statements from the four banks
 recognised from the file, the chart, customers and suppliers, opening balances and open invoices

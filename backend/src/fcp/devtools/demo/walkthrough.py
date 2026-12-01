@@ -22,6 +22,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+from django.conf import settings
 from django.db.models import F
 from django.test import Client
 
@@ -58,7 +59,7 @@ class DemoClient(Client):
         """Multipart upload, as the SPA sends a statement file."""
         from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: PLC0415
 
-        csrf = self.cookies["__Host-fcp_csrftoken"].value
+        csrf = self.cookies[settings.CSRF_COOKIE_NAME].value
         form = {"file": SimpleUploadedFile(name, content), "format": fmt}
         response = self.post(path, form, headers={"X-CSRFToken": csrf})
         if response.status_code != expect:
@@ -72,7 +73,7 @@ class DemoClient(Client):
                         **form: str) -> Any:  # fmt: skip
         from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: PLC0415
 
-        csrf = self.cookies["__Host-fcp_csrftoken"].value
+        csrf = self.cookies[settings.CSRF_COOKIE_NAME].value
         data = {"file": SimpleUploadedFile(name, content), **form}
         response = self.post(path, data, headers={"X-CSRFToken": csrf})
         if response.status_code != expect:
@@ -85,7 +86,7 @@ class DemoClient(Client):
     def call(self, method: str, path: str, body: Any = None, expect: int = 200) -> Any:
         headers = {}
         if method != "GET":
-            headers["X-CSRFToken"] = self.cookies["__Host-fcp_csrftoken"].value
+            headers["X-CSRFToken"] = self.cookies[settings.CSRF_COOKIE_NAME].value
         response = self.generic(
             method,
             path,
@@ -555,7 +556,7 @@ def _vat(owner: "DemoClient", accountant: "DemoClient", base: str, year: int) ->
 def _export_and_deletion(owner: "DemoClient", slug: str) -> dict[str, Any]:
     """The full export of the workspace, checked against its own manifest; and the two-step
     deletion of a throwaway workspace, cancelled inside the grace period (M5-6)."""
-    csrf = owner.cookies["__Host-fcp_csrftoken"].value
+    csrf = owner.cookies[settings.CSRF_COOKIE_NAME].value
     response = owner.post(f"/api/w/{slug}/export", "{}", content_type="application/json",
                           headers={"X-CSRFToken": csrf})  # fmt: skip
     if response.status_code != 200:

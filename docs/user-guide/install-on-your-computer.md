@@ -61,6 +61,24 @@ When a new version is ready:
 
 The same checks also run every night.
 
+## A showcase company, to present the platform
+`scripts/local/fcp.sh showcase` adds a separate workspace, **Olive Coast Roasters (showcase)**,
+that you own. It is a coffee roaster in Limassol, and it is entirely made up: the company, its
+customers, suppliers, invoices and bank statements are invented. It takes about 10 to 15 minutes.
+
+It holds books from January 2025 to November 2026, as they would stand on 1 December 2026:
+- 2025 is closed, with its corporate tax estimate. In 2026, January to September are locked,
+  October is soft-closed and November is open.
+- Seven VAT quarters were prepared, finalised, recorded as filed (with made-up references:
+  nothing was sent anywhere) and settled.
+- There are 23 monthly bank statements, matched and reconciled to October. Three November lines
+  are left for you to resolve, and two supplier bills wait for your approval.
+- The fixed assets, the equipment loan, a 2026 budget, goals, the 13-week cash forecast, a plan
+  to the end of 2028 with three scenarios, and the October management pack are all there.
+
+Choose it in the workspace list at the top of the app. Your own workspaces are not touched.
+If more than one person has signed in on this computer, add `--owner you@example.com`.
+
 ## If something goes wrong
 - `scripts/local/fcp.sh status` shows which parts are running.
 - `scripts/local/fcp.sh logs api` shows the last messages of a part (`api`, `worker`, `jobs`,
