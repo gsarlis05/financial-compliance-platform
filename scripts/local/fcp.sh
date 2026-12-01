@@ -178,9 +178,14 @@ cmd_verify() {
 cmd_upgrade() {
   need_docker
   [ -f "$ENV_FILE" ] || die "Not installed yet."
+  # The backup needs the database and the documents store running, even if the app was stopped.
+  compose up -d postgres objectstore
+  for _ in $(seq 1 60); do compose exec -T postgres pg_isready -U postgres -d fcp >/dev/null 2>&1 && break; sleep 2; done
   cmd_backup
   build
   compose up -d   # the migrate service runs first; the API waits for it
+  # The web server resolves the API's address when it starts: restart it, as the API was recreated.
+  compose restart web >/dev/null
   wait_ready
   cmd_verify
   say "Upgraded to $(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo 'this checkout')."
