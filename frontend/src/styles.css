@@ -1040,3 +1040,24 @@ main:has(.journal) {
 .journal input[aria-label^="Περιγραφή"] {
   min-width: 9.5rem;
 }
+
+/* Sales invoices (#267) */
+.invoice-editor .radio-row {
+  border: 0;
+  padding: 0;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.invoice-editor input.qty {
+  width: 5rem;
+}
+.invoice-editor .strong {
+  font-weight: 700;
+}
+img.invoice-logo {
+  max-height: 4rem;
+  max-width: 12rem;
+  display: block;
+  margin-top: 0.5rem;
+}

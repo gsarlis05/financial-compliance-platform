@@ -9,6 +9,13 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Sales invoices** (2026-12-01, #267; ADR-0074; [guide](user-guide/invoices.md)): invoices
+are prepared with lines (quantity, price, VAT code, income account) and live totals, cash or on
+credit, and sent for approval. Approval gives the next gap-free number (INV-2026-0001), fixes the
+invoice, and posts the entry: receivables for the customer, or the chosen bank account, against
+revenue and output VAT. The PDF shows the company details and logo in English or Greek, and a
+credit note (CN-2026-0001) reverses the entry.
+
 **General ledger of every account** (2026-12-01, #269): a General ledger tab on the financial
 statements screen shows every account's opening balance, posted lines with running balances and
 closing balance for a period (optionally a range of codes), checked against the trial balance, and

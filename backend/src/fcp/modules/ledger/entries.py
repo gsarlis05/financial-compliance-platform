@@ -619,9 +619,11 @@ def create_draft(  # noqa: PLR0913 - keyword-only options
     correction_reason: str = "",
     source: str = JournalEntry.Source.MANUAL,
     mirror: bool = False,
+    prepared_by: Any = None,
 ) -> JournalEntry:
     """``mirror``: a reversal copying a posted entry's lines; its dimension values may have been
-    deactivated since, which must not prevent correcting the books."""
+    deactivated since, which must not prevent correcting the books. ``prepared_by``: the person
+    who prepared the source document (an invoice), when it is not the one creating the entry."""
     entity = get_entity(ctx, entity_id, "ledger.entry.create")
     _check_currency(entity, data.currency)
     lines = _validated_lines(entity, data.lines, mirror=mirror)
@@ -639,7 +641,7 @@ def create_draft(  # noqa: PLR0913 - keyword-only options
         reverses_entry=reverses_entry,
         related_entry=related_entry,
         correction_reason=correction_reason,
-        prepared_by=ctx.user,
+        prepared_by=prepared_by or ctx.user,
     )
     _write_lines(ctx, entry, lines)
     _audit(

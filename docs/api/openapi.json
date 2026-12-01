@@ -4823,6 +4823,32 @@
         "title": "CreatedEntryOut",
         "type": "object"
       },
+      "CreditIn": {
+        "properties": {
+          "on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On"
+          },
+          "reason": {
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "CreditIn",
+        "type": "object"
+      },
       "CsvMappingIn": {
         "properties": {
           "amount": {
@@ -9889,6 +9915,430 @@
         "title": "InvitationOut",
         "type": "object"
       },
+      "InvoiceIn": {
+        "properties": {
+          "cash_account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Account Id"
+          },
+          "customer_address": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Customer Address",
+            "type": "string"
+          },
+          "customer_id": {
+            "format": "uuid",
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "issue_date": {
+            "format": "date",
+            "title": "Issue Date",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLineIn"
+            },
+            "maxItems": 100,
+            "title": "Lines",
+            "type": "array"
+          },
+          "notes": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Notes",
+            "type": "string"
+          },
+          "payment": {
+            "enum": [
+              "CREDIT",
+              "CASH"
+            ],
+            "title": "Payment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issue_date",
+          "customer_id",
+          "payment",
+          "lines"
+        ],
+        "title": "InvoiceIn",
+        "type": "object"
+      },
+      "InvoiceLineIn": {
+        "properties": {
+          "description": {
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "revenue_account_id": {
+            "format": "uuid",
+            "title": "Revenue Account Id",
+            "type": "string"
+          },
+          "unit_price": {
+            "pattern": "^\\d{1,15}(\\.\\d{1,2})?$",
+            "title": "Unit Price",
+            "type": "string"
+          },
+          "vat_code_id": {
+            "maxLength": 40,
+            "title": "Vat Code Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unit_price",
+          "vat_code_id",
+          "revenue_account_id"
+        ],
+        "title": "InvoiceLineIn",
+        "type": "object"
+      },
+      "InvoiceLineOut": {
+        "properties": {
+          "description": {
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "net": {
+            "title": "Net",
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "revenue_account_id": {
+            "format": "uuid",
+            "title": "Revenue Account Id",
+            "type": "string"
+          },
+          "unit_price": {
+            "pattern": "^\\d{1,15}(\\.\\d{1,2})?$",
+            "title": "Unit Price",
+            "type": "string"
+          },
+          "vat": {
+            "title": "Vat",
+            "type": "string"
+          },
+          "vat_code_id": {
+            "maxLength": 40,
+            "title": "Vat Code Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unit_price",
+          "vat_code_id",
+          "revenue_account_id",
+          "net",
+          "vat"
+        ],
+        "title": "InvoiceLineOut",
+        "type": "object"
+      },
+      "InvoiceOut": {
+        "properties": {
+          "approved_by": {
+            "title": "Approved By",
+            "type": "string"
+          },
+          "cash_account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Account Id"
+          },
+          "credit_entry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit Entry Id"
+          },
+          "credit_note_number": {
+            "title": "Credit Note Number",
+            "type": "string"
+          },
+          "credit_reason": {
+            "title": "Credit Reason",
+            "type": "string"
+          },
+          "customer_address": {
+            "title": "Customer Address",
+            "type": "string"
+          },
+          "customer_id": {
+            "format": "uuid",
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "gross": {
+            "title": "Gross",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issue_date": {
+            "format": "date",
+            "title": "Issue Date",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "net": {
+            "title": "Net",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "payment": {
+            "title": "Payment",
+            "type": "string"
+          },
+          "prepared_by": {
+            "title": "Prepared By",
+            "type": "string"
+          },
+          "rejection_reason": {
+            "title": "Rejection Reason",
+            "type": "string"
+          },
+          "self_approved": {
+            "title": "Self Approved",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "vat": {
+            "title": "Vat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "number",
+          "issue_date",
+          "due_date",
+          "customer_id",
+          "customer_name",
+          "customer_address",
+          "payment",
+          "cash_account_id",
+          "notes",
+          "net",
+          "vat",
+          "gross",
+          "lines",
+          "entry_id",
+          "prepared_by",
+          "approved_by",
+          "self_approved",
+          "rejection_reason",
+          "credit_note_number",
+          "credit_reason",
+          "credit_entry_id"
+        ],
+        "title": "InvoiceOut",
+        "type": "object"
+      },
+      "InvoiceSettingsIO": {
+        "properties": {
+          "address": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Address",
+            "type": "string"
+          },
+          "bank_name": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Bank Name",
+            "type": "string"
+          },
+          "bic": {
+            "default": "",
+            "maxLength": 11,
+            "title": "Bic",
+            "type": "string"
+          },
+          "email": {
+            "default": "",
+            "maxLength": 320,
+            "title": "Email",
+            "type": "string"
+          },
+          "footer": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Footer",
+            "type": "string"
+          },
+          "iban": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Iban",
+            "type": "string"
+          },
+          "phone": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Phone",
+            "type": "string"
+          },
+          "vat_no": {
+            "default": "",
+            "maxLength": 30,
+            "title": "Vat No",
+            "type": "string"
+          }
+        },
+        "title": "InvoiceSettingsIO",
+        "type": "object"
+      },
+      "InvoiceSettingsOut": {
+        "properties": {
+          "address": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Address",
+            "type": "string"
+          },
+          "bank_name": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Bank Name",
+            "type": "string"
+          },
+          "bic": {
+            "default": "",
+            "maxLength": 11,
+            "title": "Bic",
+            "type": "string"
+          },
+          "email": {
+            "default": "",
+            "maxLength": 320,
+            "title": "Email",
+            "type": "string"
+          },
+          "footer": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Footer",
+            "type": "string"
+          },
+          "has_logo": {
+            "title": "Has Logo",
+            "type": "boolean"
+          },
+          "iban": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Iban",
+            "type": "string"
+          },
+          "phone": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Phone",
+            "type": "string"
+          },
+          "vat_no": {
+            "default": "",
+            "maxLength": 30,
+            "title": "Vat No",
+            "type": "string"
+          }
+        },
+        "required": [
+          "has_logo"
+        ],
+        "title": "InvoiceSettingsOut",
+        "type": "object"
+      },
       "JournalIn": {
         "properties": {
           "lines": {
@@ -13206,6 +13656,21 @@
         "title": "PackOut",
         "type": "object"
       },
+      "PdfQuery": {
+        "properties": {
+          "lang": {
+            "default": "en",
+            "enum": [
+              "en",
+              "el"
+            ],
+            "title": "Lang",
+            "type": "string"
+          }
+        },
+        "title": "PdfQuery",
+        "type": "object"
+      },
       "PeriodIn": {
         "properties": {
           "date_from": {
@@ -14826,6 +15291,20 @@
         ],
         "title": "RateType",
         "type": "string"
+      },
+      "ReasonIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ReasonIn",
+        "type": "object"
       },
       "ReconcileIn": {
         "properties": {
@@ -31733,6 +32212,824 @@
         "summary": "Import Template",
         "tags": [
           "onboarding"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/invoice-settings": {
+      "get": {
+        "operationId": "fcp_modules_invoicing_api_get_settings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceSettingsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Settings",
+        "tags": [
+          "invoicing"
+        ]
+      },
+      "put": {
+        "description": "The company details the invoice PDF shows (address, VAT no., bank details, footer).",
+        "operationId": "fcp_modules_invoicing_api_put_settings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceSettingsIO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceSettingsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Put Settings",
+        "tags": [
+          "invoicing"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/invoice-settings/logo": {
+      "get": {
+        "operationId": "fcp_modules_invoicing_api_get_logo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Logo",
+        "tags": [
+          "invoicing"
+        ]
+      },
+      "post": {
+        "description": "A PNG or JPEG logo of at most 500 KB, shown at the top of every invoice.",
+        "operationId": "fcp_modules_invoicing_api_put_logo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "title": "File",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceSettingsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Put Logo",
+        "tags": [
+          "invoicing"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/invoices": {
+      "get": {
+        "operationId": "fcp_modules_invoicing_api_list_invoices",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InvoiceOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Invoices",
+        "tags": [
+          "invoicing"
+        ]
+      },
+      "post": {
+        "description": "A draft invoice. Nothing is numbered or posted until it is approved.",
+        "operationId": "fcp_modules_invoicing_api_create_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Create Invoice",
+        "tags": [
+          "invoicing"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/invoices/{invoice_id}": {
+      "delete": {
+        "operationId": "fcp_modules_invoicing_api_delete_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Delete Invoice",
+        "tags": [
+          "invoicing"
+        ]
+      },
+      "get": {
+        "operationId": "fcp_modules_invoicing_api_get_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Invoice",
+        "tags": [
+          "invoicing"
+        ]
+      },
+      "put": {
+        "operationId": "fcp_modules_invoicing_api_update_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Update Invoice",
+        "tags": [
+          "invoicing"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/invoices/{invoice_id}/approve": {
+      "post": {
+        "description": "Issue the invoice: the next number, its fixed details and its posted entry (cash or on\ncredit). A draft can be approved directly only in a one-person workspace.",
+        "operationId": "fcp_modules_invoicing_api_approve_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Approve Invoice",
+        "tags": [
+          "invoicing"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/invoices/{invoice_id}/credit": {
+      "post": {
+        "description": "A credit note for the whole invoice (CN-YYYY-NNNN): its entry is reversed, with the\nreason; the invoice itself never changes.",
+        "operationId": "fcp_modules_invoicing_api_credit_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Credit Invoice",
+        "tags": [
+          "invoicing"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/invoices/{invoice_id}/pdf": {
+      "get": {
+        "description": "The invoice as a PDF (a draft is marked as not an invoice); audited.",
+        "operationId": "fcp_modules_invoicing_api_invoice_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "el"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Invoice Pdf",
+        "tags": [
+          "invoicing"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/invoices/{invoice_id}/reject": {
+      "post": {
+        "operationId": "fcp_modules_invoicing_api_reject_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Reject Invoice",
+        "tags": [
+          "invoicing"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/invoices/{invoice_id}/submit": {
+      "post": {
+        "operationId": "fcp_modules_invoicing_api_submit_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invoice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Submit Invoice",
+        "tags": [
+          "invoicing"
         ]
       }
     },

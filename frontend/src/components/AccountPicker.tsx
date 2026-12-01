@@ -88,7 +88,13 @@ export function AccountPicker({
         setTyped(null);
         onChange(o.value);
       }}
-      onLeave={() => setTyped(null)}
+      onLeave={() => {
+        // A whole code typed before the list had loaded is still chosen on leaving the box.
+        if (typed !== null) {
+          onText(typed);
+        }
+        setTyped(null);
+      }}
     />
   );
 }

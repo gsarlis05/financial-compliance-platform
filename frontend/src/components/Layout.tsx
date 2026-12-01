@@ -210,6 +210,7 @@ function MainNav({ base }: { base: string }) {
       label: "nav.group.parties",
       links: [
         [`${base}/counterparties`, "nav.counterparties"],
+        [`${base}/invoices`, "nav.invoices"],
         [`${base}/receivables`, "nav.receivables"],
       ],
     },

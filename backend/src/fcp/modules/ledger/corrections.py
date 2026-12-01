@@ -8,6 +8,7 @@ There is no "edit posted entry" path anywhere. Errors are corrected by:
 """
 
 from datetime import date, timedelta
+from typing import Any
 from uuid import UUID
 
 from django.db import IntegrityError, transaction
@@ -62,8 +63,10 @@ def reverse(
     *,
     reason: str,
     reversal_date: date | None = None,
+    prepared_by: Any = None,
 ) -> JournalEntry:
-    """Create the reversal as a draft; it follows the normal approval workflow to be posted."""
+    """Create the reversal as a draft; it follows the normal approval workflow to be posted.
+    ``prepared_by``: the person who prepared the source document (an invoice's credit note)."""
     get_entity(ctx, entity_id, "ledger.entry.create")
     reason = _require_reason(reason)
     original = entries.get_entry(ctx, entity_id, entry_id, lock=True)
@@ -86,11 +89,11 @@ def reverse(
         )
     return create_reversal(
         ctx, entity_id, original, reason=reason,
-        accounting_date=_reversal_date(original, reversal_date),
+        accounting_date=_reversal_date(original, reversal_date), prepared_by=prepared_by,
     )  # fmt: skip
 
 
-def create_reversal(
+def create_reversal(  # noqa: PLR0913 - keyword-only parts of a reversal
     ctx: WorkspaceContext,
     entity_id: UUID,
     original: JournalEntry,
@@ -98,6 +101,7 @@ def create_reversal(
     reason: str,
     accounting_date: date,
     use_adjustment_period: bool = False,
+    prepared_by: Any = None,
 ) -> JournalEntry:
     """A draft mirroring a posted entry (debits and credits swapped, same tags)."""
     mirrored = [
@@ -146,6 +150,7 @@ def create_reversal(
                 mirror=True,
                 reverses_entry=original,
                 correction_reason=reason,
+                prepared_by=prepared_by,
             )
     except IntegrityError:
         raise AlreadyReversedError("This entry has already been reversed.") from None
