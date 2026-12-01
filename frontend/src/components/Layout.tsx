@@ -204,6 +204,7 @@ function MainNav({ base }: { base: string }) {
       label: "nav.group.bookkeeping",
       links: [
         [`${base}/entries`, "nav.entries"],
+        [`${base}/journal`, "nav.journal"],
         [`${base}/approvals`, "nav.approvals"],
         [`${base}/bank`, "nav.bank"],
         [`${base}/fixed-assets`, "nav.fixedAssets"],

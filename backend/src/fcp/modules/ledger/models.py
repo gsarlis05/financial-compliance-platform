@@ -727,3 +727,46 @@ class VatFavourite(TenantOwned):
                 fields=["legal_entity", "user", "vat_code"], name="ledger_vat_favourite_once"
             ),
         ]
+
+
+class JournalDraftLine(TenantOwned):
+    """A line of a person's general journal (#263): one line is one whole entry, kept as a draft
+    until it is sent for approval. Then it becomes a normal journal entry and the line is removed.
+    It is never part of the books by itself.
+
+    ``account_kind`` says what ``account_ref`` names: a ledger account, a customer (posted to the
+    receivables control account) or a supplier (the payables control account); the same for the
+    balancing side. ``typed`` says which figure the person entered: the amount including VAT or
+    the net amount; the other figures are worked out from the VAT code. All checks run when the
+    line is sent, so an unfinished line can be kept."""
+
+    class Kind(models.TextChoices):
+        NONE = "", "None"
+        ACCOUNT = "ACCOUNT"
+        CUSTOMER = "CUSTOMER"
+        SUPPLIER = "SUPPLIER"
+
+    class Typed(models.TextChoices):
+        AMOUNT = "AMOUNT"
+        NET = "NET"
+
+    legal_entity = models.ForeignKey(LEGAL_ENTITY, on_delete=models.PROTECT, related_name="+")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    position = models.PositiveIntegerField()
+    accounting_date = models.DateField(null=True, blank=True)
+    document_no = models.CharField(max_length=50, blank=True)
+    description = models.CharField(max_length=500, blank=True)
+    account_kind = models.CharField(max_length=8, choices=Kind.choices, blank=True)
+    account_ref = models.UUIDField(null=True, blank=True)
+    balancing_kind = models.CharField(max_length=8, choices=Kind.choices, blank=True)
+    balancing_ref = models.UUIDField(null=True, blank=True)
+    vat_code_id = models.CharField(max_length=40, blank=True)
+    typed = models.CharField(max_length=6, choices=Typed.choices, default=Typed.AMOUNT)
+    value = models.DecimalField(max_digits=19, decimal_places=2, null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "ledger_journal_draft_line"
+        indexes = [
+            models.Index(fields=["legal_entity", "user", "position"], name="ledger_jdl_order")
+        ]
