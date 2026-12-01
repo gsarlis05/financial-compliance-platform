@@ -18,6 +18,7 @@ _TEXT: dict[str, dict[str, str]] = json.loads(
 # Page layout in points. ReportLab takes floats; these are sizes, never amounts.
 BODY, LEADING = 9, 11.5  # fcp-lint: allow-float (PDF layout, not an amount)
 RULE = 0.6  # fcp-lint: allow-float (PDF layout, not an amount)
+WATERMARK = (0.85, 0.2, 0.2, 0.18)  # fcp-lint: allow-float (a colour: red, green, blue, alpha)
 
 
 def _money(value: str | Decimal, lang: Lang) -> str:
@@ -72,7 +73,7 @@ def render(  # noqa: PLR0915 - one page laid out top to bottom
         canvas.drawRightString(d.pagesize[0] - 18 * mm, 10 * mm, f"{t['page']} {d.page}")
         if status in ("DRAFT", "SUBMITTED", "CREDITED"):
             canvas.setFont(bold, 46)
-            canvas.setFillColor(colors.Color(0.85, 0.2, 0.2, alpha=0.18))
+            canvas.setFillColor(colors.Color(*WATERMARK[:3], alpha=WATERMARK[3]))
             canvas.translate(d.pagesize[0] / 2, d.pagesize[1] / 2)
             canvas.rotate(35)
             word = t["credited"] if status == "CREDITED" else t["draft"].split(" ")[0]
