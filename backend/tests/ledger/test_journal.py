@@ -37,8 +37,8 @@ def test_split_keeps_the_typed_figure_and_balances(
 
 
 def party(books: dict[str, Any], code: str, kind: str) -> str:
-    made = books["client"].post_json(f"{books['base']}/counterparties",
-                                     {"code": code, "name": f"{code} Ltd", "kind": kind})  # fmt: skip
+    body = {"code": code, "name": f"{code} Ltd", "kind": kind}
+    made = books["client"].post_json(f"{books['base']}/counterparties", body)
     assert made.status_code == 201, made.content
     return str(made.json()["id"])
 
@@ -83,8 +83,9 @@ def test_lines_are_kept_per_person_with_their_figures(
         line(document_no="", description="unfinished"),
     ])  # fmt: skip
     rows = kept["lines"]
-    assert [(r["amount"], r["net"], r["vat"]) for r in rows] == [
-        ("119.00", "100.00", "19.00"), ("119.00", "100.00", "19.00"), (None, None, None)]  # fmt: skip
+    figures = [(r["amount"], r["net"], r["vat"]) for r in rows]
+    assert figures == [("119.00", "100.00", "19.00"), ("119.00", "100.00", "19.00"),
+                       (None, None, None)]  # fmt: skip
     assert (kept["total_amount"], kept["total_net"], kept["total_vat"]) == (
         "238.00", "200.00", "38.00")  # fmt: skip
     assert rows[2]["description"] == "unfinished"
