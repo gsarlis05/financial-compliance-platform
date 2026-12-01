@@ -197,12 +197,14 @@ export function usePeriodMutations() {
   };
 }
 
-export function useEntries(status?: string) {
+export function useEntries(status?: string, journal?: string) {
   const { base, entityId } = useScope();
   return useQuery({
-    queryKey: ["entries", entityId, status ?? "all"],
+    queryKey: ["entries", entityId, status ?? "all", journal ?? "all"],
     queryFn: () =>
-      api<JournalEntry[]>(`${base}/journal-entries`, { query: { status } }),
+      api<JournalEntry[]>(`${base}/journal-entries`, {
+        query: { status, journal },
+      }),
   });
 }
 

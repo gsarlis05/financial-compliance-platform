@@ -3,9 +3,12 @@
 // amount debits the account and credits the balancing account; a negative amount does the
 // opposite. Type the amount (including VAT) or the net; the other figures follow from the VAT
 // code. Lines are kept as drafts until "Send for approval" turns them all into entries.
+// Tabs (#275): one per journal (Purchases, Sales, Bank, General, and journals added by hand); each
+// keeps its own lines and numbers its own entries. A tab, once opened, stays open while you
+// switch, so nothing typed is lost; a dot marks a tab with unsaved changes.
 import Decimal from "decimal.js";
-import { useState } from "react";
-import { Link } from "react-router";
+import { type SyntheticEvent, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../api/client";
 import { useEntryHelpers } from "../api/entryHelpers";
 import {
@@ -17,10 +20,12 @@ import {
 import {
   type JournalLine,
   type JournalLineOut,
+  type JournalTab,
   type SentEntry,
   type SideKind,
   split,
   useJournal,
+  useJournals,
 } from "../api/journal";
 import { type AccountChoice, AccountPicker } from "../components/AccountPicker";
 import {
@@ -124,26 +129,270 @@ const startRows = (lines: JournalLineOut[]): Row[] =>
   lines.length ? lines.map(toRow) : [blankRow()];
 
 export function JournalPage() {
-  const { journal } = useJournal();
-  if (journal.isPending) {
-    return <Loading />;
+  const { t } = useI18n();
+  const { list } = useJournals();
+  const [params, setParams] = useSearchParams();
+  const [visited, setVisited] = useState<string[]>([]);
+  const [dirty, setDirty] = useState<Record<string, boolean>>({});
+  const [adding, setAdding] = useState(false);
+  const tabs = list.data ?? [];
+  const active =
+    tabs.find((x) => x.code === params.get("tab"))?.code ?? tabs[0]?.code;
+  const open = tabs.filter(
+    (x) => x.code === active || visited.includes(x.code),
+  );
+
+  function choose(code: string) {
+    setVisited((v) => [...new Set([...v, ...(active ? [active] : []), code])]);
+    setParams({ tab: code }, { replace: true });
   }
-  if (!journal.data) {
-    return <ProblemMessage error={journal.error} />;
-  }
-  return <JournalEditor initial={journal.data.lines} />;
+
+  return (
+    <Page title={t("jn.title")}>
+      <p className="muted">{t("jn.intro")}</p>
+      {list.isPending ? <Loading /> : <ProblemMessage error={list.error} />}
+      {tabs.length ? (
+        <div className="journal-tabs">
+          <div role="tablist" aria-label={t("jn.tabs")}>
+            {tabs.map((x) => (
+              <button
+                key={x.code}
+                id={`jtab-${x.code}`}
+                type="button"
+                role="tab"
+                aria-selected={x.code === active}
+                aria-controls={`jpanel-${x.code}`}
+                className={x.code === active ? "active" : ""}
+                onClick={() => choose(x.code)}
+              >
+                {x.name}
+                {x.lines ? (
+                  <>
+                    <span className="count" aria-hidden="true">
+                      {x.lines}
+                    </span>
+                    <span className="visually-hidden">
+                      {`, ${t("jn.linesWaiting").replace("{n}", String(x.lines))}`}
+                    </span>
+                  </>
+                ) : null}
+                {dirty[x.code] ? (
+                  <>
+                    <span className="unsaved-dot" aria-hidden="true">
+                      ●
+                    </span>
+                    <span className="visually-hidden">{`, ${t("jn.unsavedTab")}`}</span>
+                  </>
+                ) : null}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="link-button"
+            aria-expanded={adding}
+            onClick={() => setAdding(!adding)}
+          >
+            + {t("jn.newJournal")}
+          </button>
+        </div>
+      ) : null}
+      {adding ? (
+        <NewJournal
+          onDone={(code) => {
+            setAdding(false);
+            if (code) {
+              choose(code);
+            }
+          }}
+        />
+      ) : null}
+      {open.map((x) => (
+        <div
+          key={x.code}
+          id={`jpanel-${x.code}`}
+          role="tabpanel"
+          aria-labelledby={`jtab-${x.code}`}
+          hidden={x.code !== active}
+        >
+          <JournalPanel
+            tab={x}
+            onDirty={(d) => setDirty((all) => ({ ...all, [x.code]: d }))}
+            onRemoved={() => {
+              setVisited((v) => v.filter((c) => c !== x.code));
+              setParams({}, { replace: true });
+            }}
+          />
+        </div>
+      ))}
+    </Page>
+  );
 }
 
-function JournalEditor({ initial }: { initial: JournalLineOut[] }) {
+function NewJournal({ onDone }: { onDone: (code: string | null) => void }) {
+  const { t } = useI18n();
+  const { add } = useJournals();
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  function submit(event: SyntheticEvent) {
+    event.preventDefault();
+    add.mutate(
+      { code: code.trim().toUpperCase(), name: name.trim() },
+      { onSuccess: (got) => onDone(got.code) },
+    );
+  }
+  return (
+    <form
+      className="form inline journal-new"
+      aria-label={t("jn.newJournal")}
+      onSubmit={submit}
+    >
+      <label>
+        {t("jn.code")}
+        <input
+          value={code}
+          maxLength={10}
+          placeholder="CASH"
+          required
+          onChange={(e) => setCode(e.target.value)}
+        />
+        <FieldError error={add.error} field="code" />
+      </label>
+      <label>
+        {t("jn.name")}
+        <input
+          value={name}
+          maxLength={100}
+          placeholder={t("jn.namePlaceholder")}
+          required
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
+      <button type="submit" className="primary" disabled={add.isPending}>
+        {t("jn.addJournal")}
+      </button>
+      <button type="button" onClick={() => onDone(null)}>
+        {t("jn.cancel")}
+      </button>
+      <p className="muted">{t("jn.codeHelp")}</p>
+      <ProblemMessage error={add.error} />
+    </form>
+  );
+}
+
+function JournalPanel({
+  tab,
+  onDirty,
+  onRemoved,
+}: {
+  tab: JournalTab;
+  onDirty: (dirty: boolean) => void;
+  onRemoved: () => void;
+}) {
+  const { t } = useI18n();
+  const { journal } = useJournal(tab.code);
+  const { rename, remove } = useJournals();
+  const [name, setName] = useState<string | null>(null);
+  return (
+    <>
+      <div className="journal-manage">
+        <span className="muted">
+          {t("jn.numbered").split("{code}").join(tab.code)}
+        </span>
+        {name === null ? (
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => setName(tab.name)}
+          >
+            {t("jn.rename")}
+          </button>
+        ) : (
+          <form
+            className="form inline"
+            aria-label={t("jn.rename")}
+            onSubmit={(e) => {
+              e.preventDefault();
+              rename.mutate(
+                { code: tab.code, name },
+                { onSuccess: () => setName(null) },
+              );
+            }}
+          >
+            <label>
+              {t("jn.name")}
+              <input
+                value={name}
+                maxLength={100}
+                required
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            <button type="submit" disabled={rename.isPending}>
+              {t("jn.renameSave")}
+            </button>
+            <button type="button" onClick={() => setName(null)}>
+              {t("jn.cancel")}
+            </button>
+          </form>
+        )}
+        {tab.standard ? null : (
+          <button
+            type="button"
+            className="link-button"
+            disabled={remove.isPending}
+            onClick={() => {
+              if (
+                window.confirm(
+                  t("jn.removeConfirm").replace("{name}", tab.name),
+                )
+              ) {
+                remove.mutate(tab.code, { onSuccess: onRemoved });
+              }
+            }}
+          >
+            {t("jn.removeJournal")}
+          </button>
+        )}
+      </div>
+      <ProblemMessage error={rename.error ?? remove.error} />
+      {journal.isPending ? (
+        <Loading />
+      ) : journal.data ? (
+        <JournalEditor
+          code={tab.code}
+          initial={journal.data.lines}
+          onDirty={onDirty}
+        />
+      ) : (
+        <ProblemMessage error={journal.error} />
+      )}
+    </>
+  );
+}
+
+function JournalEditor({
+  code,
+  initial,
+  onDirty,
+}: {
+  code: string;
+  initial: JournalLineOut[];
+  onDirty: (dirty: boolean) => void;
+}) {
   const { t, locale } = useI18n();
   const { slug, entityId } = useScope();
-  const { save, send } = useJournal();
+  const { save, send } = useJournal(code);
   const accounts = useAccounts();
   const parties = useCounterparties();
   const codes = useVatCodes();
   const helpers = useEntryHelpers();
   const [rows, setRows] = useState<Row[]>(() => startRows(initial));
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirtyState] = useState(false);
+  const setDirty = (value: boolean) => {
+    setDirtyState(value);
+    onDirty(value);
+  };
   const [sent, setSent] = useState<SentEntry[] | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -261,8 +510,7 @@ function JournalEditor({ initial }: { initial: JournalLineOut[] }) {
 
   const money = (value: string | Decimal) => formatAmount(value, locale);
   return (
-    <Page title={t("jn.title")}>
-      <p className="muted">{t("jn.intro")}</p>
+    <>
       <div className="table-scroll">
         <table className="lines journal">
           <thead>
@@ -454,9 +702,13 @@ function JournalEditor({ initial }: { initial: JournalLineOut[] }) {
       </p>
       {sent ? (
         <p className="notice" role="status">
-          {t("jn.sent").replace("{n}", String(sent.length))}{" "}
+          <span>{t("jn.sent").replace("{n}", String(sent.length))}</span>{" "}
           <Link to={`/w/${slug}/e/${entityId}/approvals`}>
             {t("jn.openApprovals")}
+          </Link>{" "}
+          ·{" "}
+          <Link to={`/w/${slug}/e/${entityId}/entries?journal=${code}`}>
+            {t("jn.openEntries")}
           </Link>
         </p>
       ) : null}
@@ -477,6 +729,6 @@ function JournalEditor({ initial }: { initial: JournalLineOut[] }) {
           {t("jn.send")}
         </button>
       </div>
-    </Page>
+    </>
   );
 }

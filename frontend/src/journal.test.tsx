@@ -2,7 +2,13 @@
 // other figures follow from the VAT code (Decimal, half up); accounts are chosen by typing; the
 // lines are kept and then sent for approval together.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import axe from "axe-core";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { split } from "./api/journal";
@@ -128,7 +134,15 @@ describe("General journal", () => {
             ? JSON.parse(init.body as string)
             : null;
           calls.push({ method, url, body });
-          if (url.endsWith("/journal/send")) {
+          if (url.endsWith("/journals")) {
+            return Promise.resolve(
+              respond(
+                { code: "CASH", name: "Petty cash", standard: false, lines: 0 },
+                201,
+              ),
+            );
+          }
+          if (url.includes("/journal/send")) {
             return Promise.resolve(
               respond({
                 entries: [
@@ -158,6 +172,15 @@ describe("General journal", () => {
             }),
           );
         }
+        if (url.includes("/journals"))
+          return Promise.resolve(
+            respond([
+              { code: "PJ", name: "Purchases", standard: true, lines: 0 },
+              { code: "SJ", name: "Sales", standard: true, lines: 0 },
+              { code: "BJ", name: "Bank", standard: true, lines: 0 },
+              { code: "GJ", name: "General journal", standard: true, lines: 0 },
+            ]),
+          );
         if (url.includes("/journal"))
           return Promise.resolve(
             respond({
@@ -268,8 +291,8 @@ describe("General journal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send for approval" }));
     await screen.findByText("1 entries sent for approval.");
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
-      "PUT /api/w/ws/entities/e1/journal",
-      "POST /api/w/ws/entities/e1/journal/send",
+      "PUT /api/w/ws/entities/e1/journal?journal=PJ",
+      "POST /api/w/ws/entities/e1/journal/send?journal=PJ",
     ]);
     expect((calls[0]?.body as { lines: unknown[] }).lines[0]).toMatchObject({
       account_kind: "ACCOUNT",
@@ -287,6 +310,49 @@ describe("General journal", () => {
       expect(screen.getByRole("combobox", { name: "Account 1" })).toHaveValue(
         "",
       ),
+    );
+    expect(
+      screen.getByRole("link", { name: "See this journal's entries" }),
+    ).toHaveAttribute("href", "/w/ws/e/e1/entries?journal=PJ");
+
+    // Another tab has its own lines; typing there marks only that tab as unsaved.
+    expect(screen.getByRole("tab", { name: "Purchases" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Bank" }));
+    expect(screen.getByRole("tab", { name: "Bank" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    const bankPanel = await screen.findByRole("tabpanel", { name: "Bank" });
+    const bankDoc = await within(bankPanel).findByLabelText("Document no. 1");
+    fireEvent.change(bankDoc, { target: { value: "B-1" } });
+    expect(
+      screen.getByRole("tab", { name: /Bank.*unsaved changes/ }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Purchases" }));
+    fireEvent.click(screen.getByRole("tab", { name: /Bank/ }));
+    expect(
+      within(screen.getByRole("tabpanel")).getByLabelText("Document no. 1"),
+    ).toHaveValue("B-1");
+
+    // A journal added by hand.
+    fireEvent.click(screen.getByRole("button", { name: "+ New journal" }));
+    const form = screen.getByRole("form", { name: "New journal" });
+    fireEvent.change(within(form).getByLabelText("Code"), {
+      target: { value: "cash" },
+    });
+    fireEvent.change(within(form).getByLabelText("Name"), {
+      target: { value: "Petty cash" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Add journal" }));
+    await waitFor(() =>
+      expect(calls.at(-1)).toMatchObject({
+        method: "POST",
+        url: "/api/w/ws/entities/e1/journals",
+        body: { code: "CASH", name: "Petty cash" },
+      }),
     );
   });
 });

@@ -6731,6 +6731,18 @@
             ],
             "title": "Date To"
           },
+          "journal": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal"
+          },
           "limit": {
             "default": 100,
             "maximum": 500,
@@ -10632,6 +10644,20 @@
         "title": "JournalLineOut",
         "type": "object"
       },
+      "JournalNameIn": {
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "JournalNameIn",
+        "type": "object"
+      },
       "JournalOut": {
         "properties": {
           "lines": {
@@ -10707,6 +10733,67 @@
           "entries"
         ],
         "title": "JournalSentOut",
+        "type": "object"
+      },
+      "JournalTabIn": {
+        "properties": {
+          "code": {
+            "maxLength": 10,
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "JournalTabIn",
+        "type": "object"
+      },
+      "JournalTabOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "lines": {
+            "title": "Lines",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "standard": {
+            "title": "Standard",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "standard",
+          "lines"
+        ],
+        "title": "JournalTabOut",
+        "type": "object"
+      },
+      "JournalTabQuery": {
+        "properties": {
+          "journal": {
+            "default": "GJ",
+            "maxLength": 10,
+            "minLength": 2,
+            "title": "Journal",
+            "type": "string"
+          }
+        },
+        "title": "JournalTabQuery",
         "type": "object"
       },
       "Kind": {
@@ -33059,7 +33146,7 @@
     },
     "/api/w/{slug}/entities/{entity_id}/journal": {
       "get": {
-        "description": "Your general journal for this company: draft lines, each one whole entry, not yet sent.",
+        "description": "Your lines in one journal (tab) for this company: each one whole entry, not yet sent.",
         "operationId": "fcp_modules_ledger_api_get_journal",
         "parameters": [
           {
@@ -33078,6 +33165,18 @@
             "schema": {
               "format": "uuid",
               "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "journal",
+            "required": false,
+            "schema": {
+              "default": "GJ",
+              "maxLength": 10,
+              "minLength": 2,
+              "title": "Journal",
               "type": "string"
             }
           }
@@ -33124,6 +33223,18 @@
             "schema": {
               "format": "uuid",
               "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "journal",
+            "required": false,
+            "schema": {
+              "default": "GJ",
+              "maxLength": 10,
+              "minLength": 2,
+              "title": "Journal",
               "type": "string"
             }
           }
@@ -33197,6 +33308,23 @@
                   "type": "null"
                 }
               ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "journal",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 10,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Journal"
             }
           },
           {
@@ -33913,6 +34041,18 @@
               "title": "Entity Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "journal",
+            "required": false,
+            "schema": {
+              "default": "GJ",
+              "maxLength": 10,
+              "minLength": 2,
+              "title": "Journal",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -33933,6 +34073,228 @@
           }
         ],
         "summary": "Send Journal",
+        "tags": [
+          "ledger"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/journals": {
+      "get": {
+        "description": "The journals (tabs of the general journal): Purchases, Sales, Bank, General and any added\nby hand, with how many lines you keep in each.",
+        "operationId": "fcp_modules_ledger_api_list_journals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JournalTabOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Journals",
+        "tags": [
+          "ledger"
+        ]
+      },
+      "post": {
+        "description": "Add a journal by hand; it numbers its own entries.",
+        "operationId": "fcp_modules_ledger_api_add_journal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JournalTabIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalTabOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Add Journal",
+        "tags": [
+          "ledger"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/journals/{code}": {
+      "delete": {
+        "description": "Remove a journal added by hand that has no entries and no lines waiting.",
+        "operationId": "fcp_modules_ledger_api_remove_journal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Remove Journal",
+        "tags": [
+          "ledger"
+        ]
+      },
+      "put": {
+        "operationId": "fcp_modules_ledger_api_rename_journal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JournalNameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalTabOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Rename Journal",
         "tags": [
           "ledger"
         ]

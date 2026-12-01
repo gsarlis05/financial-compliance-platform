@@ -1,5 +1,6 @@
-// The general journal (#263): one line is one whole entry. Lines are kept as drafts per person;
-// "Send for approval" turns them all into entries at once. The figures are worked out here as
+// The general journal (#263): one line is one whole entry. Lines are kept as drafts per person
+// and per journal (tab, #275: Purchases, Sales, Bank, General, and journals added by hand);
+// "Send for approval" turns a tab's lines into entries of that journal at once. The figures are worked out here as
 // the person types (the same rules as the server, which works them out again when it keeps them).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Decimal from "decimal.js";
@@ -86,28 +87,77 @@ export function split(
   };
 }
 
-export function useJournal() {
+export interface JournalTab {
+  code: string;
+  name: string;
+  standard: boolean;
+  lines: number;
+}
+
+export function useJournals() {
   const { base, entityId } = useScope();
   const client = useQueryClient();
-  const key = ["journal", entityId];
+  const key = ["journals", entityId];
+  const list = useQuery({
+    queryKey: key,
+    queryFn: () => api<JournalTab[]>(`${base}/journals`),
+  });
+  const refresh = () => client.invalidateQueries({ queryKey: key });
+  const add = useMutation({
+    mutationFn: (body: { code: string; name: string }) =>
+      api<JournalTab>(`${base}/journals`, { method: "POST", body }),
+    onSuccess: refresh,
+  });
+  const rename = useMutation({
+    mutationFn: ({ code, name }: { code: string; name: string }) =>
+      api<JournalTab>(`${base}/journals/${code}`, {
+        method: "PUT",
+        body: { name },
+      }),
+    onSuccess: refresh,
+  });
+  const remove = useMutation({
+    mutationFn: (code: string) =>
+      api<undefined>(`${base}/journals/${code}`, { method: "DELETE" }),
+    onSuccess: refresh,
+  });
+  return { list, add, rename, remove };
+}
+
+export function useJournal(code: string) {
+  const { base, entityId } = useScope();
+  const client = useQueryClient();
+  const key = ["journal", entityId, code];
+  const query = { journal: code };
   const journal = useQuery({
     queryKey: key,
-    queryFn: () => api<Journal>(`${base}/journal`),
+    queryFn: () => api<Journal>(`${base}/journal`, { query }),
   });
+  const counts = () =>
+    client.invalidateQueries({ queryKey: ["journals", entityId] });
   const save = useMutation({
     mutationFn: (lines: JournalLine[]) =>
-      api<Journal>(`${base}/journal`, { method: "PUT", body: { lines } }),
-    onSuccess: (data) => client.setQueryData(key, data),
+      api<Journal>(`${base}/journal`, {
+        method: "PUT",
+        body: { lines },
+        query,
+      }),
+    onSuccess: (data) => {
+      client.setQueryData(key, data);
+      void counts();
+    },
   });
   const send = useMutation({
     mutationFn: () =>
       api<{ entries: SentEntry[] }>(`${base}/journal/send`, {
         method: "POST",
         body: {},
+        query,
       }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: key });
       void client.invalidateQueries({ queryKey: ["entries", entityId] });
+      void counts();
     },
   });
   return { journal, save, send };

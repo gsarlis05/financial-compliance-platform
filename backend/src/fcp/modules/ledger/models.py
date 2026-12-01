@@ -752,6 +752,8 @@ class JournalDraftLine(TenantOwned):
 
     legal_entity = models.ForeignKey(LEGAL_ENTITY, on_delete=models.PROTECT, related_name="+")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    # The journal (tab) the line belongs to (#275): its entries are numbered in that journal.
+    journal_code = models.CharField(max_length=10, default="GJ")
     position = models.PositiveIntegerField()
     accounting_date = models.DateField(null=True, blank=True)
     document_no = models.CharField(max_length=50, blank=True)
@@ -768,5 +770,8 @@ class JournalDraftLine(TenantOwned):
     class Meta:
         db_table = "ledger_journal_draft_line"
         indexes = [
-            models.Index(fields=["legal_entity", "user", "position"], name="ledger_jdl_order")
+            models.Index(
+                fields=["legal_entity", "user", "journal_code", "position"],
+                name="ledger_jdl_journal_order",
+            )
         ]
