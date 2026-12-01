@@ -15,12 +15,18 @@ code and one typed figure: the amount including VAT, or the net amount.
   the side that is not a customer or supplier (an asset bought, say). The VAT goes to the output
   VAT account for income and to the input VAT account otherwise, on the same side as the net.
 
+**Journals (tabs, #275):** lines are kept per journal: Purchases (PJ), Sales (SJ), Bank (BJ) and
+General (GJ), and any journal added by hand. A journal numbers its own entries (PJ-1, SJ-1), so
+entries are found by journal later. Lines of one journal are saved until the work is done and
+then sent together.
+
 Sending turns every line into a normal journal entry through ``entries.create_draft`` and submits
 it, in one transaction: if one line fails, nothing is sent and every problem is reported against
 its line. The draft lines are then removed. Entries keep every ledger rule (balance, periods,
 approval, audit); this module only builds them.
 """
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -29,14 +35,15 @@ from uuid import UUID
 
 from django.apps import apps
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 
-from fcp.core.errors import DomainError, ValidationFailedError
+from fcp.core.errors import ConflictError, DomainError, NotFoundError, ValidationFailedError
 from fcp.modules.audit_log.api import record as audit
 from fcp.modules.tenancy.api import WorkspaceContext, get_entity
 
 from . import entries
-from .models import Account, JournalDraftLine, VatCode
+from .models import Account, Journal, JournalDraftLine, JournalEntry, VatCode
 from .vat_corrections import Overlay
 
 CENT = Decimal("0.01")
@@ -122,19 +129,122 @@ class DraftView:
     figures: Figures | None
 
 
-def drafts(ctx: WorkspaceContext, entity_id: UUID) -> list[DraftView]:
-    """Your draft lines for this entity, in order, with their figures worked out."""
+# --- journals (tabs) ----------------------------------------------------------------------------
+
+CODE = re.compile(r"^[A-Z][A-Z0-9]{1,9}$")
+MANAGE = "ledger.settings.manage"
+
+
+@dataclass(frozen=True)
+class JournalTab:
+    code: str
+    name: str
+    standard: bool  # one every entity has; it cannot be removed
+    lines: int  # your draft lines in it
+
+
+def _tab(ctx: WorkspaceContext, entity_id: UUID, code: str) -> Journal:
+    try:
+        return entries._journal(ctx, entity_id, code)
+    except DomainError as exc:
+        raise NotFoundError(f"There is no journal {code}.") from exc
+
+
+def journals(ctx: WorkspaceContext, entity_id: UUID) -> list[JournalTab]:
+    """The entity's journals, the standard ones first, with your draft lines in each."""
     entity = get_entity(ctx, entity_id, "ledger.entry.create")
+    for code in entries.DEFAULT_JOURNALS:
+        _tab(ctx, entity.id, code)
+    counts = dict(JournalDraftLine.objects.filter(legal_entity=entity, user=ctx.user)
+                  .values_list("journal_code").annotate(n=Count("id")))  # fmt: skip
+    order = list(entries.DEFAULT_JOURNALS)
+    found = sorted(
+        Journal.objects.filter(legal_entity=entity),
+        key=lambda j: (order.index(j.code) if j.code in order else len(order), j.code),
+    )
+    return [JournalTab(j.code, j.name, j.code in order, counts.get(j.code, 0)) for j in found]
+
+
+def _audit_journal(ctx: WorkspaceContext, entity: Any, action: str, **changes: Any) -> None:
+    audit(tenant_id=ctx.tenant.id, actor_user_id=ctx.user.id, action=f"ledger.journal.{action}",
+          subject_type="legal_entity", subject_id=entity.id, entity_id=entity.id,
+          changes=changes)  # fmt: skip
+
+
+def _name(name: str) -> str:
+    name = name.strip()
+    if not name or len(name) > 100:
+        raise ValidationFailedError("Give the journal a name (at most 100 characters).",
+                                    field_errors={"name": ["required"]})  # fmt: skip
+    return name
+
+
+@transaction.atomic
+def add_journal(ctx: WorkspaceContext, entity_id: UUID, code: str, name: str) -> JournalTab:
+    """A journal added by hand: a short code (2 to 10 capital letters or digits) and a name."""
+    entity = get_entity(ctx, entity_id, MANAGE)
+    code = code.strip().upper()
+    if not CODE.match(code):
+        raise ValidationFailedError(
+            "The code is 2 to 10 capital letters or digits, starting with a letter (e.g. CASH).",
+            field_errors={"code": ["invalid"]},
+        )
+    if Journal.objects.filter(legal_entity=entity, code=code).exists():
+        raise ConflictError(f"There is already a journal {code}.")
+    Journal.objects.create(tenant=ctx.tenant, legal_entity=entity, code=code, name=_name(name))
+    _audit_journal(ctx, entity, "added", code=code, name=name.strip())
+    return JournalTab(code, name.strip(), code in entries.DEFAULT_JOURNALS, 0)
+
+
+@transaction.atomic
+def rename_journal(ctx: WorkspaceContext, entity_id: UUID, code: str, name: str) -> JournalTab:
+    entity = get_entity(ctx, entity_id, MANAGE)
+    found = _tab(ctx, entity.id, code)
+    before, found.name = found.name, _name(name)
+    found.save(update_fields=["name"])
+    _audit_journal(ctx, entity, "renamed", code=code, before=before, after=found.name)
+    lines = JournalDraftLine.objects.filter(legal_entity=entity, user=ctx.user,
+                                            journal_code=code).count()  # fmt: skip
+    return JournalTab(code, found.name, code in entries.DEFAULT_JOURNALS, lines)
+
+
+@transaction.atomic
+def remove_journal(ctx: WorkspaceContext, entity_id: UUID, code: str) -> None:
+    """Remove a journal added by hand that has no entries and no draft lines (anyone's)."""
+    entity = get_entity(ctx, entity_id, MANAGE)
+    found = _tab(ctx, entity.id, code)
+    if code in entries.DEFAULT_JOURNALS:
+        raise ConflictError("The standard journals cannot be removed.")
+    if JournalEntry.objects.filter(journal=found).exists():
+        raise ConflictError("The journal has entries, so it is kept; rename it instead.")
+    if JournalDraftLine.objects.filter(legal_entity=entity, journal_code=code).exists():
+        raise ConflictError("The journal still has lines not sent; send or delete them first.")
+    found.delete()
+    _audit_journal(ctx, entity, "removed", code=code)
+
+
+# --- draft lines --------------------------------------------------------------------------------
+
+
+def drafts(ctx: WorkspaceContext, entity_id: UUID, journal: str = "GJ") -> list[DraftView]:
+    """Your draft lines in one journal of this entity, in order, with their figures worked out."""
+    entity = get_entity(ctx, entity_id, "ledger.entry.create")
+    _tab(ctx, entity.id, journal)
     rates = _Rates(entity)
-    rows = JournalDraftLine.objects.filter(legal_entity=entity, user=ctx.user).order_by("position")
+    rows = JournalDraftLine.objects.filter(
+        legal_entity=entity, user=ctx.user, journal_code=journal
+    ).order_by("position")
     return [DraftView(r, rates.figures(r)) for r in rows]
 
 
 @transaction.atomic
-def save(ctx: WorkspaceContext, entity_id: UUID, lines: list[DraftInput]) -> list[DraftView]:
-    """Replace your draft lines with ``lines`` (an empty list clears them). Nothing is checked
-    beyond the shape here: unfinished lines can be kept; ``send`` checks everything."""
+def save(
+    ctx: WorkspaceContext, entity_id: UUID, lines: list[DraftInput], journal: str = "GJ"
+) -> list[DraftView]:
+    """Replace your draft lines in one journal with ``lines`` (an empty list clears them). Nothing
+    is checked beyond the shape here: unfinished lines can be kept; ``send`` checks everything."""
     entity = get_entity(ctx, entity_id, "ledger.entry.create")
+    _tab(ctx, entity.id, journal)
     if len(lines) > MAX_LINES:
         raise ValidationFailedError(f"A journal holds at most {MAX_LINES} lines; send some first.")
     for i, ln in enumerate(lines):
@@ -146,10 +256,12 @@ def save(ctx: WorkspaceContext, entity_id: UUID, lines: list[DraftInput]) -> lis
             if kind not in Kind.values:
                 errors = {f"lines.{i}.{side}": ["invalid"]}
                 raise ValidationFailedError("Unknown kind of account.", field_errors=errors)
-    JournalDraftLine.objects.filter(legal_entity=entity, user=ctx.user).delete()
+    JournalDraftLine.objects.filter(legal_entity=entity, user=ctx.user,
+                                    journal_code=journal).delete()  # fmt: skip
     JournalDraftLine.objects.bulk_create([
         JournalDraftLine(
-            tenant=ctx.tenant, legal_entity=entity, user=ctx.user, position=i,
+            tenant=ctx.tenant, legal_entity=entity, user=ctx.user, journal_code=journal,
+            position=i,
             accounting_date=ln.accounting_date, document_no=ln.document_no.strip()[:50],
             description=ln.description.strip()[:500],
             account_kind=ln.account_kind, account_ref=ln.account_ref if ln.account_kind else None,
@@ -160,7 +272,7 @@ def save(ctx: WorkspaceContext, entity_id: UUID, lines: list[DraftInput]) -> lis
         )
         for i, ln in enumerate(lines)
     ])  # fmt: skip
-    return drafts(ctx, entity_id)
+    return drafts(ctx, entity_id, journal)
 
 
 # --- sending ----------------------------------------------------------------------------------
@@ -304,11 +416,14 @@ class Sent:
 
 
 @transaction.atomic
-def send(ctx: WorkspaceContext, entity_id: UUID) -> list[Sent]:
-    """Turn every draft line into an entry and submit it for approval, all or nothing."""
+def send(ctx: WorkspaceContext, entity_id: UUID, journal: str = "GJ") -> list[Sent]:
+    """Turn every draft line of one journal into an entry of that journal and submit it for
+    approval, all or nothing."""
     entity = get_entity(ctx, entity_id, "ledger.entry.create")
+    _tab(ctx, entity.id, journal)
     rows = list(JournalDraftLine.objects.select_for_update()
-                .filter(legal_entity=entity, user=ctx.user).order_by("position"))  # fmt: skip
+                .filter(legal_entity=entity, user=ctx.user, journal_code=journal)
+                .order_by("position"))  # fmt: skip
     if not rows:
         raise ValidationFailedError("The journal has no lines to send.")
     book, rates = _Book(entity), _Rates(entity)
@@ -330,7 +445,8 @@ def send(ctx: WorkspaceContext, entity_id: UUID) -> list[Sent]:
         description = " · ".join(p for p in (row.document_no, row.description) if p) or "Journal"
         try:
             data = entries.EntryInput(accounting_date=row.accounting_date,
-                                      description=description[:500], lines=lines)  # fmt: skip
+                                      description=description[:500], journal_code=journal,
+                                      lines=lines)  # fmt: skip
             entry = entries.create_draft(ctx, entity.id, data)
             entries.submit(ctx, entity.id, entry.id)
         except DomainError as exc:
@@ -341,5 +457,5 @@ def send(ctx: WorkspaceContext, entity_id: UUID) -> list[Sent]:
     JournalDraftLine.objects.filter(id__in=[r.id for r in rows]).delete()
     audit(tenant_id=ctx.tenant.id, actor_user_id=ctx.user.id, action="ledger.journal.sent",
           subject_type="legal_entity", subject_id=entity.id, entity_id=entity.id,
-          changes={"entries": [str(s.entry_id) for s in sent]})  # fmt: skip
+          changes={"journal": journal, "entries": [str(s.entry_id) for s in sent]})  # fmt: skip
     return sent

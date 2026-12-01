@@ -9,6 +9,11 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Journal tabs** (2026-12-01, #275; ADR-0075; [guide](user-guide/general-journal.md)): the
+general journal has a tab per journal (Purchases, Sales, Bank, General, and journals added by
+hand). Each tab keeps its own lines until they are sent, and numbers its own entries (PJ-1,
+SJ-1); journal entries can be filtered by journal.
+
 **Report periods by month, and the ledger of one account or heading** (2026-12-01, #273): the
 statements screen chooses its period by year and months (March to May), by quick periods or by
 exact dates, for every tab. The general ledger can show one account, or a heading with every
