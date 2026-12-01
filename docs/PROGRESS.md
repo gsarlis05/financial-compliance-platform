@@ -9,6 +9,10 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Home page** (2026-12-01, #277): a business workspace opens on a home page with a greeting and
+headline, tiles counting the work waiting (each opens its list), ageing bars for customers and
+suppliers, and the common actions.
+
 **Journal tabs** (2026-12-01, #275; ADR-0075; [guide](user-guide/general-journal.md)): the
 general journal has a tab per journal (Purchases, Sales, Bank, General, and journals added by
 hand). Each tab keeps its own lines until they are sent, and numbers its own entries (PJ-1,

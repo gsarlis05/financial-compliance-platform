@@ -110,7 +110,7 @@ export function WorkspaceHome() {
   const kind = workspace.data?.kind;
   useEffect(() => {
     if (first && kind) {
-      const page = kind === "PERSONAL" ? "personal" : "entries";
+      const page = kind === "PERSONAL" ? "personal" : "home";
       void navigate(`/w/${slug}/e/${first.id}/${page}`, { replace: true });
     } else if (entities.data?.length === 0) {
       // No legal entity (e.g. a new firm): the workspace-level page still works (M5-4).

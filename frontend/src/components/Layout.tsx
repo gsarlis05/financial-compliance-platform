@@ -322,7 +322,7 @@ export function Layout() {
         Skip to content
       </a>
       <header className="topbar">
-        <NavLink to="/" className="brand">
+        <NavLink to={base ? `${base}/home` : "/"} className="brand">
           {t("app.name")}
         </NavLink>
         <WorkspaceSwitcher />
