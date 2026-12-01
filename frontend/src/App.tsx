@@ -36,6 +36,7 @@ import {
   EntryDetailPage,
   NewEntryPage,
 } from "./pages/Entries";
+import { InvoicesPage } from "./pages/Invoices";
 import { JournalPage } from "./pages/Journal";
 import { LedgerSettingsPage } from "./pages/LedgerSettings";
 import { FxDifferencesPage } from "./pages/FxDifferences";
@@ -64,6 +65,7 @@ const router = createBrowserRouter([
       { path: "w/:slug/e/:entityId/entries", element: <EntriesPage /> },
       { path: "w/:slug/e/:entityId/entries/new", element: <NewEntryPage /> },
       { path: "w/:slug/e/:entityId/journal", element: <JournalPage /> },
+      { path: "w/:slug/e/:entityId/invoices", element: <InvoicesPage /> },
       {
         path: "w/:slug/e/:entityId/entries/:entryId",
         element: <EntryDetailPage />,

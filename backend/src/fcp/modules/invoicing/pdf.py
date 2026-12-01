@@ -171,7 +171,7 @@ def render(  # noqa: PLR0915 - one page laid out top to bottom
                 _money(row["vat"], lang),
             ]
         )
-    vat_table = Table(vat_rows, colWidths=[62 * mm, 20 * mm, 26 * mm, 26 * mm])
+    vat_table = Table(vat_rows, colWidths=[48 * mm, 18 * mm, 22 * mm, 22 * mm])
     vat_table.setStyle(
         TableStyle(
             [

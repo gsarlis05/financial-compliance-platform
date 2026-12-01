@@ -341,7 +341,7 @@ def _snapshot(
         lines.append(
             {
                 "description": ln.description,
-                "quantity": str(ln.quantity.normalize()),
+                "quantity": format(ln.quantity.normalize(), "f"),
                 "unit_price": str(ln.unit_price),
                 "vat_code": code.code,
                 "rate": rate,
