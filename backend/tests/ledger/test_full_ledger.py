@@ -97,6 +97,7 @@ def test_one_account_or_a_heading_with_everything_under_it(ledger: dict[str, Any
         f"&account_id={acc['6']['id']}&format=xlsx")  # fmt: skip
     assert exported.status_code == 200
     sheet = load_workbook(io.BytesIO(exported.content)).active
+    assert sheet is not None
     assert any("6 Operating expenses" in str(sheet.cell(r, 1).value) for r in range(1, 4))
 
 
