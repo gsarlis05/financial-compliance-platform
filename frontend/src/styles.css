@@ -995,3 +995,13 @@ ul.checklist li {
 .star:disabled {
   color: var(--muted);
 }
+
+/* General ledger of every account (#269) */
+.full-ledger .heading-row th {
+  text-align: start;
+  padding-top: 0.9rem;
+}
+.full-ledger .subtotal-row td {
+  font-weight: 600;
+  border-bottom: 2px solid var(--border);
+}

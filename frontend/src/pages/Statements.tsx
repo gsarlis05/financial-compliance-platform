@@ -3,16 +3,19 @@ import { Link } from "react-router";
 import { ApiError, apiUrl } from "../api/client";
 import { useGeneralLedger, useScope, useStatements } from "../api/hooks";
 import type { Statement, StatementAccount, StatementRow } from "../api/types";
+import { useFullLedger, useFullLedgerExport } from "../api/fullLedger";
 import { Loading, Page, ProblemMessage } from "../components/common";
+import { FullLedgerView } from "../components/FullLedgerView";
 import { useI18n } from "../i18n/I18n";
 import type { MessageKey } from "../i18n/messages";
 import { formatAmount } from "../money";
 
-type Kind = "PL" | "BS" | "CF";
+type Kind = "PL" | "BS" | "CF" | "GL";
 const TABS: [Kind, MessageKey][] = [
   ["PL", "st.pl"],
   ["BS", "st.bs"],
   ["CF", "st.cf"],
+  ["GL", "gl.title"],
 ];
 type LedgerTarget = { id: string; label: string };
 
@@ -37,11 +40,19 @@ export function StatementsPage() {
     statements.error.code === "metrics.statements.mapping_incomplete"
       ? statements.error.fieldErrors()
       : null;
-  const shown: Statement | undefined = data
-    ? { PL: data.profit_and_loss, BS: data.balance_sheet, CF: data.cash_flow }[
-        tab
-      ]
-    : undefined;
+  const [codeFrom, setCodeFrom] = useState("");
+  const [codeTo, setCodeTo] = useState("");
+  const range = { dateFrom, dateTo, codeFrom, codeTo };
+  const full = useFullLedger(range, tab === "GL");
+  const ledgerExport = useFullLedgerExport(range, locale);
+  const shown: Statement | undefined =
+    data && tab !== "GL"
+      ? {
+          PL: data.profit_and_loss,
+          BS: data.balance_sheet,
+          CF: data.cash_flow,
+        }[tab]
+      : undefined;
   const exportUrl = (format: string) =>
     apiUrl(`${base}/statements/export`, {
       date_from: dateFrom,
@@ -55,7 +66,18 @@ export function StatementsPage() {
     <Page
       title={t("st.title")}
       actions={
-        data ? (
+        tab === "GL" ? (
+          <span className="actions" aria-label={t("gl.export")}>
+            <a className="button primary" href={ledgerExport("pdf")}>
+              {t("gl.print")}
+            </a>
+            {["xlsx", "csv"].map((format) => (
+              <a key={format} className="button" href={ledgerExport(format)}>
+                {t("st.export")} {format.toUpperCase()}
+              </a>
+            ))}
+          </span>
+        ) : data ? (
           <span className="actions" aria-label={t("st.export")}>
             {["pdf", "xlsx", "csv"].map((format) => (
               <a key={format} className="button" href={exportUrl(format)}>
@@ -122,25 +144,40 @@ export function StatementsPage() {
             {t("st.watermark")}
             {data.watermark}.
           </p>
-          <div role="tablist" aria-label={t("st.title")} className="segmented">
-            {TABS.map(([kind, label]) => (
-              <button
-                key={kind}
-                type="button"
-                role="tab"
-                aria-selected={tab === kind}
-                className={tab === kind ? "active" : ""}
-                onClick={() => setTab(kind)}
-              >
-                {t(label)}
-              </button>
-            ))}
-          </div>
+          <Tabs tab={tab} onTab={setTab} />
           <StatementTable
             statement={shown}
             comparative={data.comparative_from !== null}
             onLedger={(account) => setLedger(account)}
           />
+        </>
+      ) : null}
+      {tab === "GL" ? (
+        <>
+          <Tabs tab={tab} onTab={setTab} />
+          <div className="form inline">
+            <label>
+              {t("gl.codeFrom")}
+              <input
+                value={codeFrom}
+                maxLength={20}
+                placeholder="1000"
+                onChange={(e) => setCodeFrom(e.target.value)}
+              />
+            </label>
+            <label>
+              {t("gl.codeTo")}
+              <input
+                value={codeTo}
+                maxLength={20}
+                placeholder="9999"
+                onChange={(e) => setCodeTo(e.target.value)}
+              />
+            </label>
+          </div>
+          {full.isPending && full.fetchStatus !== "idle" ? <Loading /> : null}
+          <ProblemMessage error={full.error} />
+          {full.data ? <FullLedgerView ledger={full.data} /> : null}
         </>
       ) : null}
       {ledger ? (
@@ -152,6 +189,26 @@ export function StatementsPage() {
         />
       ) : null}
     </Page>
+  );
+}
+
+function Tabs({ tab, onTab }: { tab: Kind; onTab: (kind: Kind) => void }) {
+  const { t } = useI18n();
+  return (
+    <div role="tablist" aria-label={t("st.title")} className="segmented">
+      {TABS.map(([kind, label]) => (
+        <button
+          key={kind}
+          type="button"
+          role="tab"
+          aria-selected={tab === kind}
+          className={tab === kind ? "active" : ""}
+          onClick={() => onTab(kind)}
+        >
+          {t(label)}
+        </button>
+      ))}
+    </div>
   );
 }
 

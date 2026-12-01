@@ -7,7 +7,14 @@ The single place to see where implementation stands. It is updated with every PR
 depends on a chat session. Until 2026-11-16 branches were stacked (each PR targeted the previous one); since the
 consolidation every new PR targets `main`.
 
-## Status (updated 2026-11-26)
+## Status (updated 2026-12-01)
+
+**General ledger of every account** (2026-12-01, #269): a General ledger tab on the financial
+statements screen shows every account's opening balance, posted lines with running balances and
+closing balance for a period (optionally a range of codes), checked against the trial balance, and
+prints as a landscape PDF with page numbers, or exports to XLSX and CSV.
+
+### Status of 2026-11-26
 
 **Real books readiness is complete** (2026-11-26, brief 26): bank statements from the four banks
 recognised from the file, the chart, customers and suppliers, opening balances and open invoices

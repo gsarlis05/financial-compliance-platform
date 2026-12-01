@@ -317,6 +317,23 @@ built from the statement mapping, not statutory financial statements.
 - **Export** as PDF (one page per statement), XLSX (one sheet each) or CSV, in the language you
   are using. Exports need the export permission and are recorded in the audit trail.
 
+### General ledger (every account in detail)
+The **General ledger** tab shows every account with a balance or a posting in the period:
+- its opening balance on the first day;
+- every posted line in date order, with the entry number, description, reference, debit, credit
+  and running balance;
+- its closing balance on the last day, with the period's total debits and credits.
+
+Balances read **Dr** (debit) or **Cr** (credit). Each entry number opens the entry.
+- **Accounts from … to** narrows it to a range of codes, for example 6000 to 6999 for expenses.
+  Leave both empty for the whole chart.
+- The page checks that every account's closing balance agrees with the trial balance, and, for the
+  whole chart, that total debits equal total credits.
+- **Print (PDF)** gives a landscape A4 document with the company, the period and the page number
+  on every page. **Export XLSX** and **Export CSV** give the same lines for a spreadsheet.
+- Only posted entries are included. A very long period (over 100,000 lines) asks for a shorter one
+  or a range of accounts.
+
 ## 15. Integrity checks
 On a schedule (`make ops-checks` locally; nightly once hosted) and on demand on **Controls → Integrity**
 (owners, finance managers, partners and workspace admins), the system
