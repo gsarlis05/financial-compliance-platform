@@ -1170,6 +1170,7 @@ def create_entry(
 
 class EntryFilter(Schema):
     status: JournalEntry.Status | None = None
+    journal: str | None = Field(default=None, max_length=10)
     date_from: date | None = None
     date_to: date | None = None
     limit: int = Field(default=100, ge=1, le=500)
@@ -1186,6 +1187,7 @@ def list_entries(
         ctx,
         entity_id,
         status=filters.status,
+        journal=filters.journal,
         date_from=filters.date_from,
         date_to=filters.date_to,
         limit=filters.limit,
@@ -2152,18 +2154,81 @@ def _journal_out(views: list[journal.DraftView]) -> JournalOut:
     )
 
 
+class JournalTabQuery(Schema):
+    journal: str = Field(default="GJ", min_length=2, max_length=10)
+
+
+class JournalTabOut(Schema):
+    code: str
+    name: str
+    standard: bool
+    lines: int
+
+
+class JournalTabIn(Schema):
+    code: str = Field(max_length=10)
+    name: str = Field(max_length=100)
+
+
+class JournalNameIn(Schema):
+    name: str = Field(max_length=100)
+
+
+def _tab_out(tab: journal.JournalTab) -> JournalTabOut:
+    return JournalTabOut(code=tab.code, name=tab.name, standard=tab.standard, lines=tab.lines)
+
+
+@router.get(f"{BASE}/journals", response=list[JournalTabOut])
+@requires("ledger.entry.create")
+def list_journals(request: HttpRequest, slug: str, entity_id: UUID) -> list[JournalTabOut]:
+    """The journals (tabs of the general journal): Purchases, Sales, Bank, General and any added
+    by hand, with how many lines you keep in each."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return [_tab_out(t) for t in journal.journals(ctx, entity_id)]
+
+
+@router.post(f"{BASE}/journals", response={201: JournalTabOut})
+@requires("ledger.settings.manage")
+def add_journal(
+    request: HttpRequest, slug: str, entity_id: UUID, payload: JournalTabIn
+) -> Status[JournalTabOut]:
+    """Add a journal by hand; it numbers its own entries."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return Status(201, _tab_out(journal.add_journal(ctx, entity_id, payload.code, payload.name)))
+
+
+@router.put(f"{BASE}/journals/{{code}}", response=JournalTabOut)
+@requires("ledger.settings.manage")
+def rename_journal(
+    request: HttpRequest, slug: str, entity_id: UUID, code: str, payload: JournalNameIn
+) -> JournalTabOut:
+    ctx = workspace_ctx(request, slug, entity_id)
+    return _tab_out(journal.rename_journal(ctx, entity_id, code, payload.name))
+
+
+@router.delete(f"{BASE}/journals/{{code}}", response={204: None})
+@requires("ledger.settings.manage")
+def remove_journal(request: HttpRequest, slug: str, entity_id: UUID, code: str) -> Status[None]:
+    """Remove a journal added by hand that has no entries and no lines waiting."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    journal.remove_journal(ctx, entity_id, code)
+    return Status(204, None)
+
+
 @router.get(f"{BASE}/journal", response=JournalOut)
 @requires("ledger.entry.create")
-def get_journal(request: HttpRequest, slug: str, entity_id: UUID) -> JournalOut:
-    """Your general journal for this company: draft lines, each one whole entry, not yet sent."""
+def get_journal(
+    request: HttpRequest, slug: str, entity_id: UUID, q: Query[JournalTabQuery]
+) -> JournalOut:
+    """Your lines in one journal (tab) for this company: each one whole entry, not yet sent."""
     ctx = workspace_ctx(request, slug, entity_id)
-    return _journal_out(journal.drafts(ctx, entity_id))
+    return _journal_out(journal.drafts(ctx, entity_id, q.journal))
 
 
 @router.put(f"{BASE}/journal", response=JournalOut)
 @requires("ledger.entry.create")
 def save_journal(
-    request: HttpRequest, slug: str, entity_id: UUID, payload: JournalIn
+    request: HttpRequest, slug: str, entity_id: UUID, payload: JournalIn, q: Query[JournalTabQuery]
 ) -> JournalOut:
     """Keep these lines as your journal (replacing the ones kept before). Unfinished lines can be
     kept; everything is checked when the lines are sent."""
@@ -2178,16 +2243,18 @@ def save_journal(
         )
         for ln in payload.lines
     ]  # fmt: skip
-    return _journal_out(journal.save(ctx, entity_id, lines))
+    return _journal_out(journal.save(ctx, entity_id, lines, q.journal))
 
 
 @router.post(f"{BASE}/journal/send", response=JournalSentOut)
 @requires("ledger.entry.create")
-def send_journal(request: HttpRequest, slug: str, entity_id: UUID) -> JournalSentOut:
+def send_journal(
+    request: HttpRequest, slug: str, entity_id: UUID, q: Query[JournalTabQuery]
+) -> JournalSentOut:
     """Turn every journal line into an entry and send it for approval, all or none. A problem is
     reported against its line (``lines.<n>``) and nothing is sent."""
     ctx = workspace_ctx(request, slug, entity_id)
-    sent = journal.send(ctx, entity_id)
+    sent = journal.send(ctx, entity_id, q.journal)
     return JournalSentOut(entries=[
         JournalSentEntryOut(id=s.entry_id, accounting_date=s.accounting_date,
                             description=s.description, amount=f"{s.amount:.2f}")

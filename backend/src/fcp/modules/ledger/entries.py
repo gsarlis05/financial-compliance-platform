@@ -66,7 +66,8 @@ from .periods import period_for_date
 
 Status = JournalEntry.Status
 EDITABLE = (Status.DRAFT, Status.REJECTED)
-DEFAULT_JOURNALS = {"GJ": "General journal"}
+# The journals every entity has (#275); more are added by hand. Each numbers its own entries.
+DEFAULT_JOURNALS = {"PJ": "Purchases", "SJ": "Sales", "BJ": "Bank", "GJ": "General journal"}
 
 
 @dataclass(frozen=True)
@@ -532,6 +533,7 @@ def list_entries(  # noqa: PLR0913 - keyword-only filters
     entity_id: UUID,
     *,
     status: str | None = None,
+    journal: str | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
     limit: int = 100,
@@ -547,6 +549,8 @@ def list_entries(  # noqa: PLR0913 - keyword-only filters
     )
     if status:
         queryset = queryset.filter(status=status)
+    if journal:
+        queryset = queryset.filter(journal__code=journal)
     if date_from:
         queryset = queryset.filter(accounting_date__gte=date_from)
     if date_to:

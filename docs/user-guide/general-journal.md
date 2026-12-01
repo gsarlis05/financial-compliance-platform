@@ -23,11 +23,24 @@ quickly and send them for approval together.
 - **Where the VAT goes.** The VAT is split from the income or expense account, or from the asset
   when you buy one. It goes to output VAT for sales and to input VAT for purchases.
 
+## Tabs: one per journal
+The journal has a tab for each journal: **Purchases**, **Sales**, **Bank** and **General**.
+- Each tab keeps its own lines. A number on a tab shows how many lines are waiting there, and a
+  dot shows a tab with changes not yet saved. Switching tabs never loses what you typed.
+- Each journal numbers its own entries: the Purchases tab gives PJ-1, PJ-2, the Sales tab SJ-1,
+  the Bank tab BJ-1.
+- **+ New journal** adds a tab of your own, for example code **CASH** and name **Petty cash**.
+  Its entries are numbered CASH-1, CASH-2. You can **Rename** any journal, and **Remove** one you
+  added while it has no entries and no lines.
+- To find entries later, open **Journal entries** and choose the journal. **See this journal's
+  entries**, shown after sending, does the same.
+
 ## Saving and sending
 - **Add line** copies the date and counts the document number up.
-- **Save** keeps your lines, even unfinished ones. Only you see them, and nothing is in the books
-  yet.
-- **Send for approval** turns every line into an entry and sends them all for approval.
+- **Save** keeps the lines of the tab you are in, even unfinished ones. Only you see them, and
+  nothing is in the books yet. Keep adding to them until the work is done.
+- **Send for approval** turns every line of that tab into an entry and sends them all for
+  approval. The other tabs keep their lines.
   - If a line has a problem, nothing is sent, and the problem is shown under that line.
   - Then approve and post the entries in **Approvals**, as usual.
 

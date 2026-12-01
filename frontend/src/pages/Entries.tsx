@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   type EntryAction,
   useAccounts,
@@ -15,6 +15,7 @@ import {
   useWorkspace,
 } from "../api/hooks";
 import { useCurrencySettings, useSuggestRate } from "../api/currency";
+import { useJournals } from "../api/journal";
 import type { EntryInput, JournalEntry } from "../api/types";
 import {
   Loading,
@@ -71,7 +72,10 @@ function EntryTable({ entries }: { entries: JournalEntry[] }) {
 export function EntriesPage() {
   const { t } = useI18n();
   const { slug, entityId } = useScope();
-  const entries = useEntries();
+  const [params, setParams] = useSearchParams();
+  const journal = params.get("journal") ?? "";
+  const entries = useEntries(undefined, journal || undefined);
+  const journals = useJournals().list;
   return (
     <Page
       title={t("je.title")}
@@ -84,6 +88,28 @@ export function EntriesPage() {
         </Link>
       }
     >
+      {journals.data ? (
+        <div className="form inline">
+          <label>
+            {t("je.journal")}
+            <select
+              value={journal}
+              onChange={(e) =>
+                setParams(e.target.value ? { journal: e.target.value } : {}, {
+                  replace: true,
+                })
+              }
+            >
+              <option value="">{t("je.allJournals")}</option>
+              {journals.data.map((j) => (
+                <option key={j.code} value={j.code}>
+                  {j.code} · {j.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      ) : null}
       {entries.isPending ? (
         <Loading />
       ) : (

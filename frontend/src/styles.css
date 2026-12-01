@@ -1207,3 +1207,61 @@ img.invoice-logo {
     display: none;
   }
 }
+
+/* Journal tabs (#275): one tab per journal, a count of lines waiting, a dot for unsaved work. */
+.journal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  margin: 0.5rem 0 0.75rem;
+}
+.journal-tabs [role="tablist"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.journal-tabs [role="tab"] {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  padding: 0.5rem 0.9rem;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.journal-tabs [role="tab"].active {
+  border-bottom-color: var(--primary);
+  font-weight: 600;
+}
+.journal-tabs .count {
+  background: var(--primary);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  padding: 0 0.45rem;
+  line-height: 1.4;
+}
+.journal-tabs .unsaved-dot {
+  color: var(--warn);
+  font-size: 0.7rem;
+}
+.journal-tabs .link-button {
+  margin-left: auto;
+  padding: 0.5rem 0.25rem;
+}
+.journal-manage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.journal-new {
+  margin-bottom: 1rem;
+}
