@@ -1061,3 +1061,24 @@ img.invoice-logo {
   display: block;
   margin-top: 0.5rem;
 }
+
+/* The period of a report (#273): year and months, exact dates, quick choices. */
+.period-picker {
+  border: 1px solid var(--border, #d0d7de);
+  border-radius: 8px;
+  padding: 0.5rem 1rem 0.75rem;
+  margin: 0 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.period-picker legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+.period-picker .actions {
+  gap: 1rem;
+}
+.gl-account {
+  min-width: 22rem;
+}

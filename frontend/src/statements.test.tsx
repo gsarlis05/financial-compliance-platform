@@ -1,9 +1,60 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import axe from "axe-core";
 import { MemoryRouter, Route, Routes } from "react-router";
+import { quickPeriod } from "./components/PeriodPicker";
 import { I18nProvider } from "./i18n/I18n";
 import { StatementsPage } from "./pages/Statements";
+
+const chart = [
+  ["a6", "6", "Operating expenses", false],
+  ["a6100", "6100", "Rent", true],
+  ["a1300", "1300", "Bank", true],
+].map(([id, code, name, postable]) => ({
+  id,
+  code,
+  name,
+  name_el: "",
+  type: "EXPENSE",
+  normal_side: "DEBIT",
+  parent_id: null,
+  is_postable: postable,
+  status: "ACTIVE",
+  currency: "",
+  control_type: "",
+  vat_role: "",
+}));
+
+describe("Quick periods (#273)", () => {
+  it("works out months, quarters and years", () => {
+    expect(quickPeriod("thisMonth", "2026-02-14")).toEqual([
+      "2026-02-01",
+      "2026-02-28",
+    ]);
+    expect(quickPeriod("lastMonth", "2026-01-14")).toEqual([
+      "2025-12-01",
+      "2025-12-31",
+    ]);
+    expect(quickPeriod("thisQuarter", "2026-05-14")).toEqual([
+      "2026-04-01",
+      "2026-06-30",
+    ]);
+    expect(quickPeriod("yearToDate", "2026-05-14")).toEqual([
+      "2026-01-01",
+      "2026-05-14",
+    ]);
+    expect(quickPeriod("lastYear", "2026-05-14")).toEqual([
+      "2025-01-01",
+      "2025-12-31",
+    ]);
+  });
+});
 
 const account = (
   code: string,
@@ -237,6 +288,7 @@ describe("Financial statements page (M2-8)", () => {
       "fetch",
       vi.fn((url: string) => {
         asked.push(url);
+        if (url.includes("/accounts")) return Promise.resolve(respond(chart));
         return Promise.resolve(
           respond(url.includes("/reports/full-ledger") ? full : data),
         );
@@ -271,6 +323,44 @@ describe("Financial statements page (M2-8)", () => {
     });
     await screen.findByRole("table", { name: "General ledger" });
     expect(asked.at(-1)).toContain("code_from=6000&code_to=6999");
+    fireEvent.change(screen.getByLabelText("Accounts from"), {
+      target: { value: "" },
+    });
+    fireEvent.change(screen.getByLabelText("to"), { target: { value: "" } });
+
+    // March to May of the year chosen, for one heading and everything under it.
+    const year = new Date().getFullYear();
+    fireEvent.change(screen.getByLabelText("Year"), {
+      target: { value: String(year) },
+    });
+    fireEvent.change(screen.getByLabelText("From month"), {
+      target: { value: "3" },
+    });
+    fireEvent.change(screen.getByLabelText("To month"), {
+      target: { value: "5" },
+    });
+    expect(screen.getByLabelText("From")).toHaveValue(`${year}-03-01`);
+    expect(screen.getByLabelText("To")).toHaveValue(`${year}-05-31`);
+    const picker = screen.getByRole("combobox", { name: "Account or heading" });
+    await waitFor(() => {
+      fireEvent.focus(picker);
+      expect(
+        screen.getByRole("option", {
+          name: "6 · Operating expenses (heading, with every account under it)",
+        }),
+      ).toBeInTheDocument();
+    });
+    fireEvent.change(picker, { target: { value: "6" } });
+    fireEvent.blur(picker);
+    await waitFor(() =>
+      expect(asked.at(-1)).toContain(
+        `date_from=${year}-03-01&date_to=${year}-05-31&account_id=a6`,
+      ),
+    );
+    expect(screen.getByRole("link", { name: "Print (PDF)" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("account_id=a6") as string,
+    );
     expect(screen.getByRole("link", { name: "Print (PDF)" })).toHaveAttribute(
       "href",
       expect.stringContaining("format=pdf") as string,

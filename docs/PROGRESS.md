@@ -9,6 +9,11 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Report periods by month, and the ledger of one account or heading** (2026-12-01, #273): the
+statements screen chooses its period by year and months (March to May), by quick periods or by
+exact dates, for every tab. The general ledger can show one account, or a heading with every
+account under it, for that period, on screen and in its PDF, XLSX and CSV.
+
 **Sales invoices** (2026-12-01, #267; ADR-0074; [guide](user-guide/invoices.md)): invoices
 are prepared with lines (quantity, price, VAT code, income account) and live totals, cash or on
 credit, and sent for approval. Approval gives the next gap-free number (INV-2026-0001), fixes the

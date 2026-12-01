@@ -1,10 +1,17 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError, apiUrl } from "../api/client";
-import { useGeneralLedger, useScope, useStatements } from "../api/hooks";
+import {
+  useAccounts,
+  useGeneralLedger,
+  useScope,
+  useStatements,
+} from "../api/hooks";
 import type { Statement, StatementAccount, StatementRow } from "../api/types";
 import { useFullLedger, useFullLedgerExport } from "../api/fullLedger";
+import { AccountPicker } from "../components/AccountPicker";
 import { Loading, Page, ProblemMessage } from "../components/common";
+import { PeriodPicker } from "../components/PeriodPicker";
 import { FullLedgerView } from "../components/FullLedgerView";
 import { useI18n } from "../i18n/I18n";
 import type { MessageKey } from "../i18n/messages";
@@ -42,7 +49,8 @@ export function StatementsPage() {
       : null;
   const [codeFrom, setCodeFrom] = useState("");
   const [codeTo, setCodeTo] = useState("");
-  const range = { dateFrom, dateTo, codeFrom, codeTo };
+  const [accountId, setAccountId] = useState("");
+  const range = { dateFrom, dateTo, codeFrom, codeTo, accountId };
   const full = useFullLedger(range, tab === "GL");
   const ledgerExport = useFullLedgerExport(range, locale);
   const shown: Statement | undefined =
@@ -89,23 +97,15 @@ export function StatementsPage() {
       }
     >
       <p className="muted">{t("st.help")}</p>
+      <PeriodPicker
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        onChange={(from, to) => {
+          setDateFrom(from);
+          setDateTo(to);
+        }}
+      />
       <div className="form inline">
-        <label>
-          {t("st.from")}
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-          />
-        </label>
-        <label>
-          {t("st.to")}
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-          />
-        </label>
         <label className="checkbox">
           <input
             type="checkbox"
@@ -156,6 +156,7 @@ export function StatementsPage() {
         <>
           <Tabs tab={tab} onTab={setTab} />
           <div className="form inline">
+            <LedgerAccountPicker value={accountId} onChange={setAccountId} />
             <label>
               {t("gl.codeFrom")}
               <input
@@ -189,6 +190,36 @@ export function StatementsPage() {
         />
       ) : null}
     </Page>
+  );
+}
+
+/** One account, or a heading with every account under it (#273); empty for all accounts. */
+function LedgerAccountPicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const { t, locale } = useI18n();
+  const accounts = useAccounts();
+  const name = (en: string, el: string) => (locale === "el" && el ? el : en);
+  return (
+    <AccountPicker
+      label={t("gl.account")}
+      className="gl-account"
+      choices={(accounts.data ?? []).map((a) => ({
+        key: a.id,
+        code: a.code,
+        name: a.is_postable
+          ? name(a.name, a.name_el)
+          : `${name(a.name, a.name_el)} (${t("gl.heading")})`,
+        group: "ACCOUNT",
+      }))}
+      groups={[{ key: "ACCOUNT", label: "" }]}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 

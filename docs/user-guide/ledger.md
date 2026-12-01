@@ -316,6 +316,10 @@ built from the statement mapping, not statutory financial statements.
   accounts, with a link to **Statement mapping**.
 - **Export** as PDF (one page per statement), XLSX (one sheet each) or CSV, in the language you
   are using. Exports need the export permission and are recorded in the audit trail.
+- **Period:** choose a **year** and a **from month** and **to month** (for example March to May),
+  or a quick period: this month, last month, this quarter, year to date or last year. The
+  **From** and **To** dates can also be typed exactly. The period applies to every tab, including
+  the general ledger.
 
 ### General ledger (every account in detail)
 The **General ledger** tab shows every account with a balance or a posting in the period:
@@ -325,12 +329,14 @@ The **General ledger** tab shows every account with a balance or a posting in th
 - its closing balance on the last day, with the period's total debits and credits.
 
 Balances read **Dr** (debit) or **Cr** (credit). Each entry number opens the entry.
+- **Account or heading** shows one account, or a heading with every account under it (for
+  example **6 Operating expenses**). Type a code or part of a name and choose from the list.
 - **Accounts from … to** narrows it to a range of codes, for example 6000 to 6999 for expenses.
-  Leave both empty for the whole chart.
+  Leave the account and both codes empty for the whole chart.
 - The page checks that every account's closing balance agrees with the trial balance, and, for the
   whole chart, that total debits equal total credits.
-- **Print (PDF)** gives a landscape A4 document with the company, the period and the page number
-  on every page. **Export XLSX** and **Export CSV** give the same lines for a spreadsheet.
+- **Print (PDF)** gives a landscape A4 document with the company, the period, the account chosen
+  and the page number on every page. **Export XLSX** and **Export CSV** give the same lines for a spreadsheet.
 - Only posted entries are included. A very long period (over 100,000 lines) asks for a shorter one
   or a range of accounts.
 
