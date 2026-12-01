@@ -9,11 +9,15 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
-**A showcase company for presenting version 1** (2026-12-01, branch `claude/showcase`, on top of
-`claude/mac-local`; no issue yet, as GitHub access from the session is down): `fcp.sh showcase` (or
+**A showcase company for presenting version 1** (2026-12-01, #262): `fcp.sh showcase` (or
 `python -m fcp.devtools.showcase` in development) loads the fictional Olive Coast Roasters Ltd,
 January 2025 to November 2026, through the API into a one-person workspace of the person who
 signed in. See [Install version 1 on your computer](user-guide/install-on-your-computer.md).
+
+**Version 1 runs on the owner's Mac** (2026-12-01, #261): the local install works on Apple
+silicon (bash 3.2, `shasum`, the antivirus image under emulation), sign-in works in Safari
+(local-install cookies are not `Secure` on http://localhost), and an upgrade works when the app
+was stopped and restarts the web server after the API is recreated.
 
 ### Status of 2026-11-26
 
