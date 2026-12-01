@@ -1082,3 +1082,9 @@ img.invoice-logo {
 .gl-account {
   min-width: 22rem;
 }
+.field-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}

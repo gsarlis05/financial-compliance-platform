@@ -205,21 +205,24 @@ function LedgerAccountPicker({
   const accounts = useAccounts();
   const name = (en: string, el: string) => (locale === "el" && el ? el : en);
   return (
-    <AccountPicker
-      label={t("gl.account")}
-      className="gl-account"
-      choices={(accounts.data ?? []).map((a) => ({
-        key: a.id,
-        code: a.code,
-        name: a.is_postable
-          ? name(a.name, a.name_el)
-          : `${name(a.name, a.name_el)} (${t("gl.heading")})`,
-        group: "ACCOUNT",
-      }))}
-      groups={[{ key: "ACCOUNT", label: "" }]}
-      value={value}
-      onChange={onChange}
-    />
+    <div className="field-caption">
+      <span aria-hidden="true">{t("gl.account")}</span>
+      <AccountPicker
+        label={t("gl.account")}
+        className="gl-account"
+        choices={(accounts.data ?? []).map((a) => ({
+          key: a.id,
+          code: a.code,
+          name: a.is_postable
+            ? name(a.name, a.name_el)
+            : `${name(a.name, a.name_el)} (${t("gl.heading")})`,
+          group: "ACCOUNT",
+        }))}
+        groups={[{ key: "ACCOUNT", label: "" }]}
+        value={value}
+        onChange={onChange}
+      />
+    </div>
   );
 }
 

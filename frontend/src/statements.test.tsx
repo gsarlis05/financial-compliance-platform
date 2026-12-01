@@ -346,7 +346,7 @@ describe("Financial statements page (M2-8)", () => {
       fireEvent.focus(picker);
       expect(
         screen.getByRole("option", {
-          name: "6 · Operating expenses (heading, with every account under it)",
+          name: "6 · Operating expenses (heading)",
         }),
       ).toBeInTheDocument();
     });
