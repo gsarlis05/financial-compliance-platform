@@ -6,16 +6,10 @@ import {
   useNavigate,
   useParams,
 } from "react-router";
+import { csrfToken } from "../api/client";
 import { useEntities, useMe, useWorkspace, useWorkspaces } from "../api/hooks";
 import { useI18n } from "../i18n/I18n";
 import type { Locale, MessageKey } from "../i18n/messages";
-
-function csrf(): string {
-  const match = document.cookie
-    .split("; ")
-    .find((c) => c.startsWith("__Host-fcp_csrftoken="));
-  return match ? decodeURIComponent(match.split("=")[1] ?? "") : "";
-}
 
 /** Workspace switcher. Each workspace kind has its own colour and label, so the user always
  * sees whether they are in personal or business books (doc 11 §2). */
@@ -349,7 +343,11 @@ export function Layout() {
             </span>
           ) : null}
           <form method="post" action="/auth/logout">
-            <input type="hidden" name="csrfmiddlewaretoken" value={csrf()} />
+            <input
+              type="hidden"
+              name="csrfmiddlewaretoken"
+              value={csrfToken()}
+            />
             <button type="submit" className="link-button">
               {t("app.signOut")}
             </button>
