@@ -7,6 +7,7 @@
 #   scripts/local/fcp.sh restore backups/fcp-....tar.gz    replace everything with a backup
 #   scripts/local/fcp.sh upgrade                           backup, rebuild from this checkout, migrate
 #   scripts/local/fcp.sh verify                            audit chain, ledger and actuals checks
+#   scripts/local/fcp.sh showcase [--owner EMAIL]          add the fictional showcase company
 #
 # Everything runs in Docker and listens on 127.0.0.1 only. Nothing is sent anywhere.
 set -euo pipefail
@@ -20,6 +21,8 @@ compose() { docker compose --project-directory "$DIR" -f "$DIR/compose.yaml" --e
 say() { printf '%s\n' "$*"; }
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 secret() { python3 -c "import secrets; print(secrets.token_urlsafe($1))"; }
+# SHA-256 checksums: sha256sum on Linux, shasum on macOS (same output and check format).
+sums() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 
 need_docker() {
   command -v docker >/dev/null || die "Docker is not installed. Install Docker Desktop (or Docker Engine) first."
@@ -51,8 +54,9 @@ build() {
     flags=(--network host --secret "id=extra_ca,src=$BUILD_CA" --build-arg HTTPS_PROXY --build-arg https_proxy)
   fi
   say "Building the application images (a few minutes the first time)..."
-  docker build "${flags[@]}" -q -t fcp-backend:local "$ROOT/backend" >/dev/null
-  docker build "${flags[@]}" -q -t fcp-web:local "$ROOT/frontend" >/dev/null
+  # ${flags[@]+...}: an empty list is an error under `set -u` in macOS's bash 3.2.
+  docker build ${flags[@]+"${flags[@]}"} -q -t fcp-backend:local "$ROOT/backend" >/dev/null
+  docker build ${flags[@]+"${flags[@]}"} -q -t fcp-web:local "$ROOT/frontend" >/dev/null
 }
 
 wait_ready() {
@@ -124,7 +128,7 @@ cmd_backup() {
   compose exec -T objectstore tar -C /data -cf - . > "$work/documents.tar"
   cp "$ENV_FILE" "$work/env"
   printf 'created=%s\nversion=%s\n' "$stamp" "$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)" > "$work/manifest"
-  (cd "$work" && sha256sum fcp.dump keycloak.dump documents.tar env manifest > SHA256SUMS)
+  (cd "$work" && sums fcp.dump keycloak.dump documents.tar env manifest > SHA256SUMS)
   out="$BACKUPS/fcp-$stamp.tar.gz"
   umask 077
   tar -C "$work" -czf "$out" .
@@ -139,7 +143,7 @@ cmd_restore() {
   work="$(mktemp -d)"
   trap '[ -n "$work" ] && rm -rf "$work"' EXIT
   tar -C "$work" -xzf "$file"
-  (cd "$work" && sha256sum -c --quiet SHA256SUMS) || die "The backup is damaged (checksums do not match)."
+  (cd "$work" && sums -c --status SHA256SUMS) || die "The backup is damaged (checksums do not match)."
   say "This replaces everything in your local platform with the backup of $(grep '^created=' "$work/manifest" | cut -d= -f2)."
   if [ "${FCP_YES:-}" != "1" ]; then
     read -r -p "Type RESTORE to continue: " answer
@@ -175,9 +179,14 @@ cmd_verify() {
 cmd_upgrade() {
   need_docker
   [ -f "$ENV_FILE" ] || die "Not installed yet."
+  # The backup needs the database and the documents store running, even if the app was stopped.
+  compose up -d postgres objectstore
+  for _ in $(seq 1 60); do compose exec -T postgres pg_isready -U postgres -d fcp >/dev/null 2>&1 && break; sleep 2; done
   cmd_backup
   build
   compose up -d   # the migrate service runs first; the API waits for it
+  # The web server resolves the API's address when it starts: restart it, as the API was recreated.
+  compose restart web >/dev/null
   wait_ready
   cmd_verify
   say "Upgraded to $(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo 'this checkout')."
@@ -193,5 +202,9 @@ case "${1:-}" in
   restore) shift; cmd_restore "$@" ;;
   upgrade) cmd_upgrade ;;
   verify) cmd_verify ;;
+  showcase)
+    need_docker; shift
+    say "Adding the showcase company (fictional data). This takes several minutes..."
+    compose exec -T api python -m fcp.devtools.showcase "$@" ;;
   *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

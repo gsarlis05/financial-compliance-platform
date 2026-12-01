@@ -33,6 +33,7 @@ from . import (
     fxdiff,
     idempotency,
     integrity,
+    journal,
     periods,
     reports,
     suggestions,
@@ -1995,3 +1996,122 @@ def fx_differences(request: HttpRequest, slug: str, entity_id: UUID,
     approval and posting; refused while an earlier one is waiting."""
     ctx = workspace_ctx(request, slug, entity_id)
     return Status(201, entry_out(fxdiff.draft(ctx, entity_id, payload.on)))
+
+
+# --- the general journal (#263) ------------------------------------------------------------------
+
+
+class JournalLineIn(Schema):
+    accounting_date: date | None = None
+    document_no: str = Field(default="", max_length=50)
+    description: str = Field(default="", max_length=500)
+    account_kind: Literal["", "ACCOUNT", "CUSTOMER", "SUPPLIER"] = ""
+    account_ref: UUID | None = None
+    balancing_kind: Literal["", "ACCOUNT", "CUSTOMER", "SUPPLIER"] = ""
+    balancing_ref: UUID | None = None
+    vat_code_id: str = Field(default="", max_length=40)
+    typed: Literal["AMOUNT", "NET"] = Field(
+        default="AMOUNT", description="Which figure was typed: the amount including VAT or the net"
+    )
+    value: str | None = Field(
+        default=None,
+        pattern=r"^-?\d{1,15}(\.\d{1,2})?$",
+        description="The typed figure; negative credits the account",
+    )
+
+
+class JournalIn(Schema):
+    lines: list[JournalLineIn] = Field(default_factory=list, max_length=journal.MAX_LINES)
+
+
+class JournalLineOut(JournalLineIn):
+    id: UUID
+    amount: str | None = Field(description="Including VAT, signed; none until a figure is typed")
+    net: str | None
+    vat: str | None
+
+
+class JournalOut(Schema):
+    lines: list[JournalLineOut]
+    total_amount: str
+    total_net: str
+    total_vat: str
+
+
+class JournalSentEntryOut(Schema):
+    id: UUID
+    accounting_date: date
+    description: str
+    amount: str
+
+
+class JournalSentOut(Schema):
+    entries: list[JournalSentEntryOut]
+
+
+def _journal_out(views: list[journal.DraftView]) -> JournalOut:
+    zero = Decimal("0.00")
+    figures = [v.figures for v in views if v.figures]
+    out = [
+        JournalLineOut(
+            id=v.line.id, accounting_date=v.line.accounting_date, document_no=v.line.document_no,
+            description=v.line.description, account_kind=v.line.account_kind,  # type: ignore[arg-type]
+            account_ref=v.line.account_ref, balancing_kind=v.line.balancing_kind,  # type: ignore[arg-type]
+            balancing_ref=v.line.balancing_ref, vat_code_id=v.line.vat_code_id,
+            typed=v.line.typed,  # type: ignore[arg-type]
+            value=f"{v.line.value:.2f}" if v.line.value is not None else None,
+            amount=f"{v.figures.amount:.2f}" if v.figures else None,
+            net=f"{v.figures.net:.2f}" if v.figures else None,
+            vat=f"{v.figures.vat:.2f}" if v.figures else None,
+        )
+        for v in views
+    ]  # fmt: skip
+    return JournalOut(
+        lines=out,
+        total_amount=f"{sum((f.amount for f in figures), zero):.2f}",
+        total_net=f"{sum((f.net for f in figures), zero):.2f}",
+        total_vat=f"{sum((f.vat for f in figures), zero):.2f}",
+    )
+
+
+@router.get(f"{BASE}/journal", response=JournalOut)
+@requires("ledger.entry.create")
+def get_journal(request: HttpRequest, slug: str, entity_id: UUID) -> JournalOut:
+    """Your general journal for this company: draft lines, each one whole entry, not yet sent."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return _journal_out(journal.drafts(ctx, entity_id))
+
+
+@router.put(f"{BASE}/journal", response=JournalOut)
+@requires("ledger.entry.create")
+def save_journal(
+    request: HttpRequest, slug: str, entity_id: UUID, payload: JournalIn
+) -> JournalOut:
+    """Keep these lines as your journal (replacing the ones kept before). Unfinished lines can be
+    kept; everything is checked when the lines are sent."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    lines = [
+        journal.DraftInput(
+            accounting_date=ln.accounting_date, document_no=ln.document_no,
+            description=ln.description, account_kind=ln.account_kind, account_ref=ln.account_ref,
+            balancing_kind=ln.balancing_kind, balancing_ref=ln.balancing_ref,
+            vat_code_id=ln.vat_code_id, typed=ln.typed,
+            value=Decimal(ln.value) if ln.value not in (None, "") else None,
+        )
+        for ln in payload.lines
+    ]  # fmt: skip
+    return _journal_out(journal.save(ctx, entity_id, lines))
+
+
+@router.post(f"{BASE}/journal/send", response=JournalSentOut)
+@requires("ledger.entry.create")
+def send_journal(request: HttpRequest, slug: str, entity_id: UUID) -> JournalSentOut:
+    """Turn every journal line into an entry and send it for approval, all or none. A problem is
+    reported against its line (``lines.<n>``) and nothing is sent."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    sent = journal.send(ctx, entity_id)
+    return JournalSentOut(entries=[
+        JournalSentEntryOut(id=s.entry_id, accounting_date=s.accounting_date,
+                            description=s.description, amount=f"{s.amount:.2f}")
+        for s in sent
+    ])  # fmt: skip

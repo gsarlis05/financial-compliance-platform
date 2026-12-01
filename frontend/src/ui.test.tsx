@@ -183,8 +183,8 @@ describe("EntryForm (AC-F1)", () => {
 
   it("offers only postable accounts", () => {
     renderForm();
-    const select = screen.getByLabelText<HTMLSelectElement>("Account 1");
-    const options = Array.from(select.options).map((o) => o.text);
+    fireEvent.focus(screen.getByLabelText("Account 1"));
+    const options = screen.getAllByRole("option").map((o) => o.textContent);
     expect(options.some((o) => o.startsWith("4 ·"))).toBe(false);
     expect(options.some((o) => o.startsWith("1300"))).toBe(true);
   });

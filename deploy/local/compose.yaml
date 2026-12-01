@@ -93,6 +93,9 @@ services:
 
   antivirus:
     image: clamav/clamav:1.4.3
+    # Published for Intel (amd64) only: Apple silicon Macs run it through Docker Desktop's
+    # emulation; Intel and Linux machines natively.
+    platform: linux/amd64
     restart: unless-stopped
     environment:
       CLAMAV_NO_FRESHCLAMD: "true"
@@ -126,6 +129,7 @@ services:
   worker:
     <<: *app
     command: ["python", "manage.py", "banking_process_imports", "--loop"]
+    healthcheck: {disable: true}  # no web server here; the image's check is for the API
     depends_on:
       migrate: {condition: service_completed_successfully}
 
@@ -137,6 +141,7 @@ services:
       POSTGRES_OWNER_USER: fcp_owner
       POSTGRES_OWNER_PASSWORD: ${POSTGRES_OWNER_PASSWORD}
     volumes: ["./jobs.sh:/fcp/jobs.sh:ro"]
+    healthcheck: {disable: true}  # no web server here; the image's check is for the API
     depends_on:
       migrate: {condition: service_completed_successfully}
 

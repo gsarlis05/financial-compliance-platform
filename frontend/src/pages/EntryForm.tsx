@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import type { EntryHelpers } from "../api/entryHelpers";
+import { AccountPicker } from "../components/AccountPicker";
 import { SuggestInput } from "../components/SuggestInput";
 import { VatCodePicker } from "../components/VatCodePicker";
 import { type SyntheticEvent, useState } from "react";
@@ -192,6 +193,12 @@ export function EntryForm({
   const postable = accounts.filter(
     (a) => a.is_postable && a.status === "ACTIVE",
   );
+  const accountChoices = postable.map((a) => ({
+    key: a.id,
+    code: a.code,
+    name: locale === "el" && a.name_el ? a.name_el : a.name,
+    group: "ACCOUNT",
+  }));
   const controlOf = new Map(accounts.map((a) => [a.id, a.control_type]));
   const hasControl = accounts.some((a) => a.control_type !== "");
   const vatRoleOf = new Map(accounts.map((a) => [a.id, a.vat_role]));
@@ -353,22 +360,14 @@ export function EntryForm({
             {lines.map((line, index) => (
               <tr key={line.key}>
                 <td>
-                  <select
-                    aria-label={`${t("je.account")} ${index + 1}`}
+                  <AccountPicker
+                    label={`${t("je.account")} ${index + 1}`}
+                    choices={accountChoices}
+                    groups={[{ key: "ACCOUNT", label: "" }]}
                     value={line.account_id}
-                    onChange={(e) =>
-                      update(line.key, { account_id: e.target.value })
-                    }
+                    onChange={(id) => update(line.key, { account_id: id })}
                     required
-                  >
-                    <option value="">—</option>
-                    {postable.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.code} ·{" "}
-                        {locale === "el" && a.name_el ? a.name_el : a.name}
-                      </option>
-                    ))}
-                  </select>
+                  />
                   <FieldError
                     error={error}
                     field={`lines.${index}.account_id`}

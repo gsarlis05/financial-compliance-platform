@@ -14,6 +14,21 @@ statements screen shows every account's opening balance, posted lines with runni
 closing balance for a period (optionally a range of codes), checked against the trial balance, and
 prints as a landscape PDF with page numbers, or exports to XLSX and CSV.
 
+**General journal** (2026-12-01, #263; ADR-0073; [guide](user-guide/general-journal.md)): one
+line is one entry, with the amount or the net typed and the VAT worked out from the code. Lines
+are kept as drafts and sent for approval together. Accounts, customers and suppliers are chosen
+by typing, on the journal and on New entry.
+
+**A showcase company for presenting version 1** (2026-12-01, #262): `fcp.sh showcase` (or
+`python -m fcp.devtools.showcase` in development) loads the fictional Olive Coast Roasters Ltd,
+January 2025 to November 2026, through the API into a one-person workspace of the person who
+signed in. See [Install version 1 on your computer](user-guide/install-on-your-computer.md).
+
+**Version 1 runs on the owner's Mac** (2026-12-01, #261): the local install works on Apple
+silicon (bash 3.2, `shasum`, the antivirus image under emulation), sign-in works in Safari
+(local-install cookies are not `Secure` on http://localhost), and an upgrade works when the app
+was stopped and restarts the web server after the API is recreated.
+
 ### Status of 2026-11-26
 
 **Real books readiness is complete** (2026-11-26, brief 26): bank statements from the four banks
