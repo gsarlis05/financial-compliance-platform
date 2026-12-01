@@ -995,3 +995,38 @@ ul.checklist li {
 .star:disabled {
   color: var(--muted);
 }
+
+/* General journal (#263): one wide line per entry. The page may use the whole screen, the boxes
+   are wide enough for a code and a name, and the table grows while a search list is open, so the
+   list is never cut off by the table's scroll edge (the same holds on the New entry screen). */
+main:has(.journal) {
+  max-width: 1600px;
+}
+.journal td {
+  vertical-align: middle;
+}
+.journal input[type="date"] {
+  min-width: 9rem;
+}
+.journal input.doc-no {
+  width: 7.5rem;
+}
+.journal .combobox {
+  min-width: 11.5rem;
+}
+.journal .vat-pick .combobox {
+  min-width: 10rem;
+}
+.journal input.amount {
+  width: 6.5rem;
+}
+.journal input.amount.typed {
+  font-weight: 600;
+}
+.table-scroll:has(.combobox-list:not([hidden])) {
+  padding-bottom: 18.5rem;
+}
+.journal input[aria-label^="Description"],
+.journal input[aria-label^="Περιγραφή"] {
+  min-width: 9.5rem;
+}

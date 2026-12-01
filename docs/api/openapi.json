@@ -9655,6 +9655,352 @@
         "title": "InvitationOut",
         "type": "object"
       },
+      "JournalIn": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/JournalLineIn"
+            },
+            "maxItems": 500,
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "title": "JournalIn",
+        "type": "object"
+      },
+      "JournalLineIn": {
+        "properties": {
+          "account_kind": {
+            "default": "",
+            "enum": [
+              "",
+              "ACCOUNT",
+              "CUSTOMER",
+              "SUPPLIER"
+            ],
+            "title": "Account Kind",
+            "type": "string"
+          },
+          "account_ref": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Ref"
+          },
+          "accounting_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accounting Date"
+          },
+          "balancing_kind": {
+            "default": "",
+            "enum": [
+              "",
+              "ACCOUNT",
+              "CUSTOMER",
+              "SUPPLIER"
+            ],
+            "title": "Balancing Kind",
+            "type": "string"
+          },
+          "balancing_ref": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balancing Ref"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Description",
+            "type": "string"
+          },
+          "document_no": {
+            "default": "",
+            "maxLength": 50,
+            "title": "Document No",
+            "type": "string"
+          },
+          "typed": {
+            "default": "AMOUNT",
+            "description": "Which figure was typed: the amount including VAT or the net",
+            "enum": [
+              "AMOUNT",
+              "NET"
+            ],
+            "title": "Typed",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d{1,15}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The typed figure; negative credits the account",
+            "title": "Value"
+          },
+          "vat_code_id": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Vat Code Id",
+            "type": "string"
+          }
+        },
+        "title": "JournalLineIn",
+        "type": "object"
+      },
+      "JournalLineOut": {
+        "properties": {
+          "account_kind": {
+            "default": "",
+            "enum": [
+              "",
+              "ACCOUNT",
+              "CUSTOMER",
+              "SUPPLIER"
+            ],
+            "title": "Account Kind",
+            "type": "string"
+          },
+          "account_ref": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Ref"
+          },
+          "accounting_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accounting Date"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Including VAT, signed; none until a figure is typed",
+            "title": "Amount"
+          },
+          "balancing_kind": {
+            "default": "",
+            "enum": [
+              "",
+              "ACCOUNT",
+              "CUSTOMER",
+              "SUPPLIER"
+            ],
+            "title": "Balancing Kind",
+            "type": "string"
+          },
+          "balancing_ref": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balancing Ref"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Description",
+            "type": "string"
+          },
+          "document_no": {
+            "default": "",
+            "maxLength": 50,
+            "title": "Document No",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "net": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net"
+          },
+          "typed": {
+            "default": "AMOUNT",
+            "description": "Which figure was typed: the amount including VAT or the net",
+            "enum": [
+              "AMOUNT",
+              "NET"
+            ],
+            "title": "Typed",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "pattern": "^-?\\d{1,15}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The typed figure; negative credits the account",
+            "title": "Value"
+          },
+          "vat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat"
+          },
+          "vat_code_id": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Vat Code Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "net",
+          "vat"
+        ],
+        "title": "JournalLineOut",
+        "type": "object"
+      },
+      "JournalOut": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/JournalLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "total_amount": {
+            "title": "Total Amount",
+            "type": "string"
+          },
+          "total_net": {
+            "title": "Total Net",
+            "type": "string"
+          },
+          "total_vat": {
+            "title": "Total Vat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines",
+          "total_amount",
+          "total_net",
+          "total_vat"
+        ],
+        "title": "JournalOut",
+        "type": "object"
+      },
+      "JournalSentEntryOut": {
+        "properties": {
+          "accounting_date": {
+            "format": "date",
+            "title": "Accounting Date",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "accounting_date",
+          "description",
+          "amount"
+        ],
+        "title": "JournalSentEntryOut",
+        "type": "object"
+      },
+      "JournalSentOut": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/JournalSentEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "title": "JournalSentOut",
+        "type": "object"
+      },
       "Kind": {
         "enum": [
           "VAT_CODE",
@@ -31156,6 +31502,110 @@
         ]
       }
     },
+    "/api/w/{slug}/entities/{entity_id}/journal": {
+      "get": {
+        "description": "Your general journal for this company: draft lines, each one whole entry, not yet sent.",
+        "operationId": "fcp_modules_ledger_api_get_journal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Journal",
+        "tags": [
+          "ledger"
+        ]
+      },
+      "put": {
+        "description": "Keep these lines as your journal (replacing the ones kept before). Unfinished lines can be\nkept; everything is checked when the lines are sent.",
+        "operationId": "fcp_modules_ledger_api_save_journal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JournalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Save Journal",
+        "tags": [
+          "ledger"
+        ]
+      }
+    },
     "/api/w/{slug}/entities/{entity_id}/journal-entries": {
       "get": {
         "operationId": "fcp_modules_ledger_api_list_entries",
@@ -31880,6 +32330,54 @@
           }
         ],
         "summary": "Void Entry",
+        "tags": [
+          "ledger"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/journal/send": {
+      "post": {
+        "description": "Turn every journal line into an entry and send it for approval, all or none. A problem is\nreported against its line (``lines.<n>``) and nothing is sent.",
+        "operationId": "fcp_modules_ledger_api_send_journal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalSentOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Send Journal",
         "tags": [
           "ledger"
         ]

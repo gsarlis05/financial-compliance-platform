@@ -138,7 +138,14 @@ export function Combobox({
         hidden={!expanded}
       >
         {expanded && flat.length === 0 ? (
-          <li className="muted combobox-empty">{emptyText}</li>
+          <li
+            className="muted combobox-empty"
+            role="option"
+            aria-disabled="true"
+            aria-selected={false}
+          >
+            {emptyText}
+          </li>
         ) : null}
         {expanded
           ? shown.map((group, g) => (
