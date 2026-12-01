@@ -9947,7 +9947,7 @@
           },
           "lines": {
             "items": {
-              "$ref": "#/components/schemas/LineIn"
+              "$ref": "#/components/schemas/InvoiceLineIn"
             },
             "maxItems": 100,
             "title": "Lines",
@@ -9975,6 +9975,92 @@
           "lines"
         ],
         "title": "InvoiceIn",
+        "type": "object"
+      },
+      "InvoiceLineIn": {
+        "properties": {
+          "description": {
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "revenue_account_id": {
+            "format": "uuid",
+            "title": "Revenue Account Id",
+            "type": "string"
+          },
+          "unit_price": {
+            "pattern": "^\\d{1,15}(\\.\\d{1,2})?$",
+            "title": "Unit Price",
+            "type": "string"
+          },
+          "vat_code_id": {
+            "maxLength": 40,
+            "title": "Vat Code Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unit_price",
+          "vat_code_id",
+          "revenue_account_id"
+        ],
+        "title": "InvoiceLineIn",
+        "type": "object"
+      },
+      "InvoiceLineOut": {
+        "properties": {
+          "description": {
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "net": {
+            "title": "Net",
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "revenue_account_id": {
+            "format": "uuid",
+            "title": "Revenue Account Id",
+            "type": "string"
+          },
+          "unit_price": {
+            "pattern": "^\\d{1,15}(\\.\\d{1,2})?$",
+            "title": "Unit Price",
+            "type": "string"
+          },
+          "vat": {
+            "title": "Vat",
+            "type": "string"
+          },
+          "vat_code_id": {
+            "maxLength": 40,
+            "title": "Vat Code Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unit_price",
+          "vat_code_id",
+          "revenue_account_id",
+          "net",
+          "vat"
+        ],
+        "title": "InvoiceLineOut",
         "type": "object"
       },
       "InvoiceOut": {
@@ -10068,7 +10154,7 @@
           },
           "lines": {
             "items": {
-              "$ref": "#/components/schemas/LineOut"
+              "$ref": "#/components/schemas/InvoiceLineOut"
             },
             "title": "Lines",
             "type": "array"
@@ -10136,6 +10222,121 @@
           "credit_entry_id"
         ],
         "title": "InvoiceOut",
+        "type": "object"
+      },
+      "InvoiceSettingsIO": {
+        "properties": {
+          "address": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Address",
+            "type": "string"
+          },
+          "bank_name": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Bank Name",
+            "type": "string"
+          },
+          "bic": {
+            "default": "",
+            "maxLength": 11,
+            "title": "Bic",
+            "type": "string"
+          },
+          "email": {
+            "default": "",
+            "maxLength": 320,
+            "title": "Email",
+            "type": "string"
+          },
+          "footer": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Footer",
+            "type": "string"
+          },
+          "iban": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Iban",
+            "type": "string"
+          },
+          "phone": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Phone",
+            "type": "string"
+          },
+          "vat_no": {
+            "default": "",
+            "maxLength": 30,
+            "title": "Vat No",
+            "type": "string"
+          }
+        },
+        "title": "InvoiceSettingsIO",
+        "type": "object"
+      },
+      "InvoiceSettingsOut": {
+        "properties": {
+          "address": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Address",
+            "type": "string"
+          },
+          "bank_name": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Bank Name",
+            "type": "string"
+          },
+          "bic": {
+            "default": "",
+            "maxLength": 11,
+            "title": "Bic",
+            "type": "string"
+          },
+          "email": {
+            "default": "",
+            "maxLength": 320,
+            "title": "Email",
+            "type": "string"
+          },
+          "footer": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Footer",
+            "type": "string"
+          },
+          "has_logo": {
+            "title": "Has Logo",
+            "type": "boolean"
+          },
+          "iban": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Iban",
+            "type": "string"
+          },
+          "phone": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Phone",
+            "type": "string"
+          },
+          "vat_no": {
+            "default": "",
+            "maxLength": 30,
+            "title": "Vat No",
+            "type": "string"
+          }
+        },
+        "required": [
+          "has_logo"
+        ],
+        "title": "InvoiceSettingsOut",
         "type": "object"
       },
       "JournalIn": {
@@ -10877,86 +11078,387 @@
       },
       "LineIn": {
         "properties": {
-          "description": {
-            "maxLength": 300,
-            "title": "Description",
-            "type": "string"
-          },
-          "quantity": {
-            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
-            "title": "Quantity",
-            "type": "string"
-          },
-          "revenue_account_id": {
+          "account_id": {
             "format": "uuid",
-            "title": "Revenue Account Id",
+            "title": "Account Id",
             "type": "string"
           },
-          "unit_price": {
-            "pattern": "^\\d{1,15}(\\.\\d{1,2})?$",
-            "title": "Unit Price",
+          "counterparty_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Customer or supplier; required on control-account lines",
+            "title": "Counterparty Id"
+          },
+          "credit": {
+            "default": "0",
+            "description": "Decimal string",
+            "pattern": "^\\d{1,15}(\\.\\d{1,4})?$",
+            "title": "Credit",
             "type": "string"
+          },
+          "debit": {
+            "default": "0",
+            "description": "Decimal string, e.g. \"120.50\"",
+            "pattern": "^\\d{1,15}(\\.\\d{1,4})?$",
+            "title": "Debit",
+            "type": "string"
+          },
+          "dimension_value_ids": {
+            "description": "At most one value per dimension",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Dimension Value Ids",
+            "type": "array"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Functional units per unit, at the transaction's date and time",
+            "title": "Exchange Rate"
+          },
+          "memo": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Memo",
+            "type": "string"
+          },
+          "rate_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When that rate applied",
+            "title": "Rate At"
+          },
+          "rate_source": {
+            "default": "",
+            "description": "Bank, invoice, stored rate",
+            "maxLength": 200,
+            "title": "Rate Source",
+            "type": "string"
+          },
+          "reference": {
+            "default": "",
+            "description": "Invoice or document number",
+            "maxLength": 50,
+            "title": "Reference",
+            "type": "string"
+          },
+          "tax_point": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it differs from the date",
+            "title": "Tax Point"
+          },
+          "txn_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The amount in that currency",
+            "title": "Txn Amount"
+          },
+          "txn_currency": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Foreign currency of the line (V1-2h)",
+            "title": "Txn Currency"
+          },
+          "vat_blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Input VAT lines: the VAT that may not be deducted",
+            "title": "Vat Blocked"
           },
           "vat_code_id": {
-            "maxLength": 40,
-            "title": "Vat Code Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "VAT code id; required on VAT-account lines",
+            "title": "Vat Code Id"
+          },
+          "vat_recovery_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Input VAT lines: the deductible share, 0 to 100",
+            "title": "Vat Recovery Percent"
           }
         },
         "required": [
-          "description",
-          "quantity",
-          "unit_price",
-          "vat_code_id",
-          "revenue_account_id"
+          "account_id"
         ],
         "title": "LineIn",
         "type": "object"
       },
       "LineOut": {
         "properties": {
-          "description": {
-            "maxLength": 300,
-            "title": "Description",
+          "account_code": {
+            "title": "Account Code",
             "type": "string"
           },
-          "net": {
-            "title": "Net",
-            "type": "string"
-          },
-          "quantity": {
-            "pattern": "^\\d{1,9}(\\.\\d{1,3})?$",
-            "title": "Quantity",
-            "type": "string"
-          },
-          "revenue_account_id": {
+          "account_id": {
             "format": "uuid",
-            "title": "Revenue Account Id",
+            "title": "Account Id",
             "type": "string"
           },
-          "unit_price": {
-            "pattern": "^\\d{1,15}(\\.\\d{1,2})?$",
-            "title": "Unit Price",
+          "counterparty_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty Code"
+          },
+          "counterparty_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty Id"
+          },
+          "credit": {
+            "title": "Credit",
             "type": "string"
           },
-          "vat": {
-            "title": "Vat",
+          "debit": {
+            "title": "Debit",
             "type": "string"
+          },
+          "dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/LineDimensionOut"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "fx_difference": {
+            "default": "",
+            "description": "UNREALISED or REALISED on an exchange-difference line (V1-2h2)",
+            "title": "Fx Difference",
+            "type": "string"
+          },
+          "line_no": {
+            "title": "Line No",
+            "type": "integer"
+          },
+          "memo": {
+            "title": "Memo",
+            "type": "string"
+          },
+          "rate_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate At"
+          },
+          "rate_source": {
+            "default": "",
+            "title": "Rate Source",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "tax_point": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Point"
+          },
+          "txn_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Txn Amount"
+          },
+          "txn_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Txn Currency"
+          },
+          "vat_blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Blocked"
+          },
+          "vat_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code"
           },
           "vat_code_id": {
-            "maxLength": 40,
-            "title": "Vat Code Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code Id"
+          },
+          "vat_recovery_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Recovery Percent"
           }
         },
         "required": [
-          "description",
-          "quantity",
-          "unit_price",
+          "line_no",
+          "account_id",
+          "account_code",
+          "debit",
+          "credit",
+          "memo",
+          "dimensions",
+          "counterparty_id",
+          "counterparty_code",
+          "reference",
+          "due_date",
           "vat_code_id",
-          "revenue_account_id",
-          "net",
-          "vat"
+          "vat_code"
         ],
         "title": "LineOut",
         "type": "object"
@@ -17321,53 +17823,35 @@
       },
       "SettingsIO": {
         "properties": {
-          "address": {
-            "default": "",
-            "maxLength": 500,
-            "title": "Address",
+          "minimum_cash": {
+            "default": "0.00",
+            "pattern": "^\\d{1,15}(\\.\\d{1,2})?$",
+            "title": "Minimum Cash",
             "type": "string"
           },
-          "bank_name": {
-            "default": "",
-            "maxLength": 120,
-            "title": "Bank Name",
+          "payables_policy": {
+            "default": "DUE_DATE",
+            "enum": [
+              "DUE_DATE",
+              "WEEKDAY"
+            ],
+            "title": "Payables Policy",
             "type": "string"
           },
-          "bic": {
-            "default": "",
-            "maxLength": 11,
-            "title": "Bic",
-            "type": "string"
+          "payables_weekday": {
+            "default": 4,
+            "description": "0 Monday … 6 Sunday",
+            "maximum": 6,
+            "minimum": 0,
+            "title": "Payables Weekday",
+            "type": "integer"
           },
-          "email": {
-            "default": "",
-            "maxLength": 320,
-            "title": "Email",
-            "type": "string"
-          },
-          "footer": {
-            "default": "",
-            "maxLength": 500,
-            "title": "Footer",
-            "type": "string"
-          },
-          "iban": {
-            "default": "",
-            "maxLength": 40,
-            "title": "Iban",
-            "type": "string"
-          },
-          "phone": {
-            "default": "",
-            "maxLength": 40,
-            "title": "Phone",
-            "type": "string"
-          },
-          "vat_no": {
-            "default": "",
-            "maxLength": 30,
-            "title": "Vat No",
-            "type": "string"
+          "unreconciled_warning_days": {
+            "default": 7,
+            "maximum": 365,
+            "minimum": 0,
+            "title": "Unreconciled Warning Days",
+            "type": "integer"
           }
         },
         "title": "SettingsIO",
@@ -17399,61 +17883,25 @@
       },
       "SettingsOut": {
         "properties": {
-          "address": {
-            "default": "",
-            "maxLength": 500,
-            "title": "Address",
+          "approval_policy": {
+            "title": "Approval Policy",
             "type": "string"
           },
-          "bank_name": {
-            "default": "",
-            "maxLength": 120,
-            "title": "Bank Name",
-            "type": "string"
-          },
-          "bic": {
-            "default": "",
-            "maxLength": 11,
-            "title": "Bic",
-            "type": "string"
-          },
-          "email": {
-            "default": "",
-            "maxLength": 320,
-            "title": "Email",
-            "type": "string"
-          },
-          "footer": {
-            "default": "",
-            "maxLength": 500,
-            "title": "Footer",
-            "type": "string"
-          },
-          "has_logo": {
-            "title": "Has Logo",
-            "type": "boolean"
-          },
-          "iban": {
-            "default": "",
-            "maxLength": 40,
-            "title": "Iban",
-            "type": "string"
-          },
-          "phone": {
-            "default": "",
-            "maxLength": 40,
-            "title": "Phone",
-            "type": "string"
-          },
-          "vat_no": {
-            "default": "",
-            "maxLength": 30,
-            "title": "Vat No",
-            "type": "string"
+          "approval_threshold": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Threshold"
           }
         },
         "required": [
-          "has_logo"
+          "approval_policy",
+          "approval_threshold"
         ],
         "title": "SettingsOut",
         "type": "object"
@@ -31796,7 +32244,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SettingsOut"
+                  "$ref": "#/components/schemas/InvoiceSettingsOut"
                 }
               }
             },
@@ -31841,7 +32289,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SettingsIO"
+                "$ref": "#/components/schemas/InvoiceSettingsIO"
               }
             }
           },
@@ -31852,7 +32300,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SettingsOut"
+                  "$ref": "#/components/schemas/InvoiceSettingsOut"
                 }
               }
             },
@@ -31959,7 +32407,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SettingsOut"
+                  "$ref": "#/components/schemas/InvoiceSettingsOut"
                 }
               }
             },

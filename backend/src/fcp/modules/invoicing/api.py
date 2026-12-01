@@ -28,7 +28,7 @@ AMOUNT = r"^\d{1,15}(\.\d{1,2})?$"
 QUANTITY = r"^\d{1,9}(\.\d{1,3})?$"
 
 
-class LineIn(Schema):
+class InvoiceLineIn(Schema):
     description: str = Field(max_length=300)
     quantity: str = Field(pattern=QUANTITY)
     unit_price: str = Field(pattern=AMOUNT)
@@ -43,10 +43,10 @@ class InvoiceIn(Schema):
     payment: Literal["CREDIT", "CASH"]
     cash_account_id: UUID | None = None
     notes: str = Field(default="", max_length=1000)
-    lines: list[LineIn] = Field(max_length=services.MAX_LINES)
+    lines: list[InvoiceLineIn] = Field(max_length=services.MAX_LINES)
 
 
-class LineOut(LineIn):
+class InvoiceLineOut(InvoiceLineIn):
     net: str
     vat: str
 
@@ -66,7 +66,7 @@ class InvoiceOut(Schema):
     net: str
     vat: str
     gross: str
-    lines: list[LineOut]
+    lines: list[InvoiceLineOut]
     entry_id: UUID | None
     prepared_by: str
     approved_by: str
@@ -85,7 +85,7 @@ class CreditIn(ReasonIn):
     on: date | None = None
 
 
-class SettingsIO(Schema):
+class InvoiceSettingsIO(Schema):
     address: str = Field(default="", max_length=500)
     vat_no: str = Field(default="", max_length=30)
     phone: str = Field(default="", max_length=40)
@@ -96,7 +96,7 @@ class SettingsIO(Schema):
     footer: str = Field(default="", max_length=500)
 
 
-class SettingsOut(SettingsIO):
+class InvoiceSettingsOut(InvoiceSettingsIO):
     has_logo: bool
 
 
@@ -125,7 +125,7 @@ def _out(invoice: Invoice, names: dict[UUID, str]) -> InvoiceOut:
         vat=f"{invoice.vat:.2f}",
         gross=f"{invoice.gross:.2f}",
         lines=[
-            LineOut(
+            InvoiceLineOut(
                 description=ln.description,
                 quantity=f"{ln.quantity.normalize():f}",
                 unit_price=f"{ln.unit_price:.2f}",
@@ -291,23 +291,23 @@ def invoice_pdf(
     return response
 
 
-def _settings_out(found: object) -> SettingsOut:
-    fields = {k: getattr(found, k, "") if found else "" for k in SettingsIO.model_fields}
-    return SettingsOut(**fields, has_logo=bool(found and getattr(found, "logo", None)))
+def _settings_out(found: object) -> InvoiceSettingsOut:
+    fields = {k: getattr(found, k, "") if found else "" for k in InvoiceSettingsIO.model_fields}
+    return InvoiceSettingsOut(**fields, has_logo=bool(found and getattr(found, "logo", None)))
 
 
-@router.get(f"{BASE}/invoice-settings", response=SettingsOut)
+@router.get(f"{BASE}/invoice-settings", response=InvoiceSettingsOut)
 @requires("ledger.entry.read")
-def get_settings(request: HttpRequest, slug: str, entity_id: UUID) -> SettingsOut:
+def get_settings(request: HttpRequest, slug: str, entity_id: UUID) -> InvoiceSettingsOut:
     ctx = workspace_ctx(request, slug, entity_id)
     return _settings_out(services.settings_of(ctx, entity_id))
 
 
-@router.put(f"{BASE}/invoice-settings", response=SettingsOut)
+@router.put(f"{BASE}/invoice-settings", response=InvoiceSettingsOut)
 @requires("ledger.settings.manage")
 def put_settings(
-    request: HttpRequest, slug: str, entity_id: UUID, payload: SettingsIO
-) -> SettingsOut:
+    request: HttpRequest, slug: str, entity_id: UUID, payload: InvoiceSettingsIO
+) -> InvoiceSettingsOut:
     """The company details the invoice PDF shows (address, VAT no., bank details, footer)."""
     ctx = workspace_ctx(request, slug, entity_id)
     return _settings_out(
@@ -315,11 +315,11 @@ def put_settings(
     )
 
 
-@router.post(f"{BASE}/invoice-settings/logo", response=SettingsOut)
+@router.post(f"{BASE}/invoice-settings/logo", response=InvoiceSettingsOut)
 @requires("ledger.settings.manage")
 def put_logo(
     request: HttpRequest, slug: str, entity_id: UUID, file: File[UploadedFile]
-) -> SettingsOut:
+) -> InvoiceSettingsOut:
     """A PNG or JPEG logo of at most 500 KB, shown at the top of every invoice."""
     ctx = workspace_ctx(request, slug, entity_id)
     content = file.read(services.MAX_LOGO + 1)
