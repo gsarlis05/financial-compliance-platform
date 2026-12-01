@@ -20,7 +20,7 @@ from fcp.core import reviews
 from fcp.core.api.permissions import requires
 from fcp.modules.audit_log.api import record as audit
 from fcp.modules.identity.api import require_recent_auth
-from fcp.modules.tenancy.api import get_entity, workspace_ctx
+from fcp.modules.tenancy.api import LegalEntity, get_entity, workspace_ctx
 
 from . import (
     accounts,
@@ -68,6 +68,7 @@ __all__ = [
     "PostedEntry",
     "PostedLine",
     "TrialBalanceRow",
+    "VatCodeInfo",
     "VatLine",
     "account_balance",
     "account_list",
@@ -80,15 +81,18 @@ __all__ = [
     "dimension_list",
     "entry_vat_lines",
     "fiscal_year_list",
+    "post_approved_document",
     "posted_dimension_totals",
     "posted_entries",
     "posted_lines",
     "posting_watermark",
     "reverse_and_post",
+    "reverse_approved_document",
     "router",
     "seed_vat_catalogue",
     "trial_balance_rows",
     "unposted_entries",
+    "vat_code_on",
     "vat_lines",
 ]
 
@@ -215,6 +219,78 @@ def create_system_draft(ctx: Any, entity_id: UUID, data: entries.EntryInput) -> 
     """A draft prepared by the platform (e.g. a VAT settlement, V1-2), source SYSTEM; it follows
     the normal workflow like every other entry."""
     return entries.create_draft(ctx, entity_id, data, source=JournalEntry.Source.SYSTEM)
+
+
+def post_approved_document(
+    ctx: Any, entity_id: UUID, data: entries.EntryInput, *, prepared_by: Any
+) -> "PostedEntry":
+    """Post the entry of a document approved in its own module (an invoice, #267): the entry is
+    prepared by the person who prepared the document, then submitted, approved by the current
+    user (segregation of duties: someone else, unless the workspace is one-person) and posted,
+    all at once. Every ledger rule applies; source SYSTEM."""
+    with transaction.atomic():
+        draft = entries.create_draft(ctx, entity_id, data, source=JournalEntry.Source.SYSTEM,
+                                     prepared_by=prepared_by)  # fmt: skip
+        entries.submit(ctx, entity_id, draft.id)
+        entries.approve(ctx, entity_id, draft.id)
+        return _posted(entries.post(ctx, entity_id, draft.id))
+
+
+def reverse_approved_document(
+    ctx: Any,
+    entity_id: UUID,
+    entry_id: UUID,
+    *,
+    reason: str,
+    reversal_date: date,
+    prepared_by: Any,
+) -> "PostedEntry":
+    """Reverse the entry of a document whose correction was approved in its own module (an
+    invoice's credit note, #267): prepared by the document's preparer, approved by the current
+    user (someone else, unless one-person) and posted at once."""
+    with transaction.atomic():
+        draft = corrections.reverse(
+            ctx,
+            entity_id,
+            entry_id,
+            reason=reason,
+            reversal_date=reversal_date,
+            prepared_by=prepared_by,
+        )
+        entries.submit(ctx, entity_id, draft.id)
+        entries.approve(ctx, entity_id, draft.id)
+        return _posted(entries.post(ctx, entity_id, draft.id))
+
+
+@dataclass(frozen=True)
+class VatCodeInfo:
+    """A VAT code as it applies on a day, with the entity's corrections (brief 27)."""
+
+    id: str
+    code: str
+    name: str
+    name_el: str
+    treatment: str
+    category: str
+    rate: Decimal | None
+
+
+def vat_code_on(entity_id: UUID, code_id: str, day: date) -> VatCodeInfo | None:
+    """The VAT code ``code_id`` of the entity's jurisdiction as corrected on ``day``, or None
+    when it does not exist or is not valid on that day."""
+    from .models import VatCode  # noqa: PLC0415
+
+    jurisdiction = LegalEntity.objects.filter(id=entity_id).values_list("jurisdiction", flat=True)
+    found = VatCode.objects.filter(id=code_id, jurisdiction__in=jurisdiction).first()
+    if (
+        found is None
+        or (found.valid_from and day < found.valid_from)
+        or (found.valid_to and day > found.valid_to)
+    ):
+        return None
+    code, _ = vat_corrections.Overlay(entity_id).apply(found, day)
+    return VatCodeInfo(code.id, code.code, code.name, code.name_el, code.treatment, code.category,
+                       code.rate)  # fmt: skip
 
 
 @dataclass(frozen=True)
