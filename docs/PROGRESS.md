@@ -9,6 +9,10 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Look and feel** (2026-12-01, #276; ADR-0076): Segoe UI first in the font list (where it is
+installed), a denser layout, a dark top bar, actions in a bar under the page title, and a
+**Search** box (Alt+Q) that finds any page or common action by typing.
+
 **Report periods by month, and the ledger of one account or heading** (2026-12-01, #273): the
 statements screen chooses its period by year and months (March to May), by quick periods or by
 exact dates, for every tab. The general ledger can show one account, or a heading with every
