@@ -7,7 +7,14 @@ The single place to see where implementation stands. It is updated with every PR
 depends on a chat session. Until 2026-11-16 branches were stacked (each PR targeted the previous one); since the
 consolidation every new PR targets `main`.
 
-## Status (updated 2026-11-26)
+## Status (updated 2026-12-01)
+
+**Version 1 runs on the owner's Mac** (2026-12-01, #261): the local install works on Apple
+silicon (bash 3.2, `shasum`, the antivirus image under emulation), sign-in works in Safari
+(local-install cookies are not `Secure` on http://localhost), and an upgrade works when the app
+was stopped and restarts the web server after the API is recreated.
+
+### Status of 2026-11-26
 
 **Real books readiness is complete** (2026-11-26, brief 26): bank statements from the four banks
 recognised from the file, the chart, customers and suppliers, opening balances and open invoices

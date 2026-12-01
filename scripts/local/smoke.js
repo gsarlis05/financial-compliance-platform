@@ -24,7 +24,7 @@ const nextWindow = () => new Promise(r => setTimeout(r, 1000 * (31 - (Math.floor
 
 async function api(page, method, path, body) {
   return page.evaluate(async ([method, path, body]) => {
-    const csrf = (document.cookie.split('; ').find(c => c.startsWith('__Host-fcp_csrftoken=')) || '').split('=')[1] || '';
+    const csrf = (document.cookie.split('; ').find(c => /^(__Host-)?fcp_csrftoken=/.test(c)) || '').split('=')[1] || '';
     const r = await fetch('/api' + path, { method, headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf }, body: body ? JSON.stringify(body) : undefined });
     return { status: r.status, body: await r.json().catch(() => null) };
   }, [method, path, body]);
