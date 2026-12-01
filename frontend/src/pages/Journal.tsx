@@ -297,7 +297,7 @@ function JournalPanel({
     <>
       <div className="journal-manage">
         <span className="muted">
-          {t("jn.numbered").replace("{code}", tab.code)}
+          {t("jn.numbered").split("{code}").join(tab.code)}
         </span>
         {name === null ? (
           <button
