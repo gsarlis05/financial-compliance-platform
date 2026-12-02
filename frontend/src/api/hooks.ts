@@ -197,6 +197,8 @@ export function usePeriodMutations() {
   };
 }
 
+export const ENTRY_LIMIT = 500;
+
 export function useEntries(
   status?: string,
   journal?: string,
@@ -215,7 +217,14 @@ export function useEntries(
     ],
     queryFn: () =>
       api<JournalEntry[]>(`${base}/journal-entries`, {
-        query: { status, journal, date_from: dateFrom, date_to: dateTo },
+        // The latest 500 (the server's most); dates and filters reach older ones.
+        query: {
+          status,
+          journal,
+          date_from: dateFrom,
+          date_to: dateTo,
+          limit: ENTRY_LIMIT,
+        },
       }),
   });
 }

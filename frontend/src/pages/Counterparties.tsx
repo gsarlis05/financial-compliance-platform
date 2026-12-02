@@ -317,7 +317,7 @@ export function CounterpartiesPage() {
             <h2>
               {c.code} · {c.name}
             </h2>
-            <dl className="facts">
+            <dl className="details-facts">
               <Fact label={t("cp.kind")}>{kindLabel(c.kind)}</Fact>
               <Fact label={t("cp.vat")}>{c.vat_no || "—"}</Fact>
               <Fact label={t("cp.country")}>{c.country || "—"}</Fact>

@@ -197,7 +197,7 @@ function InvoiceList() {
           <>
             <h2>{i.number || t("inv.draftNo")}</h2>
             <p>{i.customer_name}</p>
-            <dl className="facts">
+            <dl className="details-facts">
               <Fact label={t("inv.date")}>{dmy(i.issue_date)}</Fact>
               <Fact label={t("inv.payment")}>
                 {t(i.payment === "CASH" ? "inv.cash" : "inv.onCredit")}

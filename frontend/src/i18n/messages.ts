@@ -230,6 +230,8 @@ export const en = {
   "lv.debit": "Debit",
   "lv.credit": "Credit",
   "lv.vat": "VAT",
+  "lv.limited":
+    "Showing the latest {n} entries. Use the dates or the filters to see older ones.",
   "lv.openEntry": "Open entry",
   "lv.open": "Open",
   "lv.new": "New",
@@ -2750,6 +2752,8 @@ export const el: Record<MessageKey, string> = {
   "lv.debit": "Χρέωση",
   "lv.credit": "Πίστωση",
   "lv.vat": "ΦΠΑ",
+  "lv.limited":
+    "Εμφανίζονται οι τελευταίες {n} εγγραφές. Χρησιμοποιήστε τις ημερομηνίες ή τα φίλτρα για παλαιότερες.",
   "lv.openEntry": "Άνοιγμα εγγραφής",
   "lv.open": "Άνοιγμα",
   "lv.new": "Νέο",

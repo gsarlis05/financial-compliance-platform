@@ -6,6 +6,7 @@ import {
   useAccounts,
   useCounterparties,
   useDimensions,
+  ENTRY_LIMIT,
   useEntries,
   useEntry,
   useEntryMutations,
@@ -126,6 +127,11 @@ export function EntriesPage() {
     >
       {entries.isPending ? <Loading /> : null}
       <ProblemMessage error={entries.error} />
+      {entries.data?.length === ENTRY_LIMIT ? (
+        <p className="notice">
+          {t("lv.limited").replace("{n}", String(ENTRY_LIMIT))}
+        </p>
+      ) : null}
       <ListView
         label={t("je.title")}
         rows={entries.data ?? []}
@@ -221,7 +227,7 @@ export function EntriesPage() {
           <>
             <h2>{number(e)}</h2>
             <p>{e.description}</p>
-            <dl className="facts">
+            <dl className="details-facts">
               <Fact label={t("je.date")}>{e.accounting_date}</Fact>
               <Fact label={t("je.status")}>
                 <StatusBadge prefix="je.status" status={e.status} />
