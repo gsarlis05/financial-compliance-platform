@@ -36,7 +36,9 @@ The journal has a tab for each journal: **Purchases**, **Sales**, **Bank** and *
   entries**, shown after sending, does the same.
 
 ## Saving and sending
-- **Add line** copies the date and counts the document number up.
+- **The next line appears by itself:** as soon as a line has a date, both accounts and an
+  amount, an empty line follows with the same date and the next document number, so you can keep
+  typing. **Add line** does the same by hand. Empty lines at the end are never saved or sent.
 - **Save** keeps the lines of the tab you are in, even unfinished ones. Only you see them, and
   nothing is in the books yet. Keep adding to them until the work is done.
 - **Send for approval** turns every line of that tab into an entry and sends them all for

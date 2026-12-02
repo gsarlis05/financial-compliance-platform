@@ -125,8 +125,50 @@ function toRow(line: JournalLineOut): Row {
   return { ...toLine(line), key: line.id };
 }
 
+/** A line with everything an entry needs: date, both accounts and a non-zero amount. */
+export function isComplete(row: JournalLine): boolean {
+  const value = row.value === null ? "" : cleanAmount(row.value);
+  return (
+    !!row.accounting_date &&
+    !!row.account_ref &&
+    !!row.balancing_ref &&
+    TYPED.test(value) &&
+    !/^-?0+(\.0+)?$/.test(value)
+  );
+}
+
+/** A line nothing was typed in (the date and document no. are filled in for you). */
+export function isBlank(row: JournalLine): boolean {
+  return (
+    !row.account_ref &&
+    !row.balancing_ref &&
+    !row.vat_code_id &&
+    !row.description.trim() &&
+    (row.value === null || row.value.trim() === "")
+  );
+}
+
+/** The lines, with a new empty one after them once the last is complete (#285): the next entry
+ * can be typed straight away, without "Add line". */
+export function withNextLine(rows: Row[]): Row[] {
+  const last = rows.at(-1);
+  if (!last) {
+    return [blankRow()];
+  }
+  return isComplete(last) ? [...rows, blankRow(last)] : rows;
+}
+
+/** The lines to keep: empty lines at the end are left out. */
+export function linesToKeep<T extends JournalLine>(rows: T[]): T[] {
+  let end = rows.length;
+  while (end > 0 && isBlank(rows[end - 1] as T)) {
+    end -= 1;
+  }
+  return rows.slice(0, end);
+}
+
 const startRows = (lines: JournalLineOut[]): Row[] =>
-  lines.length ? lines.map(toRow) : [blankRow()];
+  withNextLine(lines.map(toRow));
 
 export function JournalPage() {
   const { t } = useI18n();
@@ -465,7 +507,9 @@ function JournalEditor({
 
   function change(key: string, patch: Partial<Row>) {
     setRows((current) =>
-      current.map((r) => (r.key === key ? { ...r, ...patch } : r)),
+      withNextLine(
+        current.map((r) => (r.key === key ? { ...r, ...patch } : r)),
+      ),
     );
     setDirty(true);
     setSaved(false);
@@ -484,7 +528,7 @@ function JournalEditor({
   async function keep(): Promise<boolean> {
     send.reset();
     try {
-      const got = await save.mutateAsync(rows.map(toLine));
+      const got = await save.mutateAsync(linesToKeep(rows).map(toLine));
       setRows(startRows(got.lines));
       setDirty(false);
       setSaved(true);
@@ -676,7 +720,10 @@ function JournalEditor({
           <tfoot>
             <tr>
               <th scope="row" colSpan={5}>
-                {t("jn.totals").replace("{n}", String(rows.length))}
+                {t("jn.totals").replace(
+                  "{n}",
+                  String(linesToKeep(rows).length),
+                )}
               </th>
               <td className="amount" data-testid="total-amount">
                 {money(total("amount"))}
