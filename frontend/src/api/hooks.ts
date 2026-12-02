@@ -397,6 +397,31 @@ export function useCounterpartyMutations() {
       onSuccess: () =>
         client.invalidateQueries({ queryKey: ["counterparties", entityId] }),
     }),
+    update: useMutation({
+      mutationFn: ({
+        id,
+        body,
+      }: {
+        id: string;
+        body: Partial<
+          Pick<
+            Counterparty,
+            | "name"
+            | "vat_no"
+            | "email"
+            | "country"
+            | "payment_terms_days"
+            | "status"
+          >
+        >;
+      }) =>
+        api<Counterparty>(`${base}/counterparties/${id}`, {
+          method: "PATCH",
+          body,
+        }),
+      onSuccess: () =>
+        client.invalidateQueries({ queryKey: ["counterparties", entityId] }),
+    }),
   };
 }
 

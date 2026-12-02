@@ -9,6 +9,10 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Card pages** (2026-12-02, #279): invoices (draft and issued) and customers and suppliers are
+cards with collapsible sections that show their key values when closed; a customer or supplier
+opens from its list as a card and can be changed and saved.
+
 **List pages** (2026-12-02, #278): journal entries, invoices, and customers and suppliers are
 lists with a search box, a filter pane, a details pane for the chosen row (an entry's lines, an
 invoice's totals, a customer's terms), arrow-key navigation and Enter to open.

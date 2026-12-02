@@ -28,6 +28,7 @@ import {
   ProblemMessage,
 } from "../components/common";
 import { VatCodePicker } from "../components/VatCodePicker";
+import { FastTab } from "../components/FastTab";
 import { Fact, ListView } from "../components/ListView";
 import { useI18n } from "../i18n/I18n";
 import { formatAmount } from "../money";
@@ -376,223 +377,252 @@ function InvoiceEditor({
         </p>
       ) : null}
       <fieldset disabled={locked} className="form">
-        <div className="form inline">
-          <label>
-            {t("inv.date")}
-            <input
-              type="date"
-              value={form.issue_date}
-              onChange={(e) => setForm({ ...form, issue_date: e.target.value })}
-            />
-          </label>
-          <div>
-            <span className="label">{t("inv.customer")}</span>
-            <AccountPicker
-              label={t("inv.customer")}
-              choices={customers}
-              groups={one}
-              value={form.customer_id}
-              onChange={(id) => setForm({ ...form, customer_id: id })}
-            />
-            <FieldError error={error} field="customer_id" />
-          </div>
-          <fieldset className="radio-row">
-            <legend>{t("inv.payment")}</legend>
-            {(["CREDIT", "CASH"] as const).map((p) => (
-              <label key={p} className="checkbox">
-                <input
-                  type="radio"
-                  name="payment"
-                  checked={form.payment === p}
-                  onChange={() => setForm({ ...form, payment: p })}
-                />
-                {t(p === "CASH" ? "inv.cash" : "inv.onCredit")}
-              </label>
-            ))}
-          </fieldset>
-          {form.payment === "CASH" ? (
-            <div>
-              <span className="label">{t("inv.cashAccount")}</span>
-              <AccountPicker
-                label={t("inv.cashAccount")}
-                choices={cashAccounts}
-                groups={one}
-                value={form.cash_account_id ?? bank?.id ?? ""}
-                onChange={(id) =>
-                  setForm({ ...form, cash_account_id: id || null })
+        <FastTab
+          title={t("ft.general")}
+          summary={[
+            customers.find((c) => c.key === form.customer_id)?.name,
+            dmy(form.issue_date),
+            t(form.payment === "CASH" ? "inv.cash" : "inv.onCredit"),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        >
+          <div className="form inline">
+            <label>
+              {t("inv.date")}
+              <input
+                type="date"
+                value={form.issue_date}
+                onChange={(e) =>
+                  setForm({ ...form, issue_date: e.target.value })
                 }
               />
-              <FieldError error={error} field="cash_account_id" />
+            </label>
+            <div>
+              <span className="label">{t("inv.customer")}</span>
+              <AccountPicker
+                label={t("inv.customer")}
+                choices={customers}
+                groups={one}
+                value={form.customer_id}
+                onChange={(id) => setForm({ ...form, customer_id: id })}
+              />
+              <FieldError error={error} field="customer_id" />
             </div>
-          ) : null}
-        </div>
-        <label>
-          {t("inv.address")}
-          <textarea
-            rows={2}
-            maxLength={500}
-            value={form.customer_address}
-            onChange={(e) =>
-              setForm({ ...form, customer_address: e.target.value })
-            }
-          />
-        </label>
-        <div className="table-scroll">
-          <table className="lines" aria-label={t("inv.lines")}>
-            <thead>
-              <tr>
-                <th scope="col">{t("inv.description")}</th>
-                <th scope="col">{t("inv.quantity")}</th>
-                <th scope="col">{t("inv.unitPrice")}</th>
-                <th scope="col">{t("inv.vatCode")}</th>
-                <th scope="col">{t("inv.revenue")}</th>
-                <th scope="col" className="amount">
-                  {t("inv.net")}
-                </th>
-                <th scope="col" className="amount">
-                  {t("inv.vat")}
-                </th>
-                <th scope="col">
-                  <span className="visually-hidden">{t("inv.removeHead")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={r.key}>
-                  <td>
-                    <input
-                      aria-label={`${t("inv.description")} ${i + 1}`}
-                      maxLength={300}
-                      value={r.description}
-                      onChange={(e) =>
-                        patch(r.key, { description: e.target.value })
-                      }
-                    />
-                    <FieldError
-                      error={error}
-                      field={`lines.${i}.description`}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      aria-label={`${t("inv.quantity")} ${i + 1}`}
-                      className="amount qty"
-                      inputMode="decimal"
-                      value={r.quantity}
-                      onChange={(e) =>
-                        patch(r.key, { quantity: e.target.value })
-                      }
-                    />
-                    <FieldError error={error} field={`lines.${i}.quantity`} />
-                  </td>
-                  <td>
-                    <input
-                      aria-label={`${t("inv.unitPrice")} ${i + 1}`}
-                      className="amount"
-                      inputMode="decimal"
-                      value={r.unit_price}
-                      onChange={(e) =>
-                        patch(r.key, { unit_price: e.target.value })
-                      }
-                    />
-                  </td>
-                  <td>
-                    <VatCodePicker
-                      index={i}
-                      codes={codes}
-                      value={r.vat_code_id}
-                      onChange={(id) => patch(r.key, { vat_code_id: id })}
-                      required
-                      favourites={helpers.favourites}
-                      uses={helpers.uses}
-                    />
-                    <FieldError
-                      error={error}
-                      field={`lines.${i}.vat_code_id`}
-                    />
-                  </td>
-                  <td>
-                    <AccountPicker
-                      label={`${t("inv.revenue")} ${i + 1}`}
-                      choices={income}
-                      groups={one}
-                      value={r.revenue_account_id || sales?.id || ""}
-                      onChange={(id) =>
-                        patch(r.key, { revenue_account_id: id })
-                      }
-                    />
-                    <FieldError
-                      error={error}
-                      field={`lines.${i}.revenue_account_id`}
-                    />
-                  </td>
-                  <td className="amount" data-testid={`net-${i + 1}`}>
-                    {figures[i] ? money(figures[i].net) : ""}
-                  </td>
-                  <td className="amount" data-testid={`vat-${i + 1}`}>
-                    {figures[i] ? money(figures[i].vat) : ""}
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="link-button"
-                      aria-label={t("inv.remove").replace("{n}", String(i + 1))}
-                      onClick={() =>
-                        setRows(rows.filter((x) => x.key !== r.key))
-                      }
-                    >
-                      ×
-                    </button>
-                  </td>
-                </tr>
+            <fieldset className="radio-row">
+              <legend>{t("inv.payment")}</legend>
+              {(["CREDIT", "CASH"] as const).map((p) => (
+                <label key={p} className="checkbox">
+                  <input
+                    type="radio"
+                    name="payment"
+                    checked={form.payment === p}
+                    onChange={() => setForm({ ...form, payment: p })}
+                  />
+                  {t(p === "CASH" ? "inv.cash" : "inv.onCredit")}
+                </label>
               ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row" colSpan={5}>
-                  {t("inv.totals")}
-                </th>
-                <td className="amount" data-testid="inv-net">
-                  {money(sum("net"))}
-                </td>
-                <td className="amount" data-testid="inv-vat">
-                  {money(sum("vat"))}
-                </td>
-                <td />
-              </tr>
-              <tr>
-                <th scope="row" colSpan={5}>
-                  {t("inv.total")}
-                </th>
-                <td
-                  className="amount strong"
-                  colSpan={2}
-                  data-testid="inv-gross"
-                >
-                  {money(sum("net").plus(sum("vat")))}
-                </td>
-                <td />
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-        <button
-          type="button"
-          className="link-button"
-          onClick={() => setRows([...rows, blank()])}
+            </fieldset>
+            {form.payment === "CASH" ? (
+              <div>
+                <span className="label">{t("inv.cashAccount")}</span>
+                <AccountPicker
+                  label={t("inv.cashAccount")}
+                  choices={cashAccounts}
+                  groups={one}
+                  value={form.cash_account_id ?? bank?.id ?? ""}
+                  onChange={(id) =>
+                    setForm({ ...form, cash_account_id: id || null })
+                  }
+                />
+                <FieldError error={error} field="cash_account_id" />
+              </div>
+            ) : null}
+          </div>
+          <label>
+            {t("inv.address")}
+            <textarea
+              rows={2}
+              maxLength={500}
+              value={form.customer_address}
+              onChange={(e) =>
+                setForm({ ...form, customer_address: e.target.value })
+              }
+            />
+          </label>
+        </FastTab>
+        <FastTab
+          title={t("inv.lines")}
+          summary={`${t("ft.lineCount").replace("{n}", String(rows.length))} · ${money(sum("net").plus(sum("vat")))}`}
         >
-          + {t("inv.addLine")}
-        </button>
-        <label>
-          {t("inv.notes")}
-          <textarea
-            rows={2}
-            maxLength={1000}
-            value={form.notes}
-            onChange={(e) => setForm({ ...form, notes: e.target.value })}
-          />
-        </label>
+          <div className="table-scroll">
+            <table className="lines" aria-label={t("inv.lines")}>
+              <thead>
+                <tr>
+                  <th scope="col">{t("inv.description")}</th>
+                  <th scope="col">{t("inv.quantity")}</th>
+                  <th scope="col">{t("inv.unitPrice")}</th>
+                  <th scope="col">{t("inv.vatCode")}</th>
+                  <th scope="col">{t("inv.revenue")}</th>
+                  <th scope="col" className="amount">
+                    {t("inv.net")}
+                  </th>
+                  <th scope="col" className="amount">
+                    {t("inv.vat")}
+                  </th>
+                  <th scope="col">
+                    <span className="visually-hidden">
+                      {t("inv.removeHead")}
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={r.key}>
+                    <td>
+                      <input
+                        aria-label={`${t("inv.description")} ${i + 1}`}
+                        maxLength={300}
+                        value={r.description}
+                        onChange={(e) =>
+                          patch(r.key, { description: e.target.value })
+                        }
+                      />
+                      <FieldError
+                        error={error}
+                        field={`lines.${i}.description`}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        aria-label={`${t("inv.quantity")} ${i + 1}`}
+                        className="amount qty"
+                        inputMode="decimal"
+                        value={r.quantity}
+                        onChange={(e) =>
+                          patch(r.key, { quantity: e.target.value })
+                        }
+                      />
+                      <FieldError error={error} field={`lines.${i}.quantity`} />
+                    </td>
+                    <td>
+                      <input
+                        aria-label={`${t("inv.unitPrice")} ${i + 1}`}
+                        className="amount"
+                        inputMode="decimal"
+                        value={r.unit_price}
+                        onChange={(e) =>
+                          patch(r.key, { unit_price: e.target.value })
+                        }
+                      />
+                    </td>
+                    <td>
+                      <VatCodePicker
+                        index={i}
+                        codes={codes}
+                        value={r.vat_code_id}
+                        onChange={(id) => patch(r.key, { vat_code_id: id })}
+                        required
+                        favourites={helpers.favourites}
+                        uses={helpers.uses}
+                      />
+                      <FieldError
+                        error={error}
+                        field={`lines.${i}.vat_code_id`}
+                      />
+                    </td>
+                    <td>
+                      <AccountPicker
+                        label={`${t("inv.revenue")} ${i + 1}`}
+                        choices={income}
+                        groups={one}
+                        value={r.revenue_account_id || sales?.id || ""}
+                        onChange={(id) =>
+                          patch(r.key, { revenue_account_id: id })
+                        }
+                      />
+                      <FieldError
+                        error={error}
+                        field={`lines.${i}.revenue_account_id`}
+                      />
+                    </td>
+                    <td className="amount" data-testid={`net-${i + 1}`}>
+                      {figures[i] ? money(figures[i].net) : ""}
+                    </td>
+                    <td className="amount" data-testid={`vat-${i + 1}`}>
+                      {figures[i] ? money(figures[i].vat) : ""}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="link-button"
+                        aria-label={t("inv.remove").replace(
+                          "{n}",
+                          String(i + 1),
+                        )}
+                        onClick={() =>
+                          setRows(rows.filter((x) => x.key !== r.key))
+                        }
+                      >
+                        ×
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colSpan={5}>
+                    {t("inv.totals")}
+                  </th>
+                  <td className="amount" data-testid="inv-net">
+                    {money(sum("net"))}
+                  </td>
+                  <td className="amount" data-testid="inv-vat">
+                    {money(sum("vat"))}
+                  </td>
+                  <td />
+                </tr>
+                <tr>
+                  <th scope="row" colSpan={5}>
+                    {t("inv.total")}
+                  </th>
+                  <td
+                    className="amount strong"
+                    colSpan={2}
+                    data-testid="inv-gross"
+                  >
+                    {money(sum("net").plus(sum("vat")))}
+                  </td>
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => setRows([...rows, blank()])}
+          >
+            + {t("inv.addLine")}
+          </button>
+        </FastTab>
+        <FastTab
+          title={t("ft.notes")}
+          open={!!form.notes}
+          summary={form.notes ? form.notes.slice(0, 60) : t("ft.none")}
+        >
+          <label>
+            {t("inv.notes")}
+            <textarea
+              rows={2}
+              maxLength={1000}
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            />
+          </label>
+        </FastTab>
       </fieldset>
       <ProblemMessage error={error} />
       <div className="actions">
@@ -681,62 +711,82 @@ function IssuedInvoice({ invoice }: { invoice: Invoice }) {
           {t("inv.pdf")}
         </a>
       </header>
-      <p>
-        {dmy(invoice.issue_date)} ·{" "}
-        {invoice.payment === "CASH"
-          ? t("inv.cash")
-          : `${t("inv.onCredit")}, ${t("inv.due")} ${dmy(invoice.due_date)}`}{" "}
-        · {t("inv.total")} {money(invoice.gross)} ({t("inv.net")}{" "}
-        {money(invoice.net)}, {t("inv.vat")} {money(invoice.vat)})
-      </p>
-      <p className="muted">
-        {t("inv.posted")} {entry(invoice.entry_id, t("inv.openEntry"))}
-        {invoice.self_approved ? ` · ${t("inv.selfApproved")}` : ""}
-      </p>
-      {invoice.status === "CREDITED" ? (
-        <p className="notice warn">
-          {t("inv.credited")
-            .replace("{number}", invoice.credit_note_number)
-            .replace("{reason}", invoice.credit_reason)}{" "}
-          {entry(invoice.credit_entry_id, t("inv.openEntry"))}
+      <FastTab
+        title={t("ft.general")}
+        summary={`${dmy(invoice.issue_date)} · ${money(invoice.gross)}`}
+      >
+        <p>
+          {dmy(invoice.issue_date)} ·{" "}
+          {invoice.payment === "CASH"
+            ? t("inv.cash")
+            : `${t("inv.onCredit")}, ${t("inv.due")} ${dmy(invoice.due_date)}`}{" "}
+          · {t("inv.total")} {money(invoice.gross)} ({t("inv.net")}{" "}
+          {money(invoice.net)}, {t("inv.vat")} {money(invoice.vat)})
         </p>
-      ) : (
-        <form
-          className="form inline"
-          aria-label={t("inv.creditNote")}
-          onSubmit={(e) => {
-            e.preventDefault();
-            act.mutate({
-              id: invoice.id,
-              action: "credit",
-              body: { reason, on },
-            });
-          }}
-        >
-          <label>
-            {t("inv.creditReason")}
-            <input
-              value={reason}
-              maxLength={500}
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                setReason(e.target.value)
-              }
-            />
-          </label>
-          <label>
-            {t("inv.creditDate")}
-            <input
-              type="date"
-              value={on}
-              onChange={(e) => setOn(e.target.value)}
-            />
-          </label>
-          <button type="submit" disabled={!reason.trim() || act.isPending}>
-            {t("inv.creditNote")}
-          </button>
-          <ProblemMessage error={act.error} />
-        </form>
-      )}
+      </FastTab>
+      <FastTab
+        title={t("ft.posting")}
+        summary={invoice.self_approved ? t("inv.selfApproved") : undefined}
+      >
+        <p className="muted">
+          {t("inv.posted")} {entry(invoice.entry_id, t("inv.openEntry"))}
+          {invoice.self_approved ? ` · ${t("inv.selfApproved")}` : ""}
+        </p>
+      </FastTab>
+      <FastTab
+        title={t("inv.creditNote")}
+        open={invoice.status === "CREDITED"}
+        summary={
+          invoice.status === "CREDITED"
+            ? invoice.credit_note_number
+            : t("ft.none")
+        }
+      >
+        {invoice.status === "CREDITED" ? (
+          <p className="notice warn">
+            {t("inv.credited")
+              .replace("{number}", invoice.credit_note_number)
+              .replace("{reason}", invoice.credit_reason)}{" "}
+            {entry(invoice.credit_entry_id, t("inv.openEntry"))}
+          </p>
+        ) : (
+          <form
+            className="form inline"
+            aria-label={t("inv.creditNote")}
+            onSubmit={(e) => {
+              e.preventDefault();
+              act.mutate({
+                id: invoice.id,
+                action: "credit",
+                body: { reason, on },
+              });
+            }}
+          >
+            <label>
+              {t("inv.creditReason")}
+              <input
+                value={reason}
+                maxLength={500}
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  setReason(e.target.value)
+                }
+              />
+            </label>
+            <label>
+              {t("inv.creditDate")}
+              <input
+                type="date"
+                value={on}
+                onChange={(e) => setOn(e.target.value)}
+              />
+            </label>
+            <button type="submit" disabled={!reason.trim() || act.isPending}>
+              {t("inv.creditNote")}
+            </button>
+            <ProblemMessage error={act.error} />
+          </form>
+        )}
+      </FastTab>
     </section>
   );
 }
