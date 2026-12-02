@@ -13,6 +13,10 @@ consolidation every new PR targets `main`.
 headline, tiles counting the work waiting (each opens its list), ageing bars for customers and
 suppliers, and the common actions.
 
+**Look and feel** (2026-12-01, #276; ADR-0076): Segoe UI first in the font list (where it is
+installed), a denser layout, a dark top bar, actions in a bar under the page title, and a
+**Search** box (Alt+Q) that finds any page or common action by typing.
+
 **Journal tabs** (2026-12-01, #275; ADR-0075; [guide](user-guide/general-journal.md)): the
 general journal has a tab per journal (Purchases, Sales, Bank, General, and journals added by
 hand). Each tab keeps its own lines until they are sent, and numbers its own entries (PJ-1,

@@ -19,6 +19,16 @@ Opening a business workspace shows its **Home** page (also the app name at the t
 - buttons for the common actions: new invoice, new entry, purchases journal, bank reconciliation
   and the general ledger.
 
+## Finding your way
+- **Search (Alt+Q):** press Alt+Q, or select **Search** in the top bar, and type a few letters of
+  what you want: a page ("trial balance", "VAT") or an action ("new invoice", "purchases
+  journal", "general ledger"). Move with the arrow keys and press Enter to open it; Escape
+  closes the box. It searches in the language you are using.
+- **Menus:** the pages are grouped in the menus under the top bar; a page's actions are in the
+  bar under its title.
+- **Font:** the app uses Segoe UI where it is installed (as on Windows); on a Mac it uses the
+  Mac's own font.
+
 ## 1. Signing in
 Select **Sign in**. You are sent to the identity provider, which asks for your password and a
 one-time code from your authenticator app. Two-factor sign-in is mandatory: you set up the
