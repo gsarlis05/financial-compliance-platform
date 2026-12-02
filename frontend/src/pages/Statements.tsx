@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { ApiError, apiUrl } from "../api/client";
 import {
   useAccounts,
@@ -37,7 +37,11 @@ export function StatementsPage() {
   const [dateFrom, setDateFrom] = useState(`${today().slice(0, 4)}-01-01`);
   const [dateTo, setDateTo] = useState(today());
   const [compare, setCompare] = useState(true);
-  const [tab, setTab] = useState<Kind>("PL");
+  const [params] = useSearchParams();
+  // "?tab=GL" opens the general ledger directly (from "Tell me", #276).
+  const [tab, setTab] = useState<Kind>(() =>
+    params.get("tab") === "GL" ? "GL" : "PL",
+  );
   const [ledger, setLedger] = useState<LedgerTarget | null>(null);
   const comparative = compare ? "prior_year" : "none";
   const statements = useStatements(dateFrom, dateTo, comparative);
