@@ -31,6 +31,12 @@ Opening a business workspace shows its **Home** page (also the app name at the t
   status, dates; kind of customer or supplier; payment). Select a row, or move with the arrow
   keys, to see its details on the right; press Enter or double-click to open it. Filters of
   journal entries stay in the page address, so a filtered list can be bookmarked or shared.
+- **Cards** (an invoice, a customer or supplier): the page is divided into sections (General,
+  Lines, Notes; or General, Invoicing, Payments). Click a section's title to close or open it; a
+  closed section shows its main values beside the title, for example "Old Port Bistro ·
+  02/12/2026 · On credit". Open a customer or supplier from its list (**Open**, Enter or a double
+  click) to change the name, VAT number, country, email, payment terms or status, then **Save**;
+  the code and kind do not change.
 - **Font:** the app uses Segoe UI where it is installed (as on Windows); on a Mac it uses the
   Mac's own font.
 

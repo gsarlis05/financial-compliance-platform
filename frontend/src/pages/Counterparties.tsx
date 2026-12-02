@@ -18,6 +18,7 @@ import {
   ProblemMessage,
 } from "../components/common";
 import { useScope } from "../api/hooks";
+import { FastTab } from "../components/FastTab";
 import { Fact, ListView } from "../components/ListView";
 import { useI18n } from "../i18n/I18n";
 import type { MessageKey } from "../i18n/messages";
@@ -151,6 +152,7 @@ export function CounterpartiesPage() {
   const [form, setForm] = useState(EMPTY);
   const [adding, setAdding] = useState(false);
   const [kind, setKind] = useState("");
+  const [opened, setOpened] = useState<string | null>(null);
   const [status, setStatus] = useState("ACTIVE");
 
   function add(event: SyntheticEvent) {
@@ -266,8 +268,16 @@ export function CounterpartiesPage() {
           </button>
         </form>
       ) : null}
+      {opened ? (
+        <CounterpartyCard
+          key={opened}
+          party={list.data?.find((c) => c.id === opened)}
+          onClose={() => setOpened(null)}
+        />
+      ) : null}
       <ListView<Counterparty>
         label={t("cp.title")}
+        onOpen={(c) => setOpened(c.id)}
         rows={rows}
         rowKey={(c) => c.id}
         emptyText={t("cp.none")}
@@ -327,13 +337,177 @@ export function CounterpartiesPage() {
                 {t(c.status === "ACTIVE" ? "lv.active" : "lv.inactive")}
               </Fact>
             </dl>
-            <Link to={`/w/${slug}/e/${entityId}/receivables`}>
-              {t("lv.openItems")}
-            </Link>
+            <div className="actions">
+              <button type="button" onClick={() => setOpened(c.id)}>
+                {t("lv.open")}
+              </button>
+              <Link to={`/w/${slug}/e/${entityId}/receivables`}>
+                {t("lv.openItems")}
+              </Link>
+            </div>
           </>
         )}
       />
       <PaymentBehaviourSection />
     </Page>
+  );
+}
+
+/** A customer or supplier as a card (#279): sections for general details, invoicing and
+ * payments, each showing its key values when closed. The code and kind cannot change. */
+function CounterpartyCard({
+  party,
+  onClose,
+}: {
+  party: Counterparty | undefined;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const { update } = useCounterpartyMutations();
+  const [form, setForm] = useState(() => ({
+    name: party?.name ?? "",
+    status: party?.status ?? "ACTIVE",
+    vat_no: party?.vat_no ?? "",
+    country: party?.country ?? "",
+    email: party?.email ?? "",
+    payment_terms_days: party?.payment_terms_days ?? 30,
+  }));
+  const [saved, setSaved] = useState(false);
+  if (!party) {
+    return null;
+  }
+  const change = (patch: Partial<typeof form>) => {
+    setForm({ ...form, ...patch });
+    setSaved(false);
+  };
+  function save(event: SyntheticEvent) {
+    event.preventDefault();
+    if (!party) {
+      return;
+    }
+    update.mutate(
+      { id: party.id, body: form },
+      { onSuccess: () => setSaved(true) },
+    );
+  }
+  return (
+    <form
+      className="panel card-page"
+      aria-label={`${party.code} · ${party.name}`}
+      onSubmit={save}
+    >
+      <header className="page-header">
+        <h2>
+          {party.code} · {form.name}
+        </h2>
+        <div className="actions">
+          <button type="submit" className="primary" disabled={update.isPending}>
+            {t("ft.save")}
+          </button>
+          <button type="button" onClick={onClose}>
+            {t("ft.close")}
+          </button>
+        </div>
+      </header>
+      <FastTab
+        title={t("ft.general")}
+        summary={`${t(`cp.kind.${party.kind}` as MessageKey)} · ${t(
+          form.status === "ACTIVE" ? "lv.active" : "lv.inactive",
+        )}`}
+      >
+        <div className="card-grid form">
+          <label>
+            {t("cp.code")}
+            <input value={party.code} readOnly />
+          </label>
+          <label>
+            {t("cp.name")}
+            <input
+              value={form.name}
+              required
+              maxLength={200}
+              onChange={(e) => change({ name: e.target.value })}
+            />
+          </label>
+          <label>
+            {t("cp.kind")}
+            <input value={t(`cp.kind.${party.kind}` as MessageKey)} readOnly />
+          </label>
+          <label>
+            {t("lv.status")}
+            <select
+              value={form.status}
+              onChange={(e) =>
+                change({ status: e.target.value as Counterparty["status"] })
+              }
+            >
+              <option value="ACTIVE">{t("lv.active")}</option>
+              <option value="INACTIVE">{t("lv.inactive")}</option>
+            </select>
+          </label>
+        </div>
+      </FastTab>
+      <FastTab
+        title={t("ft.invoicing")}
+        summary={[form.vat_no, form.country, form.email]
+          .filter(Boolean)
+          .join(" · ")}
+      >
+        <div className="card-grid form">
+          <label>
+            {t("cp.vat")}
+            <input
+              value={form.vat_no}
+              maxLength={30}
+              onChange={(e) => change({ vat_no: e.target.value })}
+            />
+          </label>
+          <label>
+            {t("cp.country")}
+            <input
+              value={form.country}
+              maxLength={2}
+              pattern="[A-Za-z]{2}"
+              placeholder="CY"
+              onChange={(e) =>
+                change({ country: e.target.value.toUpperCase() })
+              }
+            />
+            <FieldError error={update.error} field="country" />
+          </label>
+          <label>
+            {t("cp.email")}
+            <input
+              type="email"
+              value={form.email}
+              onChange={(e) => change({ email: e.target.value })}
+            />
+          </label>
+        </div>
+      </FastTab>
+      <FastTab
+        title={t("ft.payments")}
+        summary={`${t("cp.terms")}: ${form.payment_terms_days}`}
+      >
+        <div className="card-grid form">
+          <label>
+            {t("cp.terms")}
+            <input
+              type="number"
+              min={0}
+              max={365}
+              value={form.payment_terms_days}
+              onChange={(e) =>
+                change({ payment_terms_days: Number(e.target.value) })
+              }
+            />
+          </label>
+        </div>
+      </FastTab>
+      <ProblemMessage error={update.error} />
+      <p aria-live="polite" className="muted">
+        {saved ? t("ft.saved") : ""}
+      </p>
+    </form>
   );
 }

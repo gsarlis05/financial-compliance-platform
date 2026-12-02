@@ -1435,3 +1435,72 @@ table.mini {
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
+
+/* Card and document pages (#279): collapsible sections with their key values when closed. */
+.fasttab {
+  border-top: 1px solid var(--border);
+  padding: 0.3rem 0;
+}
+.fasttab:last-of-type {
+  border-bottom: 1px solid var(--border);
+}
+.fasttab > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  cursor: pointer;
+  padding: 0.35rem 0;
+  list-style: none;
+}
+.fasttab > summary::-webkit-details-marker {
+  display: none;
+}
+.fasttab > summary::before {
+  content: "▸";
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.fasttab[open] > summary::before {
+  transform: rotate(90deg);
+}
+.fasttab-title {
+  font-weight: 600;
+  font-size: 1.02rem;
+}
+.fasttab-summary {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: end;
+}
+.fasttab[open] .fasttab-summary {
+  display: none;
+}
+.fasttab-body {
+  padding: 0.3rem 0 0.6rem 1.25rem;
+}
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.6rem 1rem;
+}
+/* Inside a panel, a header keeps its title and buttons on one row. */
+.panel > .page-header {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+.panel > .page-header > .actions {
+  border: none;
+  padding: 0;
+}
+.invoice-editor > fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+input[readonly] {
+  background: var(--bg);
+  color: var(--muted);
+}
