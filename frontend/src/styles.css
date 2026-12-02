@@ -1265,3 +1265,93 @@ img.invoice-logo {
 .journal-new {
   margin-bottom: 1rem;
 }
+
+/* Home page (#277): headline, tiles of work waiting, ageing bars. */
+.headline {
+  margin-bottom: 1rem;
+}
+.headline .greeting {
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin: 0;
+}
+.headline .headline-text {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+}
+.tiles {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.6rem;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 6.5rem;
+  padding: 0.7rem 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+}
+.tile.attention {
+  border-top-color: var(--primary);
+}
+.tile:hover {
+  border-color: var(--primary);
+}
+.tile-label {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.tile-value {
+  font-size: 1.8rem;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+.home-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1rem;
+}
+.ageing-bars h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.ageing-bars ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.ageing-bars li {
+  display: grid;
+  grid-template-columns: 8rem 1fr 7rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+.bar-track {
+  background: var(--bg);
+  height: 0.9rem;
+  border-radius: 2px;
+}
+.bar {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: 2px;
+}
+.ageing-bars li.late .bar {
+  background: var(--warn);
+}
+.bar-value {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}

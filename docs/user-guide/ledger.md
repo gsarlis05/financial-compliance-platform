@@ -8,6 +8,17 @@ error message.
 > Milestone 1 runs on local development machines only, with **synthetic data**. Do not enter real
 > client or business data until a production environment is approved (ADR-0010).
 
+## Home page
+Opening a business workspace shows its **Home** page (also the app name at the top left):
+- a greeting and the one thing that most needs you, for example "8 entries are waiting for
+  approval";
+- **tiles** counting the work waiting: entries to approve, approved entries to post, journal lines
+  not sent, invoices not issued, what customers and suppliers are overdue, and bank lines to
+  match. Select a tile to open that list;
+- **what customers owe and what you owe suppliers, by age**, as bars;
+- buttons for the common actions: new invoice, new entry, purchases journal, bank reconciliation
+  and the general ledger.
+
 ## Finding your way
 - **Search (Alt+Q):** press Alt+Q, or select **Search** in the top bar, and type a few letters of
   what you want: a page ("trial balance", "VAT") or an action ("new invoice", "purchases

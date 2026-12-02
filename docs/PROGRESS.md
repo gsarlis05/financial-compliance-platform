@@ -9,6 +9,10 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Home page** (2026-12-01, #277): a business workspace opens on a home page with a greeting and
+headline, tiles counting the work waiting (each opens its list), ageing bars for customers and
+suppliers, and the common actions.
+
 **Look and feel** (2026-12-01, #276; ADR-0076): Segoe UI first in the font list (where it is
 installed), a denser layout, a dark top bar, actions in a bar under the page title, and a
 **Search** box (Alt+Q) that finds any page or common action by typing.
