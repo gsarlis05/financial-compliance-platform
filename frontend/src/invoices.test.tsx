@@ -1,7 +1,13 @@
 // Sales invoices (#267): line figures as you type (Decimal, half up), a draft saved and approved,
 // an issued invoice with its PDF and credit note, and the company details.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import axe from "axe-core";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { lineFigures } from "./api/invoices";
@@ -187,9 +193,11 @@ describe("Invoices page", () => {
     const customer = await screen.findByRole("combobox", { name: "Customer" });
     await waitFor(() => {
       fireEvent.focus(customer);
-      expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-        "C01 · Seafront Bay Hotel",
-      ]);
+      expect(
+        within(screen.getByRole("listbox"))
+          .getAllByRole("option")
+          .map((o) => o.textContent),
+      ).toEqual(["C01 · Seafront Bay Hotel"]);
     });
     fireEvent.change(customer, { target: { value: "C01" } });
     fireEvent.blur(customer);
@@ -210,10 +218,11 @@ describe("Invoices page", () => {
     const income = screen.getByRole("combobox", { name: "Income account 1" });
     expect(income).toHaveValue("4000 · Sales revenue");
     fireEvent.focus(income);
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "4000 · Sales revenue",
-      "4100 · Services revenue",
-    ]);
+    expect(
+      within(screen.getByRole("listbox"))
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["4000 · Sales revenue", "4100 · Services revenue"]);
     fireEvent.blur(income);
 
     const results = await axe.run(container, {

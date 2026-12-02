@@ -26,6 +26,11 @@ Opening a business workspace shows its **Home** page (also the app name at the t
   closes the box. It searches in the language you are using.
 - **Menus:** the pages are grouped in the menus under the top bar; a page's actions are in the
   bar under its title.
+- **Lists** (journal entries, invoices, customers and suppliers): type in **Search the list** to
+  narrow it by any words; **Filters** shows or hides the filter pane on the left (journal,
+  status, dates; kind of customer or supplier; payment). Select a row, or move with the arrow
+  keys, to see its details on the right; press Enter or double-click to open it. Filters of
+  journal entries stay in the page address, so a filtered list can be bookmarked or shared.
 - **Font:** the app uses Segoe UI where it is installed (as on Windows); on a Mac it uses the
   Mac's own font.
 

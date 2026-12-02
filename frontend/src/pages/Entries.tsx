@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
@@ -5,6 +6,7 @@ import {
   useAccounts,
   useCounterparties,
   useDimensions,
+  ENTRY_LIMIT,
   useEntries,
   useEntry,
   useEntryMutations,
@@ -24,6 +26,7 @@ import {
   StatusBadge,
 } from "../components/common";
 import { DocumentsPanel } from "../components/Documents";
+import { Fact, ListView } from "../components/ListView";
 import { useI18n } from "../i18n/I18n";
 import { formatAmount } from "../money";
 import { EntryForm } from "./EntryForm";
@@ -69,53 +72,207 @@ function EntryTable({ entries }: { entries: JournalEntry[] }) {
   );
 }
 
+const nonZero = (amount: string) => !new Decimal(amount).isZero();
+
+const ENTRY_STATUSES = [
+  "DRAFT",
+  "SUBMITTED",
+  "APPROVED",
+  "POSTED",
+  "REJECTED",
+] as const;
+
+/** Journal entries as a list page (#278): search, filters (journal, status, dates) and the
+ * chosen entry's lines in the details pane. Filters live in the address, so they can be linked. */
 export function EntriesPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { slug, entityId } = useScope();
+  const navigate = useNavigate();
+  const root = `/w/${slug}/e/${entityId}`;
   const [params, setParams] = useSearchParams();
-  const journal = params.get("journal") ?? "";
-  const entries = useEntries(undefined, journal || undefined);
+  const filter = (name: string) => params.get(name) ?? "";
+  const journal = filter("journal");
+  const status = filter("status");
+  const from = filter("from");
+  const to = filter("to");
+  const entries = useEntries(
+    status || undefined,
+    journal || undefined,
+    from || undefined,
+    to || undefined,
+  );
   const journals = useJournals().list;
+  function setFilter(name: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) {
+      next.set(name, value);
+    } else {
+      next.delete(name);
+    }
+    setParams(next, { replace: true });
+  }
+  const set = [journal, status, from, to].filter(Boolean).length;
+  const number = (e: JournalEntry) =>
+    e.entry_no ? `${e.journal}-${e.entry_no}` : "—";
+  const open = (e: JournalEntry) => void navigate(`${root}/entries/${e.id}`);
+
   return (
     <Page
       title={t("je.title")}
       actions={
-        <Link
-          className="button primary"
-          to={`/w/${slug}/e/${entityId}/entries/new`}
-        >
+        <Link className="button primary" to={`${root}/entries/new`}>
           {t("je.new")}
         </Link>
       }
     >
-      {journals.data ? (
-        <div className="form inline">
-          <label>
-            {t("je.journal")}
-            <select
-              value={journal}
-              onChange={(e) =>
-                setParams(e.target.value ? { journal: e.target.value } : {}, {
-                  replace: true,
-                })
-              }
-            >
-              <option value="">{t("je.allJournals")}</option>
-              {journals.data.map((j) => (
-                <option key={j.code} value={j.code}>
-                  {j.code} · {j.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      ) : null}
-      {entries.isPending ? (
-        <Loading />
-      ) : (
-        <EntryTable entries={entries.data ?? []} />
-      )}
+      {entries.isPending ? <Loading /> : null}
       <ProblemMessage error={entries.error} />
+      {entries.data?.length === ENTRY_LIMIT ? (
+        <p className="notice">
+          {t("lv.limited").replace("{n}", String(ENTRY_LIMIT))}
+        </p>
+      ) : null}
+      <ListView
+        label={t("je.title")}
+        rows={entries.data ?? []}
+        rowKey={(e) => e.id}
+        searchText={(e) =>
+          `${number(e)} ${e.accounting_date} ${e.description} ${e.total_debit}`
+        }
+        emptyText={t("je.none")}
+        onOpen={open}
+        activeFilters={set}
+        columns={[
+          { key: "date", header: t("je.date"), cell: (e) => e.accounting_date },
+          { key: "no", header: t("je.number"), cell: number },
+          {
+            key: "description",
+            header: t("je.description"),
+            cell: (e) => (
+              <Link to={`${root}/entries/${e.id}`}>{e.description}</Link>
+            ),
+          },
+          {
+            key: "amount",
+            header: t("je.amount"),
+            amount: true,
+            cell: (e) => formatAmount(e.total_debit, locale),
+          },
+          {
+            key: "status",
+            header: t("je.status"),
+            cell: (e) => <StatusBadge prefix="je.status" status={e.status} />,
+          },
+        ]}
+        filters={
+          <div className="form">
+            {journals.data ? (
+              <label>
+                {t("je.journal")}
+                <select
+                  value={journal}
+                  onChange={(e) => setFilter("journal", e.target.value)}
+                >
+                  <option value="">{t("je.allJournals")}</option>
+                  {journals.data.map((j) => (
+                    <option key={j.code} value={j.code}>
+                      {j.code} · {j.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <label>
+              {t("je.status")}
+              <select
+                value={status}
+                onChange={(e) => setFilter("status", e.target.value)}
+              >
+                <option value="">{t("lv.all")}</option>
+                {ENTRY_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {t(`je.status.${s}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("st.from")}
+              <input
+                type="date"
+                value={from}
+                onChange={(e) => setFilter("from", e.target.value)}
+              />
+            </label>
+            <label>
+              {t("st.to")}
+              <input
+                type="date"
+                value={to}
+                onChange={(e) => setFilter("to", e.target.value)}
+              />
+            </label>
+            {set ? (
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => setParams({}, { replace: true })}
+              >
+                {t("lv.clear")}
+              </button>
+            ) : null}
+          </div>
+        }
+        details={(e) => (
+          <>
+            <h2>{number(e)}</h2>
+            <p>{e.description}</p>
+            <dl className="details-facts">
+              <Fact label={t("je.date")}>{e.accounting_date}</Fact>
+              <Fact label={t("je.status")}>
+                <StatusBadge prefix="je.status" status={e.status} />
+              </Fact>
+              <Fact label={t("je.amount")}>
+                {formatAmount(e.total_debit, locale)}
+              </Fact>
+            </dl>
+            <table className="mini" aria-label={t("lv.lines")}>
+              <thead>
+                <tr>
+                  <th scope="col">{t("lv.account")}</th>
+                  <th scope="col" className="amount">
+                    {t("lv.debit")}
+                  </th>
+                  <th scope="col" className="amount">
+                    {t("lv.credit")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {e.lines.map((ln) => (
+                  <tr key={ln.line_no}>
+                    <td>
+                      {ln.account_code}
+                      {ln.counterparty_code ? ` · ${ln.counterparty_code}` : ""}
+                    </td>
+                    <td className="amount">
+                      {nonZero(ln.debit) ? formatAmount(ln.debit, locale) : ""}
+                    </td>
+                    <td className="amount">
+                      {nonZero(ln.credit)
+                        ? formatAmount(ln.credit, locale)
+                        : ""}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Link className="button" to={`${root}/entries/${e.id}`}>
+              {t("lv.openEntry")}
+            </Link>
+          </>
+        )}
+      />
     </Page>
   );
 }

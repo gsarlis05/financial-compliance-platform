@@ -28,6 +28,7 @@ import {
   ProblemMessage,
 } from "../components/common";
 import { VatCodePicker } from "../components/VatCodePicker";
+import { Fact, ListView } from "../components/ListView";
 import { useI18n } from "../i18n/I18n";
 import { formatAmount } from "../money";
 
@@ -73,8 +74,10 @@ export function InvoicesPage() {
 
 function InvoiceList() {
   const { t, locale } = useI18n();
-  const { list } = useInvoices();
+  const { list, pdfUrl } = useInvoices();
   const [open, setOpen] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
+  const [payment, setPayment] = useState("");
   if (list.isPending) {
     return <Loading />;
   }
@@ -100,52 +103,126 @@ function InvoiceList() {
           <IssuedInvoice key={chosen.id} invoice={chosen} />
         )
       ) : null}
-      {invoices.length === 0 ? (
-        <p className="muted">{t("inv.none")}</p>
-      ) : (
-        <div className="table-scroll">
-          <table aria-label={t("inv.list")}>
-            <thead>
-              <tr>
-                <th scope="col">{t("inv.number")}</th>
-                <th scope="col">{t("inv.date")}</th>
-                <th scope="col">{t("inv.customer")}</th>
-                <th scope="col">{t("inv.payment")}</th>
-                <th scope="col" className="amount">
-                  {t("inv.total")}
-                </th>
-                <th scope="col">{t("inv.status")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoices.map((i) => (
-                <tr key={i.id} className={i.id === open ? "selected" : ""}>
-                  <td>
-                    <button
-                      type="button"
-                      className="link-button"
-                      onClick={() => setOpen(i.id)}
-                    >
-                      {i.number || t("inv.draftNo")}
-                    </button>
-                  </td>
-                  <td>{dmy(i.issue_date)}</td>
-                  <td>{i.customer_name}</td>
-                  <td>
-                    {t(i.payment === "CASH" ? "inv.cash" : "inv.onCredit")}
-                  </td>
-                  <td className="amount">{formatAmount(i.gross, locale)}</td>
-                  <td>
-                    <span className={`badge badge-${i.status.toLowerCase()}`}>
-                      {t(`inv.status.${i.status}`)}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ListView<Invoice>
+        label={t("inv.list")}
+        rows={invoices.filter(
+          (i) =>
+            (!status || i.status === status) &&
+            (!payment || i.payment === payment),
+        )}
+        rowKey={(i) => i.id}
+        emptyText={t("inv.none")}
+        onOpen={(i) => setOpen(i.id)}
+        searchText={(i) =>
+          `${i.number} ${i.customer_name} ${i.issue_date} ${i.gross}`
+        }
+        activeFilters={(status ? 1 : 0) + (payment ? 1 : 0)}
+        columns={[
+          {
+            key: "number",
+            header: t("inv.number"),
+            cell: (i) => (
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => setOpen(i.id)}
+              >
+                {i.number || t("inv.draftNo")}
+              </button>
+            ),
+          },
+          {
+            key: "date",
+            header: t("inv.date"),
+            cell: (i) => dmy(i.issue_date),
+          },
+          {
+            key: "customer",
+            header: t("inv.customer"),
+            cell: (i) => i.customer_name,
+          },
+          {
+            key: "payment",
+            header: t("inv.payment"),
+            cell: (i) => t(i.payment === "CASH" ? "inv.cash" : "inv.onCredit"),
+          },
+          {
+            key: "total",
+            header: t("inv.total"),
+            amount: true,
+            cell: (i) => formatAmount(i.gross, locale),
+          },
+          {
+            key: "status",
+            header: t("inv.status"),
+            cell: (i) => (
+              <span className={`badge badge-${i.status.toLowerCase()}`}>
+                {t(`inv.status.${i.status}`)}
+              </span>
+            ),
+          },
+        ]}
+        filters={
+          <div className="form">
+            <label>
+              {t("inv.status")}
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+              >
+                <option value="">{t("lv.all")}</option>
+                {(["DRAFT", "SUBMITTED", "ISSUED", "CREDITED"] as const).map(
+                  (s) => (
+                    <option key={s} value={s}>
+                      {t(`inv.status.${s}`)}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+            <label>
+              {t("inv.payment")}
+              <select
+                value={payment}
+                onChange={(e) => setPayment(e.target.value)}
+              >
+                <option value="">{t("lv.all")}</option>
+                <option value="CREDIT">{t("inv.onCredit")}</option>
+                <option value="CASH">{t("inv.cash")}</option>
+              </select>
+            </label>
+          </div>
+        }
+        details={(i) => (
+          <>
+            <h2>{i.number || t("inv.draftNo")}</h2>
+            <p>{i.customer_name}</p>
+            <dl className="details-facts">
+              <Fact label={t("inv.date")}>{dmy(i.issue_date)}</Fact>
+              <Fact label={t("inv.payment")}>
+                {t(i.payment === "CASH" ? "inv.cash" : "inv.onCredit")}
+                {i.due_date ? ` · ${t("inv.due")} ${dmy(i.due_date)}` : ""}
+              </Fact>
+              <Fact label={t("inv.net")}>{formatAmount(i.net, locale)}</Fact>
+              <Fact label={t("lv.vat")}>{formatAmount(i.vat, locale)}</Fact>
+              <Fact label={t("inv.total")}>
+                {formatAmount(i.gross, locale)}
+              </Fact>
+              <Fact label={t("inv.status")}>{t(`inv.status.${i.status}`)}</Fact>
+            </dl>
+            <div className="actions">
+              <button type="button" onClick={() => setOpen(i.id)}>
+                {t("lv.open")}
+              </button>
+              {i.status === "ISSUED" || i.status === "CREDITED" ? (
+                <a className="button" href={pdfUrl(i.id, locale)}>
+                  PDF
+                </a>
+              ) : null}
+            </div>
+          </>
+        )}
+      />
     </>
   );
 }

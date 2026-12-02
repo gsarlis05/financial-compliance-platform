@@ -1266,6 +1266,86 @@ img.invoice-logo {
   margin-bottom: 1rem;
 }
 
+/* List pages (#278): search, a filter pane, the list and a details pane for the chosen row. */
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.list-toolbar input[type="search"] {
+  min-width: 16rem;
+}
+.list-body {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+.filter-pane {
+  flex: 0 0 13rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem;
+}
+.list-grid {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.list-grid tbody tr {
+  cursor: default;
+}
+.list-grid tbody tr.selected > td {
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+}
+.list-grid tbody tr:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.details-pane {
+  flex: 0 0 18rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.8rem;
+}
+.details-pane h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+}
+.details-facts {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.5rem 0;
+}
+.fact {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.fact dt {
+  color: var(--muted);
+}
+.fact dd {
+  margin: 0;
+  text-align: end;
+}
+table.mini {
+  margin: 0.5rem 0;
+  font-size: 0.9rem;
+}
+@media (max-width: 900px) {
+  .list-body {
+    flex-direction: column;
+  }
+  .filter-pane,
+  .details-pane {
+    flex-basis: auto;
+    width: 100%;
+  }
+}
+
 /* Home page (#277): headline, tiles of work waiting, ageing bars. */
 .headline {
   margin-bottom: 1rem;
