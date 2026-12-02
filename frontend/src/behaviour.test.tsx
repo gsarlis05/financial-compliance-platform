@@ -140,6 +140,7 @@ describe("Payment behaviour (M3-6)", () => {
     expect(within(table).getByRole("row", { name: /C1/ })).toHaveTextContent(
       "CY",
     );
+    fireEvent.click(screen.getByRole("button", { name: "New" }));
     fireEvent.change(screen.getByLabelText("Code"), {
       target: { value: "S9" },
     });
