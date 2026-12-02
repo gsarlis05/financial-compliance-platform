@@ -31,6 +31,7 @@ export function matchItems(items: TellMeItem[], query: string): TellMeItem[] {
 }
 
 const ACTIONS: [string, MessageKey][] = [
+  ["home", "tm.home"],
   ["entries/new", "tm.newEntry"],
   ["journal?tab=PJ", "tm.purchasesJournal"],
   ["journal?tab=SJ", "tm.salesJournal"],

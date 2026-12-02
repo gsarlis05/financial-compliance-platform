@@ -1,3 +1,4 @@
+import { HomePage } from "./pages/Home";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { ApiError, loginUrl } from "./api/client";
@@ -62,6 +63,7 @@ const router = createBrowserRouter([
       { path: "w/:slug/engagements", element: <EngagementsPage /> },
       { path: "w/:slug/data", element: <WorkspaceDataPage /> },
       { path: "w/:slug/e/:entityId/data", element: <WorkspaceDataPage /> },
+      { path: "w/:slug/e/:entityId/home", element: <HomePage /> },
       { path: "w/:slug/e/:entityId/entries", element: <EntriesPage /> },
       { path: "w/:slug/e/:entityId/entries/new", element: <NewEntryPage /> },
       { path: "w/:slug/e/:entityId/journal", element: <JournalPage /> },
