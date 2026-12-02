@@ -13,7 +13,14 @@ import axe from "axe-core";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { split } from "./api/journal";
 import { I18nProvider } from "./i18n/I18n";
-import { cleanAmount, JournalPage, nextDocument } from "./pages/Journal";
+import {
+  cleanAmount,
+  isBlank,
+  isComplete,
+  JournalPage,
+  linesToKeep,
+  nextDocument,
+} from "./pages/Journal";
 
 function respond(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -117,6 +124,39 @@ describe("General journal figures", () => {
     expect(nextDocument("J261201-09")).toBe("J261201-10");
     expect(nextDocument("INV-0099")).toBe("INV-0100");
     expect(nextDocument("ABC")).toBe("ABC");
+  });
+});
+
+describe("The next line (#285)", () => {
+  const line = {
+    accounting_date: "2026-12-01",
+    document_no: "J-01",
+    description: "",
+    account_kind: "ACCOUNT" as const,
+    account_ref: "a",
+    balancing_kind: "ACCOUNT" as const,
+    balancing_ref: "b",
+    vat_code_id: "",
+    typed: "AMOUNT" as const,
+    value: "119",
+  };
+  const empty = {
+    ...line,
+    account_kind: "" as const,
+    account_ref: null,
+    balancing_kind: "" as const,
+    balancing_ref: null,
+    value: null,
+  };
+  it("knows a complete line, an empty one, and leaves empty lines at the end out", () => {
+    expect(isComplete(line)).toBe(true);
+    expect(isComplete({ ...line, value: "0" })).toBe(false);
+    expect(isComplete({ ...line, value: "12,5" })).toBe(true);
+    expect(isComplete({ ...line, balancing_ref: null })).toBe(false);
+    expect(isBlank(empty)).toBe(true);
+    expect(isBlank({ ...empty, description: "Rent" })).toBe(false);
+    expect(linesToKeep([line, empty, empty])).toEqual([line]);
+    expect(linesToKeep([empty, line])).toEqual([empty, line]);
   });
 });
 
@@ -282,6 +322,11 @@ describe("General journal", () => {
       target: { value: "119" },
     });
     expect(screen.getByText("Unsaved changes.")).toBeInTheDocument();
+    // The line is complete, so the next empty one is there already (#285).
+    expect(
+      screen.getByLabelText<HTMLInputElement>("Document no. 2").value,
+    ).toMatch(/-02$/);
+    expect(screen.getByText("Totals (1 lines)")).toBeInTheDocument();
 
     const results = await axe.run(container, {
       rules: { "color-contrast": { enabled: false } },
@@ -294,6 +339,7 @@ describe("General journal", () => {
       "PUT /api/w/ws/entities/e1/journal?journal=PJ",
       "POST /api/w/ws/entities/e1/journal/send?journal=PJ",
     ]);
+    expect((calls[0]?.body as { lines: unknown[] }).lines).toHaveLength(1);
     expect((calls[0]?.body as { lines: unknown[] }).lines[0]).toMatchObject({
       account_kind: "ACCOUNT",
       account_ref: "fees",

@@ -9,6 +9,10 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**The next journal line appears by itself** (2026-12-02, #285): a complete line brings the next
+empty one, with the date and the next document number; empty lines at the end are not saved or
+sent.
+
 **Card pages** (2026-12-02, #279): invoices (draft and issued) and customers and suppliers are
 cards with collapsible sections that show their key values when closed; a customer or supplier
 opens from its list as a card and can be changed and saved.
