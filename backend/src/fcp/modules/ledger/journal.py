@@ -43,7 +43,7 @@ from fcp.modules.audit_log.api import record as audit
 from fcp.modules.tenancy.api import WorkspaceContext, get_entity
 
 from . import entries
-from .models import Account, Journal, JournalDraftLine, JournalEntry, VatCode
+from .models import Account, Journal, JournalDraftLine, JournalEntry, JournalLine, VatCode
 from .vat_corrections import Overlay
 
 CENT = Decimal("0.01")
@@ -62,6 +62,7 @@ PARTY_KINDS = {Kind.CUSTOMER: ("CUSTOMER", "BOTH"), Kind.SUPPLIER: ("SUPPLIER", 
 class DraftInput:
     accounting_date: date | None = None
     document_no: str = ""
+    external_document_no: str = ""
     description: str = ""
     account_kind: str = ""
     account_ref: UUID | None = None
@@ -223,6 +224,47 @@ def remove_journal(ctx: WorkspaceContext, entity_id: UUID, code: str) -> None:
     _audit_journal(ctx, entity, "removed", code=code)
 
 
+# --- suggestions while typing (#287) ------------------------------------------------------------
+
+SUGGEST_WINDOW = 3000  # the latest lines looked at
+SUGGEST_MAX = 300
+
+
+@dataclass(frozen=True)
+class Suggestions:
+    descriptions: list[str]
+    external: list[tuple[str, UUID | None]]  # (number, customer or supplier)
+
+
+def _ranked(values: list[Any]) -> list[Any]:
+    """Distinct values, the most used first, then the most recent (``values`` is newest first)."""
+    seen: dict[Any, list[int]] = {}
+    for i, v in enumerate(values):
+        if v in seen:
+            seen[v][0] += 1
+        else:
+            seen[v] = [1, i]
+    return [v for v, _ in sorted(seen.items(), key=lambda kv: (-kv[1][0], kv[1][1]))][:SUGGEST_MAX]
+
+
+def suggestions(ctx: WorkspaceContext, entity_id: UUID) -> Suggestions:
+    """Descriptions and other parties' document numbers used before in this entity, to suggest
+    while typing a journal line. Only this entity's own lines (row-level security keeps tenants
+    apart as well)."""
+    entity = get_entity(ctx, entity_id, "ledger.entry.create")
+    lines = JournalLine.objects.filter(entry__legal_entity=entity).order_by(
+        "-entry__accounting_date", "-entry__created_at", "line_no"
+    )
+    drafts = list(JournalDraftLine.objects.filter(legal_entity=entity, user=ctx.user)
+                  .exclude(description="").values_list("description", flat=True))  # fmt: skip
+    memos = list(lines.exclude(memo="").values_list("memo", flat=True)[:SUGGEST_WINDOW])
+    numbered = lines.exclude(external_document_no="")
+    external = list(
+        numbered.values_list("external_document_no", "counterparty_id")[:SUGGEST_WINDOW]
+    )
+    return Suggestions(_ranked(drafts + memos), _ranked(external))
+
+
 # --- draft lines --------------------------------------------------------------------------------
 
 
@@ -263,6 +305,7 @@ def save(
             tenant=ctx.tenant, legal_entity=entity, user=ctx.user, journal_code=journal,
             position=i,
             accounting_date=ln.accounting_date, document_no=ln.document_no.strip()[:50],
+            external_document_no=ln.external_document_no.strip()[:35],
             description=ln.description.strip()[:500],
             account_kind=ln.account_kind, account_ref=ln.account_ref if ln.account_kind else None,
             balancing_kind=ln.balancing_kind,
@@ -292,6 +335,8 @@ class _Book:
                             for r in (Account.VatRole.INPUT, Account.VatRole.OUTPUT)}  # fmt: skip
         party = apps.get_model("registers", "Counterparty")
         self.parties = {p.id: p for p in party.objects.filter(legal_entity=entity)}
+        bank = apps.get_model("banking", "BankAccount")
+        self.banks = {b.id: b for b in bank.objects.filter(legal_entity=entity)}
 
     def side(  # noqa: PLR0911 - one plain reason per case
         self, kind: str, ref: UUID | None
@@ -310,6 +355,14 @@ class _Book:
                 return None, None, (f"{account.code} is a VAT account: choose a VAT code on the "
                                     "line instead")  # fmt: skip
             return account, None, ""
+        if kind == Kind.BANK:
+            found = self.banks.get(ref)
+            if found is None or found.status != "ACTIVE":
+                return None, None, "choose a bank account registered on the Bank screen"
+            ledger_account = self.accounts.get(found.ledger_account_id)
+            if ledger_account is None:
+                return None, None, "the bank account's ledger account does not exist"
+            return ledger_account, None, ""
         party = self.parties.get(ref)
         if party is None or party.kind not in PARTY_KINDS[Kind(kind)]:
             return None, None, f"the {kind.lower()} does not exist"
@@ -382,13 +435,15 @@ def _entry_lines(  # noqa: PLR0912 - the checks of one line, in reading order
         return []
     code_id = line.vat_code_id or None
     ref, memo = line.document_no, line.description[:300]
+    external = line.external_document_no
 
     def put(account: Account, amount: Decimal, debit: bool, party: UUID | None = None,
             vat: str | None = None) -> entries.LineInput:  # fmt: skip
         text = f"{amount:.2f}"
         return entries.LineInput(account_id=account.id, debit=text if debit else "0",
                                  credit="0" if debit else text, memo=memo, counterparty_id=party,
-                                 reference=ref, vat_code_id=vat)  # fmt: skip
+                                 reference=ref, vat_code_id=vat,
+                                 external_document_no=external)  # fmt: skip
 
     positive = figures.amount > 0
     gross, net, vat = abs(figures.amount), abs(figures.net), abs(figures.vat)

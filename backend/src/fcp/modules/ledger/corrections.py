@@ -113,6 +113,7 @@ def create_reversal(  # noqa: PLR0913 - keyword-only parts of a reversal
             dimension_value_ids=tuple(t.value_id for t in line.dimension_tags.all()),
             counterparty_id=line.counterparty_id,
             reference=line.reference,
+            external_document_no=line.external_document_no,
             due_date=line.due_date,
             vat_code_id=line.vat_code_id,
             tax_point=line.tax_point,

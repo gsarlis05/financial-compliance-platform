@@ -96,6 +96,8 @@ class LineInput:
     # V1-2h2: an exchange difference on the position in ``txn_currency`` (no foreign amount; the
     # rate revalued at, none when realised). Set by the exchange-differences service only.
     fx_difference: str = ""
+    # The other party's document number (#287), e.g. the supplier's invoice no.
+    external_document_no: str = ""
 
 
 @dataclass(frozen=True)
@@ -282,6 +284,7 @@ def _validated_lines(
                 "memo": line.memo.strip(),
                 "counterparty_id": line.counterparty_id,
                 "reference": line.reference.strip(),
+                "external_document_no": line.external_document_no.strip()[:35],
                 "due_date": line.due_date,
                 "vat_code_id": line.vat_code_id,
                 **_vat_details(line, account, i, debit.amount - credit.amount),
@@ -470,6 +473,8 @@ def _hash_line(ln: JournalLine) -> list[Any]:
                     ln.rate_at.isoformat() if ln.rate_at else "", ln.rate_source])  # fmt: skip
         if ln.fx_difference:  # an exchange difference (V1-2h2); other lines hash as before
             row.append(f"fx={ln.fx_difference}")
+    if ln.external_document_no:  # lines without one hash exactly as before (#287)
+        row.append(f"ext={ln.external_document_no}")
     if ln.counterparty_id or ln.reference or ln.due_date:  # likewise for sub-ledger fields
         row.append(
             [

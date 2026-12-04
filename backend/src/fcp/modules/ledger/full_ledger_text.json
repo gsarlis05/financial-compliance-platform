@@ -20,7 +20,8 @@
   "generated": "Generated",
   "page": "Page",
   "dr": "Dr",
-  "cr": "Cr"
+  "cr": "Cr",
+  "external": "External doc. no."
  },
  "el": {
   "title": "Καθολικό",
@@ -43,6 +44,7 @@
   "generated": "Δημιουργήθηκε",
   "page": "Σελίδα",
   "dr": "Χ",
-  "cr": "Π"
+  "cr": "Π",
+  "external": "Αρ. εξωτ. παραστατικού"
  }
 }

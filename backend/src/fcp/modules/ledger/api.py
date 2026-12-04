@@ -905,6 +905,9 @@ class LineIn(Schema):
         default=None, description="Customer or supplier; required on control-account lines"
     )
     reference: str = Field(default="", max_length=50, description="Invoice or document number")
+    external_document_no: str = Field(
+        default="", max_length=35, description="The other party's document number (#287)"
+    )
     due_date: date | None = None
     vat_code_id: str | None = Field(
         default=None, max_length=40, description="VAT code id; required on VAT-account lines"
@@ -960,6 +963,7 @@ class LineOut(Schema):
     counterparty_id: UUID | None
     counterparty_code: str | None
     reference: str
+    external_document_no: str = ""
     due_date: date | None
     vat_code_id: str | None
     vat_code: str | None
@@ -1092,6 +1096,7 @@ def entry_out(entry: JournalEntry) -> EntryOut:
                 counterparty_id=ln.counterparty_id,
                 counterparty_code=ln.counterparty.code if ln.counterparty else None,
                 reference=ln.reference,
+                external_document_no=ln.external_document_no,
                 due_date=ln.due_date,
                 vat_code_id=ln.vat_code_id,
                 vat_code=ln.vat_code.code if ln.vat_code else None,
@@ -1141,6 +1146,7 @@ def _entry_input(payload: EntryIn) -> entries.EntryInput:
                 ln.exchange_rate,
                 ln.rate_at,
                 ln.rate_source,
+                external_document_no=ln.external_document_no.strip(),
             )
             for ln in payload.lines
         ],
@@ -1689,6 +1695,7 @@ class FullLedgerLineOut(Schema):
     accounting_date: date
     description: str
     reference: str
+    external_document_no: str = ""
     debit: str
     credit: str
     balance: str = Field(description="Running balance, debit positive")
@@ -1744,7 +1751,8 @@ def get_full_ledger(
             total_credit=f"{b.total_credit:.2f}", closing=f"{b.closing:.2f}",
             lines=[FullLedgerLineOut(
                 entry_id=ln.entry_id, entry_ref=ln.entry_ref, accounting_date=ln.accounting_date,
-                description=ln.description, reference=ln.reference, debit=f"{ln.debit:.2f}",
+                description=ln.description, reference=ln.reference,
+                external_document_no=ln.external_document_no, debit=f"{ln.debit:.2f}",
                 credit=f"{ln.credit:.2f}", balance=f"{ln.balance:.2f}") for ln in b.lines],
         ) for b in gl.accounts],
         total_debit=f"{gl.total_debit:.2f}", total_credit=f"{gl.total_credit:.2f}",
@@ -2084,10 +2092,11 @@ def fx_differences(request: HttpRequest, slug: str, entity_id: UUID,
 class JournalLineIn(Schema):
     accounting_date: date | None = None
     document_no: str = Field(default="", max_length=50)
+    external_document_no: str = Field(default="", max_length=35)
     description: str = Field(default="", max_length=500)
-    account_kind: Literal["", "ACCOUNT", "CUSTOMER", "SUPPLIER"] = ""
+    account_kind: Literal["", "ACCOUNT", "CUSTOMER", "SUPPLIER", "BANK"] = ""
     account_ref: UUID | None = None
-    balancing_kind: Literal["", "ACCOUNT", "CUSTOMER", "SUPPLIER"] = ""
+    balancing_kind: Literal["", "ACCOUNT", "CUSTOMER", "SUPPLIER", "BANK"] = ""
     balancing_ref: UUID | None = None
     vat_code_id: str = Field(default="", max_length=40)
     typed: Literal["AMOUNT", "NET"] = Field(
@@ -2135,7 +2144,8 @@ def _journal_out(views: list[journal.DraftView]) -> JournalOut:
     out = [
         JournalLineOut(
             id=v.line.id, accounting_date=v.line.accounting_date, document_no=v.line.document_no,
-            description=v.line.description, account_kind=v.line.account_kind,  # type: ignore[arg-type]
+            external_document_no=v.line.external_document_no, description=v.line.description,
+            account_kind=v.line.account_kind,  # type: ignore[arg-type]
             account_ref=v.line.account_ref, balancing_kind=v.line.balancing_kind,  # type: ignore[arg-type]
             balancing_ref=v.line.balancing_ref, vat_code_id=v.line.vat_code_id,
             typed=v.line.typed,  # type: ignore[arg-type]
@@ -2215,6 +2225,29 @@ def remove_journal(request: HttpRequest, slug: str, entity_id: UUID, code: str) 
     return Status(204, None)
 
 
+class ExternalSuggestionOut(Schema):
+    value: str
+    counterparty_id: UUID | None
+
+
+class JournalSuggestionsOut(Schema):
+    descriptions: list[str]
+    external: list[ExternalSuggestionOut]
+
+
+@router.get(f"{BASE}/journal/suggestions", response=JournalSuggestionsOut)
+@requires("ledger.entry.create")
+def journal_suggestions(request: HttpRequest, slug: str, entity_id: UUID) -> JournalSuggestionsOut:
+    """Descriptions and other parties' document numbers used before in this company, most used and
+    most recent first, to suggest while typing a journal line (#287)."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    found = journal.suggestions(ctx, entity_id)
+    return JournalSuggestionsOut(
+        descriptions=found.descriptions,
+        external=[ExternalSuggestionOut(value=v, counterparty_id=c) for v, c in found.external],
+    )
+
+
 @router.get(f"{BASE}/journal", response=JournalOut)
 @requires("ledger.entry.create")
 def get_journal(
@@ -2236,6 +2269,7 @@ def save_journal(
     lines = [
         journal.DraftInput(
             accounting_date=ln.accounting_date, document_no=ln.document_no,
+            external_document_no=ln.external_document_no,
             description=ln.description, account_kind=ln.account_kind, account_ref=ln.account_ref,
             balancing_kind=ln.balancing_kind, balancing_ref=ln.balancing_ref,
             vat_code_id=ln.vat_code_id, typed=ln.typed,
