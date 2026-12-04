@@ -9,11 +9,13 @@
 // line takes the types (never the numbers) of the line above. The whole line fits the screen.
 // Tabs (#275): one per journal (Purchases, Sales, Bank, General, and journals added by hand); each
 // keeps its own lines and numbers its own entries. A tab, once opened, stays open while you
-// switch, so nothing typed is lost; a dot marks a tab with unsaved changes.
+// switch, so nothing typed is lost; a dot marks a tab with unsaved changes. The last tab, Posted
+// journals (#289), lists what was sent: see components/PostedJournals.tsx.
 import Decimal from "decimal.js";
 import { type SyntheticEvent, useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../api/client";
+import { PostedJournals } from "../components/PostedJournals";
 import { type SuggestField, useEntryHelpers } from "../api/entryHelpers";
 import {
   useBankAccounts,
@@ -172,6 +174,9 @@ export function linesToKeep<T extends JournalLine>(rows: T[]): T[] {
 const startRows = (lines: JournalLineOut[]): Row[] =>
   withNextLine(lines.map(toRow));
 
+/** The tab of what was sent (#289), next to the journals. */
+const POSTED = "posted";
+
 export function JournalPage() {
   const { t } = useI18n();
   const { list } = useJournals();
@@ -180,14 +185,22 @@ export function JournalPage() {
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const [adding, setAdding] = useState(false);
   const tabs = list.data ?? [];
-  const active =
-    tabs.find((x) => x.code === params.get("tab"))?.code ?? tabs[0]?.code;
+  const posted = params.get("tab") === POSTED;
+  const active = posted
+    ? POSTED
+    : (tabs.find((x) => x.code === params.get("tab"))?.code ?? tabs[0]?.code);
   const open = tabs.filter(
     (x) => x.code === active || visited.includes(x.code),
   );
 
   function choose(code: string) {
-    setVisited((v) => [...new Set([...v, ...(active ? [active] : []), code])]);
+    setVisited((v) => [
+      ...new Set([
+        ...v,
+        ...(active && active !== POSTED ? [active] : []),
+        code,
+      ]),
+    ]);
     setParams({ tab: code }, { replace: true });
   }
 
@@ -230,6 +243,17 @@ export function JournalPage() {
                 ) : null}
               </button>
             ))}
+            <button
+              id="jtab-posted"
+              type="button"
+              role="tab"
+              aria-selected={posted}
+              aria-controls="jpanel-posted"
+              className={posted ? "active" : ""}
+              onClick={() => choose(POSTED)}
+            >
+              {t("pjn.tab")}
+            </button>
           </div>
           <button
             type="button"
@@ -269,6 +293,11 @@ export function JournalPage() {
           />
         </div>
       ))}
+      {posted ? (
+        <div id="jpanel-posted" role="tabpanel" aria-labelledby="jtab-posted">
+          <PostedJournals />
+        </div>
+      ) : null}
     </Page>
   );
 }

@@ -501,6 +501,8 @@ def content_hash(entry: JournalEntry) -> str:
         "related_entry_id": str(entry.related_entry_id) if entry.related_entry_id else None,
         "lines": [_hash_line(ln) for ln in sorted(entry.lines.all(), key=lambda x: x.line_no)],
     }
+    if entry.edit_of_id:  # only when set, so entries made before #289 hash as they did
+        payload["edit_of_id"] = str(entry.edit_of_id)
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 
@@ -629,10 +631,14 @@ def create_draft(  # noqa: PLR0913 - keyword-only options
     source: str = JournalEntry.Source.MANUAL,
     mirror: bool = False,
     prepared_by: Any = None,
+    batch: Any = None,
+    edit_of: JournalEntry | None = None,
 ) -> JournalEntry:
-    """``mirror``: a reversal copying a posted entry's lines; its dimension values may have been
-    deactivated since, which must not prevent correcting the books. ``prepared_by``: the person
-    who prepared the source document (an invoice), when it is not the one creating the entry."""
+    """``batch``: the Posted journals batch it belongs to; ``edit_of``: the posted entry this one
+    (its reversal, or the corrected entry) edits (#289). ``mirror``: a reversal copying a posted
+    entry's lines; its dimension values may have been deactivated since, which must not prevent
+    correcting the books. ``prepared_by``: the person who prepared the source document (an
+    invoice), when it is not the one creating the entry."""
     entity = get_entity(ctx, entity_id, "ledger.entry.create")
     _check_currency(entity, data.currency)
     lines = _validated_lines(entity, data.lines, mirror=mirror)
@@ -651,6 +657,8 @@ def create_draft(  # noqa: PLR0913 - keyword-only options
         related_entry=related_entry,
         correction_reason=correction_reason,
         prepared_by=prepared_by or ctx.user,
+        batch=batch,
+        edit_of=edit_of,
     )
     _write_lines(ctx, entry, lines)
     _audit(
@@ -677,6 +685,8 @@ def update_draft(
     entry = get_entry(ctx, entity_id, entry_id, lock=True)
     if entry.status not in EDITABLE:
         raise InvalidStateError(f"A {entry.status.lower()} entry cannot be edited.")
+    if entry.edit_of_id:
+        raise InvalidStateError(SENT_BACK_EDIT)
     if entry.entry_type == JournalEntry.EntryType.CLOSING:
         raise InvalidStateError(
             "A closing entry is generated from the ledger and cannot be edited. Void it and "
@@ -731,6 +741,8 @@ def submit(ctx: WorkspaceContext, entity_id: UUID, entry_id: UUID) -> JournalEnt
     entry = get_entry(ctx, entity_id, entry_id, lock=True)
     if entry.status not in EDITABLE:
         raise InvalidStateError(f"A {entry.status.lower()} entry cannot be submitted.")
+    if entry.edit_of_id and entry.status == Status.REJECTED:
+        raise InvalidStateError(SENT_BACK_EDIT)
     _check_complete(entry)
     # Fail early if no period exists. Lock status is a posting-time rule, so a correction can be
     # prepared and approved while an unlock is being requested.
@@ -750,8 +762,31 @@ def submit(ctx: WorkspaceContext, entity_id: UUID, entry_id: UUID) -> JournalEnt
     return entry
 
 
+SENT_BACK_EDIT = "An edit that was sent back cannot be sent again. Edit the posted entry again."
+
+
+def edit_pair(entry: JournalEntry) -> list[JournalEntry]:
+    """The two entries of an edit of a posted entry (#289), the reversal first, locked; just the
+    entry for any other. They are approved, sent back and posted together."""
+    if entry.edit_of_id is None or entry.status in (Status.VOID, Status.REJECTED):
+        return [entry]
+    both = list(JournalEntry.objects.select_for_update()
+                .filter(legal_entity_id=entry.legal_entity_id, edit_of_id=entry.edit_of_id)
+                .exclude(status__in=[Status.VOID, Status.REJECTED]))  # fmt: skip
+    reversal = JournalEntry.EntryType.REVERSAL
+    return sorted(both, key=lambda e: (e.entry_type != reversal, e.created_at))
+
+
 @transaction.atomic
 def approve(ctx: WorkspaceContext, entity_id: UUID, entry_id: UUID) -> JournalEntry:
+    entry = _approve(ctx, entity_id, entry_id)
+    for other in edit_pair(entry):
+        if other.id != entry.id and other.status == Status.SUBMITTED:
+            _approve(ctx, entity_id, other.id)
+    return entry
+
+
+def _approve(ctx: WorkspaceContext, entity_id: UUID, entry_id: UUID) -> JournalEntry:
     get_entity(ctx, entity_id, "ledger.entry.approve")
     entry = get_entry(ctx, entity_id, entry_id, lock=True)
     if entry.status != Status.SUBMITTED:
@@ -775,6 +810,14 @@ def approve(ctx: WorkspaceContext, entity_id: UUID, entry_id: UUID) -> JournalEn
 def reject(ctx: WorkspaceContext, entity_id: UUID, entry_id: UUID, reason: str) -> JournalEntry:
     get_entity(ctx, entity_id, "ledger.entry.approve")
     entry = get_entry(ctx, entity_id, entry_id, lock=True)
+    pair = edit_pair(entry)
+    for other in pair:
+        if other.id != entry.id and other.status in (Status.SUBMITTED, Status.APPROVED):
+            _reject(ctx, other, reason)
+    return _reject(ctx, entry, reason)
+
+
+def _reject(ctx: WorkspaceContext, entry: JournalEntry, reason: str) -> JournalEntry:
     if entry.status not in (Status.SUBMITTED, Status.APPROVED):
         raise InvalidStateError("Only submitted or approved entries can be rejected.")
     entry.rejection_reason = reason.strip()
@@ -878,8 +921,18 @@ def _next_posting_seq(ctx: WorkspaceContext) -> int:
 
 @transaction.atomic
 def post(ctx: WorkspaceContext, entity_id: UUID, entry_id: UUID) -> JournalEntry:
-    """Post an entry: validate, number gaplessly, stamp the watermark, update balances."""
+    """Post an entry: validate, number gaplessly, stamp the watermark, update balances. The two
+    entries of an edit are posted together, the reversal first."""
     get_entity(ctx, entity_id, "ledger.entry.post")
+    entry = get_entry(ctx, entity_id, entry_id, lock=True)
+    pair = edit_pair(entry)
+    if len(pair) == 1:
+        return _post(ctx, entity_id, entry_id)
+    posted = [_post(ctx, entity_id, e.id) for e in pair if e.status != Status.POSTED]
+    return next((e for e in posted if e.id == entry.id), entry)
+
+
+def _post(ctx: WorkspaceContext, entity_id: UUID, entry_id: UUID) -> JournalEntry:
     entry = get_entry(ctx, entity_id, entry_id, lock=True)
     if entry.status == Status.APPROVED:
         if content_hash(entry) != entry.approved_hash:

@@ -124,6 +124,8 @@ interface Props {
   saving: boolean;
   error: unknown;
   onSave: (body: EntryInput, submit: boolean) => void;
+  /** Editing a posted entry (#289): no draft, only "send for approval", and a way back. */
+  onCancel?: (() => void) | undefined;
   /** Favourite VAT codes, usage and typing suggestions (V1-2i); optional. */
   helpers?: EntryHelpers | undefined;
   /** Set when the entity has foreign currency switched on (V1-2h). */
@@ -150,6 +152,7 @@ export function EntryForm({
   onSave,
   foreign,
   helpers,
+  onCancel,
 }: Props) {
   const { t, locale } = useI18n();
   const [date, setDate] = useState(
@@ -742,13 +745,19 @@ export function EntryForm({
       ) : null}
       <ProblemMessage error={error} />
       <div className="actions">
-        <button
-          type="button"
-          disabled={saving || !amountsValid}
-          onClick={(e) => handle(e, false)}
-        >
-          {t("je.saveDraft")}
-        </button>
+        {onCancel ? (
+          <button type="button" onClick={onCancel}>
+            {t("pjn.cancel")}
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={saving || !amountsValid}
+            onClick={(e) => handle(e, false)}
+          >
+            {t("je.saveDraft")}
+          </button>
+        )}
         <button
           type="submit"
           className="primary"

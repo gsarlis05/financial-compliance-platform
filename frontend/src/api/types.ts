@@ -157,6 +157,29 @@ export interface JournalEntry {
   total_debit: Amount;
   total_credit: Amount;
   lines: EntryLine[];
+  batch_id?: string | null;
+  edit_of_id?: string | null; // the posted entry this reversal or corrected entry edits (#289)
+  ref?: string; // journal and number once posted, e.g. GJ-12
+  source?: "MANUAL" | "IMPORT" | "SYSTEM";
+  // Filled when one entry is read:
+  prepared_by_name?: string;
+  approved_by_name?: string;
+  approved_at?: string | null;
+  edit_of_ref?: string;
+  edits?: EntryEdit[];
+}
+
+/** An edit of a posted entry: its reversal and the corrected entry (#289). */
+export interface EntryEdit {
+  reversal_id: string;
+  corrected_id: string;
+  status: EntryStatus;
+  made_at: string;
+  made_by_name: string;
+  approved_by_name: string;
+  approved_at: string | null;
+  reversal_ref: string;
+  corrected_ref: string;
 }
 
 export interface EntryInput {

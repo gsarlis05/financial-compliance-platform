@@ -64,7 +64,32 @@ The journal has a tab for each journal: **Purchases**, **Sales**, **Bank** and *
   - If a line has a problem, nothing is sent, and the problem is shown under that line.
   - Then approve and post the entries in **Approvals**, as usual.
 
-## When to use New entry instead
-Use **New entry** for:
+## Posted journals
+The **Posted journals** tab, after the journal tabs, lists what was sent, the newest first:
+- every **Send for approval** from a journal tab is one row, however many lines it had;
+- any other entry (an invoice, a split entry, an import) is a row of its own;
+- each row shows its number, date and time, who sent it, the journal, how many entries, the first
+  and last entry number, the total, and the status, for example **48 posted, 2 waiting**.
+
+Open a row to see its entries. Each shows the accounts debited and credited, the description and
+external document no., who prepared it, who approved it, and whether it was edited.
+
+## Editing a posted entry
+A posted entry is never changed: the VAT return, the general ledger and the audit trail rely on
+it. To correct one, choose **Edit** (in Posted journals or on the entry's page):
+1. Change what is wrong and choose **Send for approval**. No reason is needed.
+2. Two entries go for approval in the same journal and row: the **reversal**, which cancels the
+   entry, and the **corrected entry**. They are dated on the entry's date while its period is
+   open, otherwise on the first open day after it.
+3. Approving, sending back or posting one of them does the same to the other. In a one-person
+   workspace you approve it yourself.
+
+The entry then shows **Edited on …** with links to both, the lines before and after the edit, who
+approved the entry and who approved the edit. If the edit is sent back, edit the entry again.
+Entries made from an invoice or another document are corrected there (for example with a credit
+note).
+
+## When to use Split entry instead
+**New entry** opens the general journal. Use **Split entry** (on Journal entries) for:
 - an entry split over several accounts;
 - a reverse charge or import VAT, which need VAT on both sides or at customs.

@@ -9,6 +9,15 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Posted journals and editing a posted entry** (2026-12-04, #289; ADR-0078;
+[guide](user-guide/general-journal.md#posted-journals)): a Posted journals tab lists each batch
+sent from a journal tab as one row (other entries one row each) with its user, entries, from/to
+entry and status; a row opens to its entries with the accounts debited and credited and who
+prepared and approved them. Edit on a posted entry sends its reversal and the corrected entry for
+approval in the same journal and row; they are approved and posted together, and the entry shows
+"Edited on …" and the lines before and after. New entry opens the general journal; the many-line
+form is now Split entry.
+
 **The journal line like the owner's system** (2026-12-04, #287; ADR-0077;
 [guide](user-guide/general-journal.md)): posting date, document no., external document no.,
 account type (G/L account, vendor, customer, bank) and no., description, VAT code, amount, VAT base

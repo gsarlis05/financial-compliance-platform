@@ -249,9 +249,12 @@ export type EntryAction =
 export function useEntryMutations() {
   const { base, entityId } = useScope();
   const client = useQueryClient();
-  const refresh = (entry: JournalEntry) => {
-    client.setQueryData(["entry", entry.id], entry);
+  // An action can change more than the entry acted on (the two entries of an edit are approved
+  // and posted together, #289), and a single entry is read with more than an action returns.
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: ["entry"] });
     void client.invalidateQueries({ queryKey: ["entries", entityId] });
+    void client.invalidateQueries({ queryKey: ["posted-journals", entityId] });
   };
   return {
     save: useMutation({
@@ -283,6 +286,15 @@ export function useEntryMutations() {
           body: reason ? { reason } : {},
           ...(action === "post" ? { idempotencyKey: newIdempotencyKey() } : {}),
         }),
+      onSuccess: refresh,
+    }),
+    /** Edit a posted entry (#289): its reversal and the corrected entry go for approval. */
+    edit: useMutation({
+      mutationFn: ({ id, body }: { id: string; body: EntryInput }) =>
+        api<{ reversal: JournalEntry; corrected: JournalEntry }>(
+          `${base}/journal-entries/${id}/edit`,
+          { method: "POST", body, idempotencyKey: newIdempotencyKey() },
+        ),
       onSuccess: refresh,
     }),
   };

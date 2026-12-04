@@ -43,7 +43,7 @@ from fcp.modules.audit_log.api import record as audit
 from fcp.modules.tenancy.api import WorkspaceContext, get_entity
 
 from . import entries
-from .models import Account, Journal, JournalDraftLine, JournalEntry, VatCode
+from .models import Account, Journal, JournalDraftLine, JournalEntry, PostingBatch, VatCode
 from .vat_corrections import Overlay
 
 CENT = Decimal("0.01")
@@ -454,6 +454,9 @@ def send(ctx: WorkspaceContext, entity_id: UUID, journal: str = "GJ") -> list[Se
     if errors:
         raise _invalid(errors, messages)
     sent: list[Sent] = []
+    batch = PostingBatch.objects.create(tenant=ctx.tenant, legal_entity=entity,
+                                        journal=_tab(ctx, entity.id, journal),
+                                        created_by=ctx.user)  # fmt: skip
     for i, (row, lines) in enumerate(built):
         assert row.accounting_date is not None  # noqa: S101 - checked in _entry_lines
         description = " · ".join(p for p in (row.document_no, row.description) if p) or "Journal"
@@ -461,7 +464,7 @@ def send(ctx: WorkspaceContext, entity_id: UUID, journal: str = "GJ") -> list[Se
             data = entries.EntryInput(accounting_date=row.accounting_date,
                                       description=description[:500], journal_code=journal,
                                       lines=lines)  # fmt: skip
-            entry = entries.create_draft(ctx, entity.id, data)
+            entry = entries.create_draft(ctx, entity.id, data, batch=batch)
             entries.submit(ctx, entity.id, entry.id)
         except DomainError as exc:
             errors = {f"lines.{i}": [str(exc)]}

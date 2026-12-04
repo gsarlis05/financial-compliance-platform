@@ -580,7 +580,7 @@ describe("EntryActions (AC-F2)", () => {
       wrap(<EntryActions entry={posted} myId="u1" onAct={onAct} />),
     );
     expect(
-      screen.getByText(/Posted entries cannot be changed/),
+      screen.getByText(/Posted entries are never changed/),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", {
