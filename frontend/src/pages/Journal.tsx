@@ -872,11 +872,36 @@ function LineSuggest({
   const helpers = useEntryHelpers();
   const { suggest: ask } = helpers;
   const suggest = useCallback(
-    (f: SuggestField, text: string) =>
-      ask(f, text, {
-        limit: 5,
-        counterpartyId: f === "external_document_no" ? partyId : null,
-      }),
+    async (f: SuggestField, text: string) => {
+      if (f !== "memo") {
+        return ask(f, text, {
+          limit: 5,
+          counterpartyId: f === "external_document_no" ? partyId : null,
+        });
+      }
+      // A description was kept as a line's memo or as an entry's description ("J261204-01 ·
+      // Rent ..." when it came from this journal): ask for both, without the document no.
+      const [memos, entries] = await Promise.all([
+        ask("memo", text, { limit: 5 }),
+        ask("description", text, { limit: 10 }),
+      ]);
+      const seen = new Set<string>();
+      return [
+        ...memos,
+        ...entries.map((s) => ({
+          ...s,
+          value: s.value.replace(/^\S+ · /, ""),
+        })),
+      ]
+        .filter((s) => {
+          const fresh =
+            !seen.has(s.value) &&
+            s.value.toLowerCase().includes(text.trim().toLowerCase());
+          seen.add(s.value);
+          return fresh;
+        })
+        .slice(0, 5);
+    },
     [ask, partyId],
   );
   return (
