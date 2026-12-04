@@ -9,6 +9,13 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**The journal line like the owner's system** (2026-12-04, #287; ADR-0077;
+[guide](user-guide/general-journal.md)): posting date, document no., external document no.,
+account type (G/L account, vendor, customer, bank) and no., description, VAT code, amount, VAT base
+amount, VAT amount, bal. account type and no., on one row that fits the screen. Types carry to the
+next line; description and external no. are suggested from earlier entries; the external no. is
+shown, exported and searchable in the general ledger.
+
 **The next journal line appears by itself** (2026-12-02, #285): a complete line brings the next
 empty one, with the date and the next document number; empty lines at the end are not saved or
 sent.
