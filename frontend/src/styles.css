@@ -1048,36 +1048,88 @@ ul.checklist li {
 /* General journal (#263): one wide line per entry. The page may use the whole screen, the boxes
    are wide enough for a code and a name, and the table grows while a search list is open, so the
    list is never cut off by the table's scroll edge (the same holds on the New entry screen). */
+/* The journal line fits the screen (#287): the page uses the whole width, the table has fixed
+   column widths, and every box fills its column; a long account name ends in "…" and is shown in
+   full in its list. No sideways scrolling at a laptop's width. */
 main:has(.journal) {
-  max-width: 1600px;
+  max-width: none;
+}
+table.journal {
+  table-layout: fixed;
+  width: 100%;
+  font-size: 0.86rem;
+}
+.journal col.c-date {
+  width: 8.2%;
+}
+.journal col.c-doc {
+  width: 7.6%;
+}
+.journal col.c-ext {
+  width: 8%;
+}
+.journal col.c-type {
+  width: 7.4%;
+}
+.journal col.c-acc {
+  width: 10.6%;
+}
+.journal col.c-desc {
+  width: 11.6%;
+}
+.journal col.c-vat {
+  width: 7.6%;
+}
+.journal col.c-amt {
+  width: 6.6%;
+}
+.journal col.c-vatamt {
+  width: 5.2%;
+}
+.journal col.c-x {
+  width: 2%;
+}
+.journal th {
+  white-space: normal;
+  line-height: 1.2;
+  vertical-align: bottom;
+}
+.journal th,
+.journal td {
+  padding: 0.25rem 0.2rem;
+  overflow: visible;
 }
 .journal td {
   vertical-align: middle;
 }
-.journal input[type="date"] {
-  min-width: 9rem;
-}
-.journal input.doc-no {
-  width: 7.5rem;
-}
-.journal .combobox {
-  min-width: 11.5rem;
-}
+.journal input,
+.journal select,
+.journal .combobox,
+.journal .vat-pick,
 .journal .vat-pick .combobox {
-  min-width: 10rem;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  font-size: 0.86rem;
 }
-.journal input.amount {
-  width: 6.5rem;
+.journal input,
+.journal select {
+  padding: 0.25rem 0.3rem;
+}
+.journal input {
+  text-overflow: ellipsis;
+}
+.journal input[type="date"] {
+  padding-inline: 0.15rem;
 }
 .journal input.amount.typed {
   font-weight: 600;
 }
+.journal .combobox-list {
+  min-width: 18rem;
+}
 .table-scroll:has(.combobox-list:not([hidden])) {
   padding-bottom: 18.5rem;
-}
-.journal input[aria-label^="Description"],
-.journal input[aria-label^="Περιγραφή"] {
-  min-width: 9.5rem;
 }
 
 /* Sales invoices (#267) */

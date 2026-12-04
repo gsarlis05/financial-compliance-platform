@@ -1935,9 +1935,12 @@ class VatUsageOut(Schema):
 
 
 class EntrySuggestionsQuery(Schema):
-    field: Literal["description", "memo", "reference"]
+    field: Literal["description", "memo", "reference", "external_document_no"]
     q: str = Field(default="", max_length=100, description="What the user has typed so far")
     limit: int = Field(default=8, ge=1, le=20)
+    counterparty_id: UUID | None = Field(
+        default=None, description="Only values used with this customer or supplier (lines only)"
+    )
 
 
 class EntrySuggestionOut(Schema):
@@ -1995,7 +1998,8 @@ def entry_suggestions(request: HttpRequest, slug: str, entity_id: UUID,
     start with the text first, then the most used and the most recent."""
     ctx = workspace_ctx(request, slug, entity_id)
     return [EntrySuggestionOut(value=s.value, uses=s.uses, last_used=s.last_used)
-            for s in suggestions.suggest(ctx, entity_id, q.field, q.q, q.limit)]  # fmt: skip
+            for s in suggestions.suggest(ctx, entity_id, q.field, q.q, q.limit,
+                                         q.counterparty_id)]  # fmt: skip
 
 
 # --- Exchange differences (V1-2h2, #230) ---------------------------------------------------------
@@ -2223,29 +2227,6 @@ def remove_journal(request: HttpRequest, slug: str, entity_id: UUID, code: str) 
     ctx = workspace_ctx(request, slug, entity_id)
     journal.remove_journal(ctx, entity_id, code)
     return Status(204, None)
-
-
-class ExternalSuggestionOut(Schema):
-    value: str
-    counterparty_id: UUID | None
-
-
-class JournalSuggestionsOut(Schema):
-    descriptions: list[str]
-    external: list[ExternalSuggestionOut]
-
-
-@router.get(f"{BASE}/journal/suggestions", response=JournalSuggestionsOut)
-@requires("ledger.entry.create")
-def journal_suggestions(request: HttpRequest, slug: str, entity_id: UUID) -> JournalSuggestionsOut:
-    """Descriptions and other parties' document numbers used before in this company, most used and
-    most recent first, to suggest while typing a journal line (#287)."""
-    ctx = workspace_ctx(request, slug, entity_id)
-    found = journal.suggestions(ctx, entity_id)
-    return JournalSuggestionsOut(
-        descriptions=found.descriptions,
-        external=[ExternalSuggestionOut(value=v, counterparty_id=c) for v, c in found.external],
-    )
 
 
 @router.get(f"{BASE}/journal", response=JournalOut)

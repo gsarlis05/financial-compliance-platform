@@ -43,7 +43,7 @@ from fcp.modules.audit_log.api import record as audit
 from fcp.modules.tenancy.api import WorkspaceContext, get_entity
 
 from . import entries
-from .models import Account, Journal, JournalDraftLine, JournalEntry, JournalLine, VatCode
+from .models import Account, Journal, JournalDraftLine, JournalEntry, VatCode
 from .vat_corrections import Overlay
 
 CENT = Decimal("0.01")
@@ -222,47 +222,6 @@ def remove_journal(ctx: WorkspaceContext, entity_id: UUID, code: str) -> None:
         raise ConflictError("The journal still has lines not sent; send or delete them first.")
     found.delete()
     _audit_journal(ctx, entity, "removed", code=code)
-
-
-# --- suggestions while typing (#287) ------------------------------------------------------------
-
-SUGGEST_WINDOW = 3000  # the latest lines looked at
-SUGGEST_MAX = 300
-
-
-@dataclass(frozen=True)
-class Suggestions:
-    descriptions: list[str]
-    external: list[tuple[str, UUID | None]]  # (number, customer or supplier)
-
-
-def _ranked(values: list[Any]) -> list[Any]:
-    """Distinct values, the most used first, then the most recent (``values`` is newest first)."""
-    seen: dict[Any, list[int]] = {}
-    for i, v in enumerate(values):
-        if v in seen:
-            seen[v][0] += 1
-        else:
-            seen[v] = [1, i]
-    return [v for v, _ in sorted(seen.items(), key=lambda kv: (-kv[1][0], kv[1][1]))][:SUGGEST_MAX]
-
-
-def suggestions(ctx: WorkspaceContext, entity_id: UUID) -> Suggestions:
-    """Descriptions and other parties' document numbers used before in this entity, to suggest
-    while typing a journal line. Only this entity's own lines (row-level security keeps tenants
-    apart as well)."""
-    entity = get_entity(ctx, entity_id, "ledger.entry.create")
-    lines = JournalLine.objects.filter(entry__legal_entity=entity).order_by(
-        "-entry__accounting_date", "-entry__created_at", "line_no"
-    )
-    drafts = list(JournalDraftLine.objects.filter(legal_entity=entity, user=ctx.user)
-                  .exclude(description="").values_list("description", flat=True))  # fmt: skip
-    memos = list(lines.exclude(memo="").values_list("memo", flat=True)[:SUGGEST_WINDOW])
-    numbered = lines.exclude(external_document_no="")
-    external = list(
-        numbered.values_list("external_document_no", "counterparty_id")[:SUGGEST_WINDOW]
-    )
-    return Suggestions(_ranked(drafts + memos), _ranked(external))
 
 
 # --- draft lines --------------------------------------------------------------------------------
