@@ -1028,6 +1028,7 @@ class EntryOut(Schema):
         description="The posted entry this one (a reversal or the corrected entry) edits",
     )
     ref: str = Field(default="", description="Journal and number once posted, e.g. GJ-12")
+    source: str = Field(default="MANUAL", description="MANUAL, IMPORT or SYSTEM (from a document)")
     # Filled when one entry is read (not in lists):
     prepared_by_name: str = ""
     approved_by_name: str = ""
@@ -1098,6 +1099,7 @@ def entry_out(entry: JournalEntry) -> EntryOut:
         batch_id=entry.batch_id,
         edit_of_id=entry.edit_of_id,
         ref=f"{entry.journal.code}-{entry.entry_no}" if entry.entry_no else "",
+        source=entry.source,
         id=entry.id,
         status=entry.status,
         entry_type=entry.entry_type,

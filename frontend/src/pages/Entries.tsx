@@ -30,6 +30,7 @@ import { Fact, ListView } from "../components/ListView";
 import { useI18n } from "../i18n/I18n";
 import { formatAmount } from "../money";
 import { EntryForm } from "./EntryForm";
+import { localDate } from "../components/PostedJournals";
 import { useEntryHelpers } from "../api/entryHelpers";
 
 function EntryTable({ entries }: { entries: JournalEntry[] }) {
@@ -120,9 +121,14 @@ export function EntriesPage() {
     <Page
       title={t("je.title")}
       actions={
-        <Link className="button primary" to={`${root}/entries/new`}>
-          {t("je.new")}
-        </Link>
+        <>
+          <Link className="button primary" to={`${root}/journal?tab=GJ`}>
+            {t("je.new")}
+          </Link>
+          <Link className="button" to={`${root}/entries/new`}>
+            {t("je.splitEntry")}
+          </Link>
+        </>
       }
     >
       {entries.isPending ? <Loading /> : null}
@@ -332,7 +338,7 @@ export function NewEntryPage() {
     );
   }
   return (
-    <Page title={t("je.new")}>
+    <Page title={t("je.splitEntry")}>
       <EntryForm
         accounts={accounts.data ?? []}
         dimensions={dimensions.data ?? []}
@@ -460,9 +466,23 @@ export function EntryDetailPage() {
   const foreign = useForeign();
   const helpers = useEntryHelpers();
   const years = useFiscalYears();
-  const { save, act } = useEntryMutations();
+  const { save, act, edit } = useEntryMutations();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const [editing, setEditing] = useState(false);
+  const correcting = params.get("edit") === "1";
+  const setCorrecting = (on: boolean) =>
+    setParams(on ? { edit: "1" } : {}, { replace: true });
+  // Before and after an edit (#289): this entry against the one it edits, or against its latest
+  // corrected entry.
+  const edits = entry.data?.edits ?? [];
+  const latest = edits[edits.length - 1];
+  const editOf =
+    entry.data?.edit_of_id && entry.data.entry_type !== "REVERSAL"
+      ? entry.data.edit_of_id
+      : "";
+  const before = useEntry(editOf);
+  const after = useEntry(latest?.corrected_id ?? "");
   if (entry.isPending) {
     return <Loading />;
   }
@@ -470,7 +490,18 @@ export function EntryDetailPage() {
     return <ProblemMessage error={entry.error} />;
   }
   const e = entry.data;
-  const editable = e.status === "DRAFT" || e.status === "REJECTED";
+  const editable =
+    (e.status === "DRAFT" || e.status === "REJECTED") && !e.edit_of_id;
+  const editWaiting = edits.some((x) => x.status !== "POSTED");
+  const postedEditable =
+    e.status === "POSTED" &&
+    !e.reversed_by_entry_id &&
+    !editWaiting &&
+    e.entry_type !== "REVERSAL" &&
+    e.entry_type !== "CLOSING" &&
+    e.entry_type !== "OPENING" &&
+    e.source !== "SYSTEM";
+  const root = `/w/${slug}/e/${entityId}`;
   const names = new Map(
     (accounts.data ?? []).map((a) => [
       a.id,
@@ -494,6 +525,10 @@ export function EntryDetailPage() {
       actions={
         editable && !editing ? (
           <button onClick={() => setEditing(true)}>{t("je.edit")}</button>
+        ) : postedEditable && !correcting ? (
+          <button className="primary" onClick={() => setCorrecting(true)}>
+            {t("pjn.edit")}
+          </button>
         ) : null
       }
     >
@@ -507,6 +542,43 @@ export function EntryDetailPage() {
           <span className="badge badge-warn"> {t("je.restated")}</span>
         ) : null}
       </p>
+      <p className="muted">
+        {t("pjn.preparedBy")}: {e.prepared_by_name || "—"} ·{" "}
+        {t("pjn.approvedBy")}:{" "}
+        {e.approved_by_name
+          ? `${e.approved_by_name}${e.approved_at ? `, ${localDate(e.approved_at)}` : ""}`
+          : t("pjn.notApproved")}
+      </p>
+      {edits.map((x) => (
+        <p key={x.corrected_id} className="notice">
+          {t("pjn.editedOn").replace("{date}", localDate(x.made_at))}:{" "}
+          <Link to={`${root}/entries/${x.reversal_id}`}>
+            {x.reversal_ref || t("pjn.reversal")}
+          </Link>
+          {" · "}
+          <Link to={`${root}/entries/${x.corrected_id}`}>
+            {x.corrected_ref || t("pjn.corrected")}
+          </Link>
+          {" · "}
+          {t("pjn.editApprovedBy")}:{" "}
+          {x.approved_by_name
+            ? `${x.approved_by_name}${x.approved_at ? `, ${localDate(x.approved_at)}` : ""}`
+            : t("pjn.notApproved")}
+        </p>
+      ))}
+      {editWaiting ? (
+        <p className="notice warn">{t("pjn.editWaiting")}</p>
+      ) : null}
+      {e.edit_of_id ? (
+        <p>
+          <Link to={`${root}/entries/${e.edit_of_id}`}>
+            {(e.entry_type === "REVERSAL"
+              ? t("pjn.cancelsFor")
+              : t("pjn.editOf")
+            ).replace("{ref}", e.edit_of_ref ?? "")}
+          </Link>
+        </p>
+      ) : null}
       {e.rejection_reason ? (
         <p className="notice warn">{e.rejection_reason}</p>
       ) : null}
@@ -527,6 +599,46 @@ export function EntryDetailPage() {
             ↗
           </Link>
         </p>
+      ) : null}
+      {correcting && postedEditable ? (
+        <section aria-label={t("pjn.editTitle")}>
+          <h2>{t("pjn.editTitle")}</h2>
+          <p className="muted">{t("pjn.editIntro")}</p>
+          <EntryForm
+            accounts={accounts.data ?? []}
+            dimensions={dimensions.data ?? []}
+            counterparties={counterparties.data ?? []}
+            vatCodes={vatCodes.data ?? []}
+            fiscalYears={years.data ?? []}
+            foreign={foreign}
+            helpers={helpers}
+            initial={e}
+            saving={edit.isPending}
+            error={edit.error}
+            onCancel={() => setCorrecting(false)}
+            onSave={(body) =>
+              edit.mutate(
+                { id: e.id, body },
+                {
+                  onSuccess: (made) =>
+                    void navigate(`${root}/entries/${made.corrected.id}`),
+                },
+              )
+            }
+          />
+        </section>
+      ) : null}
+      {before.data || after.data ? (
+        <div className="entry-compare">
+          <section aria-label={t("pjn.before")}>
+            <h2>{t("pjn.before")}</h2>
+            <LinesTable entry={before.data ?? e} names={names} />
+          </section>
+          <section aria-label={t("pjn.after")}>
+            <h2>{t("pjn.after")}</h2>
+            <LinesTable entry={after.data ?? e} names={names} />
+          </section>
+        </div>
       ) : null}
       {editing ? (
         <EntryForm
@@ -556,72 +668,9 @@ export function EntryDetailPage() {
         />
       ) : (
         <>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{t("je.account")}</th>
-                <th scope="col" className="amount">
-                  {t("je.debit")}
-                </th>
-                <th scope="col" className="amount">
-                  {t("je.credit")}
-                </th>
-                <th scope="col">{t("je.memo")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {e.lines.map((l) => (
-                <tr key={l.line_no}>
-                  <td>
-                    {l.account_code} · {names.get(l.account_id) ?? ""}
-                  </td>
-                  <td className="amount">
-                    {l.debit === "0.00" ? "" : formatAmount(l.debit, locale)}
-                  </td>
-                  <td className="amount">
-                    {l.credit === "0.00" ? "" : formatAmount(l.credit, locale)}
-                  </td>
-                  <td>
-                    {l.memo}
-                    {l.vat_code ? (
-                      <span className="tag">VAT {l.vat_code}</span>
-                    ) : null}
-                    {l.counterparty_code ? (
-                      <span className="tag">
-                        {l.counterparty_code}
-                        {l.reference ? ` · ${l.reference}` : ""}
-                      </span>
-                    ) : null}
-                    {l.dimensions.length ? (
-                      <span className="tags">
-                        {l.dimensions.map((d) => (
-                          <span
-                            key={d.dimension_id}
-                            className="tag"
-                            title={d.value_name}
-                          >
-                            {d.dimension_code}: {d.value_code}
-                          </span>
-                        ))}
-                      </span>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">{t("je.totals")}</th>
-                <td className="amount">
-                  {formatAmount(e.total_debit, locale)}
-                </td>
-                <td className="amount">
-                  {formatAmount(e.total_credit, locale)}
-                </td>
-                <td />
-              </tr>
-            </tfoot>
-          </table>
+          {before.data || after.data ? null : (
+            <LinesTable entry={e} names={names} />
+          )}
           <EntryActions
             entry={e}
             myId={me.data?.id}
@@ -633,5 +682,80 @@ export function EntryDetailPage() {
       <ProblemMessage error={act.error} />
       <DocumentsPanel entryId={e.id} />
     </Page>
+  );
+}
+
+/** The lines of an entry: account, debit, credit, memo and tags, with totals. */
+function LinesTable({
+  entry: e,
+  names,
+}: {
+  entry: JournalEntry;
+  names: Map<string, string>;
+}) {
+  const { t, locale } = useI18n();
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{t("je.account")}</th>
+          <th scope="col" className="amount">
+            {t("je.debit")}
+          </th>
+          <th scope="col" className="amount">
+            {t("je.credit")}
+          </th>
+          <th scope="col">{t("je.memo")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {e.lines.map((l) => (
+          <tr key={l.line_no}>
+            <td>
+              {l.account_code} · {names.get(l.account_id) ?? ""}
+            </td>
+            <td className="amount">
+              {l.debit === "0.00" ? "" : formatAmount(l.debit, locale)}
+            </td>
+            <td className="amount">
+              {l.credit === "0.00" ? "" : formatAmount(l.credit, locale)}
+            </td>
+            <td>
+              {l.memo}
+              {l.vat_code ? (
+                <span className="tag">VAT {l.vat_code}</span>
+              ) : null}
+              {l.counterparty_code ? (
+                <span className="tag">
+                  {l.counterparty_code}
+                  {l.reference ? ` · ${l.reference}` : ""}
+                </span>
+              ) : null}
+              {l.dimensions.length ? (
+                <span className="tags">
+                  {l.dimensions.map((d) => (
+                    <span
+                      key={d.dimension_id}
+                      className="tag"
+                      title={d.value_name}
+                    >
+                      {d.dimension_code}: {d.value_code}
+                    </span>
+                  ))}
+                </span>
+              ) : null}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">{t("je.totals")}</th>
+          <td className="amount">{formatAmount(e.total_debit, locale)}</td>
+          <td className="amount">{formatAmount(e.total_credit, locale)}</td>
+          <td />
+        </tr>
+      </tfoot>
+    </table>
   );
 }

@@ -123,7 +123,7 @@ export function HomePage() {
           <Link className="button primary" to={`${root}/invoices`}>
             {t("home.newInvoice")}
           </Link>
-          <Link className="button" to={`${root}/entries/new`}>
+          <Link className="button" to={`${root}/journal?tab=GJ`}>
             {t("home.newEntry")}
           </Link>
           <Link className="button" to={`${root}/journal?tab=PJ`}>

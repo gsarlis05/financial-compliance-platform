@@ -183,7 +183,7 @@ The profit and loss statement of a closed year still shows its result; the balan
 retained earnings.
 
 ## 6. Journal entries
-**New entry** opens the entry form. Choose the date, a description and at least two lines. The
+**Split entry** (on Journal entries) opens the entry form; **New entry** opens the general journal. Choose the date, a description and at least two lines. The
 totals update as you type. **Save and submit** stays disabled until debits equal credits and every
 amount is valid (use a dot for decimals: `120.50`). The form warns you when the date falls in a
 soft-closed or locked period.

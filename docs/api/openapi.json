@@ -7146,6 +7146,12 @@
             "title": "Self Approved",
             "type": "boolean"
           },
+          "source": {
+            "default": "MANUAL",
+            "description": "MANUAL, IMPORT or SYSTEM (from a document)",
+            "title": "Source",
+            "type": "string"
+          },
           "status": {
             "title": "Status",
             "type": "string"
