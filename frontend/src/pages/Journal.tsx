@@ -3,15 +3,20 @@
 // amount debits the account and credits the balancing account; a negative amount does the
 // opposite. Type the amount (including VAT) or the net; the other figures follow from the VAT
 // code. Lines are kept as drafts until "Send for approval" turns them all into entries.
+// The line (#287), left to right: posting date, document no., external document no., account
+// type and no., description, VAT code, amount, VAT base amount, VAT amount, bal. account type and
+// no. A type is G/L account, vendor, customer or bank (a bank account of the Bank screen); a new
+// line takes the types (never the numbers) of the line above. The whole line fits the screen.
 // Tabs (#275): one per journal (Purchases, Sales, Bank, General, and journals added by hand); each
 // keeps its own lines and numbers its own entries. A tab, once opened, stays open while you
 // switch, so nothing typed is lost; a dot marks a tab with unsaved changes.
 import Decimal from "decimal.js";
-import { type SyntheticEvent, useState } from "react";
+import { type SyntheticEvent, useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../api/client";
-import { useEntryHelpers } from "../api/entryHelpers";
+import { type SuggestField, useEntryHelpers } from "../api/entryHelpers";
 import {
+  useBankAccounts,
   useAccounts,
   useCounterparties,
   useScope,
@@ -34,6 +39,7 @@ import {
   Page,
   ProblemMessage,
 } from "../components/common";
+import { SuggestInput } from "../components/SuggestInput";
 import { VatCodePicker } from "../components/VatCodePicker";
 import { useI18n } from "../i18n/I18n";
 import { formatAmount } from "../money";
@@ -86,10 +92,12 @@ function blankRow(previous?: Row): Row {
     document_no: previous
       ? nextDocument(previous.document_no)
       : `J${day.slice(2, 4)}${day.slice(5, 7)}${day.slice(8, 10)}-01`,
+    external_document_no: "",
     description: "",
-    account_kind: "",
+    // The types follow the line above (the first line's are chosen by hand); never the numbers.
+    account_kind: previous?.account_kind ?? "",
     account_ref: null,
-    balancing_kind: "",
+    balancing_kind: previous?.balancing_kind ?? "",
     balancing_ref: null,
     vat_code_id: "",
     typed: "AMOUNT",
@@ -97,19 +105,12 @@ function blankRow(previous?: Row): Row {
   };
 }
 
-const sideKey = (kind: SideKind, ref: string | null) =>
-  kind && ref ? `${kind}:${ref}` : "";
-
-function fromKey(key: string): { kind: SideKind; ref: string | null } {
-  const [kind = "", ref = ""] = key.split(":");
-  return key ? { kind: kind as SideKind, ref } : { kind: "", ref: null };
-}
-
 function toLine(row: Row | JournalLineOut): JournalLine {
   const value = row.value === null ? "" : cleanAmount(row.value);
   return {
     accounting_date: row.accounting_date,
     document_no: row.document_no,
+    external_document_no: row.external_document_no,
     description: row.description,
     account_kind: row.account_kind,
     account_ref: row.account_ref,
@@ -143,6 +144,7 @@ export function isBlank(row: JournalLine): boolean {
     !row.account_ref &&
     !row.balancing_ref &&
     !row.vat_code_id &&
+    !row.external_document_no.trim() &&
     !row.description.trim() &&
     (row.value === null || row.value.trim() === "")
   );
@@ -439,8 +441,10 @@ function JournalEditor({
   const [saved, setSaved] = useState(false);
 
   const name = (n: string, el: string) => (locale === "el" && el ? el : n);
-  const choices: AccountChoice[] = (() => {
-    const usable = (accounts.data ?? []).filter(
+  const banks = useBankAccounts();
+  const byKind: Record<Exclude<SideKind, "">, AccountChoice[]> = (() => {
+    const all = accounts.data ?? [];
+    const usable = all.filter(
       (a) =>
         a.is_postable &&
         a.status === "ACTIVE" &&
@@ -448,36 +452,39 @@ function JournalEditor({
         !a.vat_role,
     );
     const active = (parties.data ?? []).filter((p) => p.status === "ACTIVE");
-    return [
-      ...usable.map((a) => ({
-        key: `ACCOUNT:${a.id}`,
+    const party = (kinds: string[]) =>
+      active
+        .filter((p) => kinds.includes(p.kind))
+        .map((p) => ({ key: p.id, code: p.code, name: p.name, group: "A" }));
+    return {
+      ACCOUNT: usable.map((a) => ({
+        key: a.id,
         code: a.code,
         name: name(a.name, a.name_el),
-        group: "ACCOUNT",
+        group: "A",
       })),
-      ...active
-        .filter((p) => p.kind === "CUSTOMER" || p.kind === "BOTH")
-        .map((p) => ({
-          key: `CUSTOMER:${p.id}`,
-          code: p.code,
-          name: p.name,
-          group: "CUSTOMER",
+      CUSTOMER: party(["CUSTOMER", "BOTH"]),
+      SUPPLIER: party(["SUPPLIER", "BOTH"]),
+      // Only the bank accounts registered on the Bank screen, shown with their ledger account.
+      BANK: (banks.data ?? [])
+        .filter((b) => b.status === "ACTIVE")
+        .map((b) => ({
+          key: b.id,
+          code: all.find((a) => a.id === b.ledger_account_id)?.code ?? "",
+          name: b.name,
+          group: "A",
         })),
-      ...active
-        .filter((p) => p.kind === "SUPPLIER" || p.kind === "BOTH")
-        .map((p) => ({
-          key: `SUPPLIER:${p.id}`,
-          code: p.code,
-          name: p.name,
-          group: "SUPPLIER",
-        })),
-    ];
+    };
   })();
-  const groups = [
-    { key: "ACCOUNT", label: t("jn.groupAccounts") },
-    { key: "CUSTOMER", label: t("jn.groupCustomers") },
-    { key: "SUPPLIER", label: t("jn.groupSuppliers") },
-  ];
+  const oneGroup = [{ key: "A", label: "" }];
+  const KINDS = ["ACCOUNT", "SUPPLIER", "CUSTOMER", "BANK"] as const;
+  /** The customer or supplier on a line, for suggesting their document numbers. */
+  const partyOf = (row: Row) =>
+    row.account_kind === "CUSTOMER" || row.account_kind === "SUPPLIER"
+      ? row.account_ref
+      : row.balancing_kind === "CUSTOMER" || row.balancing_kind === "SUPPLIER"
+        ? row.balancing_ref
+        : null;
   const vatCodes = (codes.data ?? []).filter(
     (v) => !NOT_HERE.has(v.treatment) && v.category !== "IMPORT",
   );
@@ -557,10 +564,27 @@ function JournalEditor({
     <>
       <div className="table-scroll">
         <table className="lines journal">
+          <colgroup>
+            <col className="c-date" />
+            <col className="c-doc" />
+            <col className="c-ext" />
+            <col className="c-type" />
+            <col className="c-acc" />
+            <col className="c-desc" />
+            <col className="c-vat" />
+            <col className="c-amt" />
+            <col className="c-amt" />
+            <col className="c-vatamt" />
+            <col className="c-type" />
+            <col className="c-acc" />
+            <col className="c-x" />
+          </colgroup>
           <thead>
             <tr>
               <th scope="col">{t("jn.date")}</th>
               <th scope="col">{t("jn.document")}</th>
+              <th scope="col">{t("jn.external")}</th>
+              <th scope="col">{t("jn.accountType")}</th>
               <th scope="col">{t("jn.account")}</th>
               <th scope="col">{t("jn.description")}</th>
               <th scope="col">{t("jn.vatCode")}</th>
@@ -573,6 +597,7 @@ function JournalEditor({
               <th scope="col" className="amount">
                 {t("jn.vat")}
               </th>
+              <th scope="col">{t("jn.balancingType")}</th>
               <th scope="col">{t("jn.balancing")}</th>
               <th scope="col">
                 <span className="visually-hidden">{t("jn.removeHead")}</span>
@@ -589,6 +614,67 @@ function JournalEditor({
                   : f
                     ? f[field === "AMOUNT" ? "amount" : "net"]
                     : "";
+              const typeSelect = (
+                side: "account" | "balancing",
+                label: string,
+              ) => {
+                const kind =
+                  side === "account" ? row.account_kind : row.balancing_kind;
+                return (
+                  <select
+                    aria-label={`${label} ${n}`}
+                    value={kind}
+                    onChange={(e) =>
+                      change(
+                        row.key,
+                        side === "account"
+                          ? {
+                              account_kind: e.target.value as SideKind,
+                              account_ref: null,
+                            }
+                          : {
+                              balancing_kind: e.target.value as SideKind,
+                              balancing_ref: null,
+                            },
+                      )
+                    }
+                  >
+                    {kind ? null : (
+                      <option value="">{t("jn.chooseType")}</option>
+                    )}
+                    {KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {t(`jn.type.${k}`)}
+                      </option>
+                    ))}
+                  </select>
+                );
+              };
+              const numberPicker = (
+                side: "account" | "balancing",
+                label: string,
+              ) => {
+                const kind =
+                  side === "account" ? row.account_kind : row.balancing_kind;
+                const ref =
+                  side === "account" ? row.account_ref : row.balancing_ref;
+                return (
+                  <AccountPicker
+                    label={`${label} ${n}`}
+                    choices={kind ? byKind[kind] : []}
+                    groups={oneGroup}
+                    value={ref ?? ""}
+                    onChange={(key) =>
+                      change(
+                        row.key,
+                        side === "account"
+                          ? { account_ref: key || null }
+                          : { balancing_ref: key || null },
+                      )
+                    }
+                  />
+                );
+              };
               return [
                 <tr key={row.key}>
                   <td>
@@ -615,28 +701,27 @@ function JournalEditor({
                     />
                   </td>
                   <td>
-                    <AccountPicker
-                      label={`${t("jn.account")} ${n}`}
-                      choices={choices}
-                      groups={groups}
-                      value={sideKey(row.account_kind, row.account_ref)}
-                      onChange={(key) => {
-                        const { kind, ref } = fromKey(key);
-                        change(row.key, {
-                          account_kind: kind,
-                          account_ref: ref,
-                        });
-                      }}
+                    <LineSuggest
+                      label={`${t("jn.external")} ${n}`}
+                      field="external_document_no"
+                      maxLength={35}
+                      value={row.external_document_no}
+                      partyId={partyOf(row)}
+                      onChange={(v) =>
+                        change(row.key, { external_document_no: v })
+                      }
                     />
                   </td>
+                  <td>{typeSelect("account", t("jn.accountType"))}</td>
+                  <td>{numberPicker("account", t("jn.account"))}</td>
                   <td>
-                    <input
-                      aria-label={`${t("jn.description")} ${n}`}
-                      maxLength={500}
+                    <LineSuggest
+                      label={`${t("jn.description")} ${n}`}
+                      field="memo"
+                      maxLength={300}
                       value={row.description}
-                      onChange={(e) =>
-                        change(row.key, { description: e.target.value })
-                      }
+                      partyId={null}
+                      onChange={(v) => change(row.key, { description: v })}
                     />
                   </td>
                   <td>
@@ -647,7 +732,6 @@ function JournalEditor({
                       onChange={(id) => change(row.key, { vat_code_id: id })}
                       required={false}
                       favourites={helpers.favourites}
-                      onFavourite={helpers.toggleFavourite}
                       uses={helpers.uses}
                     />
                   </td>
@@ -680,21 +764,8 @@ function JournalEditor({
                   <td className="amount" data-testid={`vat-${n}`}>
                     {f ? money(f.vat) : ""}
                   </td>
-                  <td>
-                    <AccountPicker
-                      label={`${t("jn.balancing")} ${n}`}
-                      choices={choices}
-                      groups={groups}
-                      value={sideKey(row.balancing_kind, row.balancing_ref)}
-                      onChange={(key) => {
-                        const { kind, ref } = fromKey(key);
-                        change(row.key, {
-                          balancing_kind: kind,
-                          balancing_ref: ref,
-                        });
-                      }}
-                    />
-                  </td>
+                  <td>{typeSelect("balancing", t("jn.balancingType"))}</td>
+                  <td>{numberPicker("balancing", t("jn.balancing"))}</td>
                   <td>
                     <button
                       type="button"
@@ -709,7 +780,7 @@ function JournalEditor({
                 error instanceof ApiError &&
                 error.fieldErrors()[`lines.${i}`] ? (
                   <tr key={`${row.key}-error`} className="line-error">
-                    <td colSpan={10}>
+                    <td colSpan={13}>
                       <FieldError error={error} field={`lines.${i}`} />
                     </td>
                   </tr>
@@ -719,7 +790,7 @@ function JournalEditor({
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" colSpan={5}>
+              <th scope="row" colSpan={7}>
                 {t("jn.totals").replace(
                   "{n}",
                   String(linesToKeep(rows).length),
@@ -734,7 +805,7 @@ function JournalEditor({
               <td className="amount" data-testid="total-vat">
                 {money(total("vat"))}
               </td>
-              <td colSpan={2} />
+              <td colSpan={3} />
             </tr>
           </tfoot>
         </table>
@@ -777,5 +848,70 @@ function JournalEditor({
         </button>
       </div>
     </>
+  );
+}
+
+/** A text box of the journal line with suggestions of what was typed before (#287): up to five,
+ * picked with the arrow keys and Enter or with the mouse. External document numbers come from the
+ * line's customer or supplier when it has one. */
+function LineSuggest({
+  label,
+  field,
+  value,
+  onChange,
+  partyId,
+  maxLength,
+}: {
+  label: string;
+  field: SuggestField;
+  value: string;
+  onChange: (value: string) => void;
+  partyId: string | null;
+  maxLength: number;
+}) {
+  const helpers = useEntryHelpers();
+  const { suggest: ask } = helpers;
+  const suggest = useCallback(
+    async (f: SuggestField, text: string) => {
+      if (f !== "memo") {
+        return ask(f, text, {
+          limit: 5,
+          counterpartyId: f === "external_document_no" ? partyId : null,
+        });
+      }
+      // A description was kept as a line's memo or as an entry's description ("J261204-01 ·
+      // Rent ..." when it came from this journal): ask for both, without the document no.
+      const [memos, entries] = await Promise.all([
+        ask("memo", text, { limit: 5 }),
+        ask("description", text, { limit: 10 }),
+      ]);
+      const seen = new Set<string>();
+      return [
+        ...memos,
+        ...entries.map((s) => ({
+          ...s,
+          value: s.value.replace(/^\S+ · /, ""),
+        })),
+      ]
+        .filter((s) => {
+          const fresh =
+            !seen.has(s.value) &&
+            s.value.toLowerCase().includes(text.trim().toLowerCase());
+          seen.add(s.value);
+          return fresh;
+        })
+        .slice(0, 5);
+    },
+    [ask, partyId],
+  );
+  return (
+    <SuggestInput
+      label={label}
+      field={field}
+      value={value}
+      onChange={onChange}
+      suggest={suggest}
+      maxLength={maxLength}
+    />
   );
 }

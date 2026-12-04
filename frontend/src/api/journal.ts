@@ -7,12 +7,13 @@ import Decimal from "decimal.js";
 import { api } from "./client";
 import { useScope } from "./hooks";
 
-export type SideKind = "" | "ACCOUNT" | "CUSTOMER" | "SUPPLIER";
+export type SideKind = "" | "ACCOUNT" | "CUSTOMER" | "SUPPLIER" | "BANK";
 export type Typed = "AMOUNT" | "NET";
 
 export interface JournalLine {
   accounting_date: string | null;
   document_no: string;
+  external_document_no: string;
   description: string;
   account_kind: SideKind;
   account_ref: string | null;

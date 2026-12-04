@@ -139,6 +139,7 @@ describe("The next line (#285)", () => {
     vat_code_id: "",
     typed: "AMOUNT" as const,
     value: "119",
+    external_document_no: "",
   };
   const empty = {
     ...line,
@@ -232,6 +233,29 @@ describe("General journal", () => {
           );
         if (url.includes("/vat-codes"))
           return Promise.resolve(respond([s19, reverse]));
+        if (url.includes("/bank-accounts"))
+          return Promise.resolve(
+            respond([
+              {
+                id: "b1",
+                name: "Main account",
+                iban: "",
+                currency: "EUR",
+                ledger_account_id: "bank",
+                status: "ACTIVE",
+                csv_mapping: null,
+                last_reconciled: null,
+              },
+            ]),
+          );
+        if (url.includes("/entry-suggestions"))
+          return Promise.resolve(
+            respond(
+              url.includes("field=memo")
+                ? [{ value: "Tax advice", uses: 3, last_used: "2026-11-30" }]
+                : [],
+            ),
+          );
         if (url.includes("/accounts"))
           return Promise.resolve(respond(accounts));
         if (url.includes("/counterparties"))
@@ -258,45 +282,81 @@ describe("General journal", () => {
       </QueryClientProvider>,
     );
     const accountBox = await screen.findByRole("combobox", {
-      name: "Account 1",
+      name: "Account no. 1",
     });
     expect(
       screen.getAllByRole("columnheader").map((h) => h.textContent),
     ).toEqual([
-      "Date",
+      "Posting date",
       "Document no.",
-      "Account",
+      "External document no.",
+      "Account type",
+      "Account no.",
       "Description",
       "VAT code",
       "Amount",
-      "Net",
-      "VAT",
-      "Balancing account",
+      "VAT base amount",
+      "VAT amount",
+      "Bal. account type",
+      "Bal. account no.",
       "Remove",
     ]);
 
-    // Typing filters by code or name; customers and suppliers are in the same list; control
-    // and VAT accounts are not offered (choose the customer or a VAT code instead).
+    // The first line's types are chosen by hand; the number list then holds only that type.
+    // Control and VAT accounts are not offered (choose the customer or a VAT code instead).
+    expect(screen.getByLabelText("Account type 1")).toHaveValue("");
+    fireEvent.change(screen.getByLabelText("Account type 1"), {
+      target: { value: "ACCOUNT" },
+    });
     fireEvent.focus(accountBox);
-    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(4));
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "6200 · Professional fees",
-      "1300 · Bank - current account",
-      "C01 · Seafront Bay Hotel",
-      "S01 · Green Coffee Traders",
-    ]);
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("listbox")).getAllByRole("option"),
+      ).toHaveLength(2),
+    );
+    expect(
+      within(screen.getByRole("listbox"))
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["6200 · Professional fees", "1300 · Bank - current account"]);
     fireEvent.change(accountBox, { target: { value: "prof" } });
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "6200 · Professional fees",
-    ]);
+    expect(
+      within(screen.getByRole("listbox"))
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["6200 · Professional fees"]);
     fireEvent.change(accountBox, { target: { value: "6200" } });
     fireEvent.blur(accountBox);
     expect(accountBox).toHaveValue("6200 · Professional fees");
-    const balancing = screen.getByRole("combobox", {
-      name: "Balancing account 1",
+    // Bank lists only the bank accounts of the Bank screen; typing the number chooses it.
+    fireEvent.change(screen.getByLabelText("Bal. account type 1"), {
+      target: { value: "BANK" },
     });
+    const balancing = screen.getByRole("combobox", {
+      name: "Bal. account no. 1",
+    });
+    fireEvent.focus(balancing);
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("listbox"))
+          .getAllByRole("option")
+          .map((o) => o.textContent),
+      ).toEqual(["1300 · Main account"]),
+    );
     fireEvent.change(balancing, { target: { value: "1300" } });
     fireEvent.blur(balancing);
+    expect(balancing).toHaveValue("1300 · Main account");
+
+    // The description suggests what was written before; a click picks it.
+    const description = screen.getByRole("combobox", { name: "Description 1" });
+    fireEvent.change(description, { target: { value: "tax" } });
+    fireEvent.mouseDown(
+      await screen.findByRole("option", { name: /Tax advice/ }),
+    );
+    expect(description).toHaveValue("Tax advice");
+    fireEvent.change(screen.getByLabelText("External document no. 1"), {
+      target: { value: "TA-2026-11" },
+    });
 
     // The VAT picker leaves out codes that one line cannot express.
     const vat = screen.getByRole("combobox", { name: "VAT 1" });
@@ -311,9 +371,9 @@ describe("General journal", () => {
     fireEvent.change(screen.getByLabelText("Amount 1"), {
       target: { value: "119" },
     });
-    expect(screen.getByLabelText("Net 1")).toHaveValue("100.00");
+    expect(screen.getByLabelText("VAT base amount 1")).toHaveValue("100.00");
     expect(screen.getByTestId("vat-1")).toHaveTextContent("19.00");
-    fireEvent.change(screen.getByLabelText("Net 1"), {
+    fireEvent.change(screen.getByLabelText("VAT base amount 1"), {
       target: { value: "200" },
     });
     expect(screen.getByLabelText("Amount 1")).toHaveValue("238.00");
@@ -326,6 +386,12 @@ describe("General journal", () => {
     expect(
       screen.getByLabelText<HTMLInputElement>("Document no. 2").value,
     ).toMatch(/-02$/);
+    // The new line takes the types of the line above, never the numbers.
+    expect(screen.getByLabelText("Account type 2")).toHaveValue("ACCOUNT");
+    expect(screen.getByLabelText("Bal. account type 2")).toHaveValue("BANK");
+    expect(screen.getByRole("combobox", { name: "Account no. 2" })).toHaveValue(
+      "",
+    );
     expect(screen.getByText("Totals (1 lines)")).toBeInTheDocument();
 
     const results = await axe.run(container, {
@@ -343,8 +409,10 @@ describe("General journal", () => {
     expect((calls[0]?.body as { lines: unknown[] }).lines[0]).toMatchObject({
       account_kind: "ACCOUNT",
       account_ref: "fees",
-      balancing_kind: "ACCOUNT",
-      balancing_ref: "bank",
+      balancing_kind: "BANK",
+      balancing_ref: "b1",
+      description: "Tax advice",
+      external_document_no: "TA-2026-11",
       vat_code_id: "CY:S19:open",
       typed: "AMOUNT",
       value: "119",
@@ -353,9 +421,9 @@ describe("General journal", () => {
       screen.getByRole("link", { name: "Open approvals" }),
     ).toHaveAttribute("href", "/w/ws/e/e1/approvals");
     await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Account 1" })).toHaveValue(
-        "",
-      ),
+      expect(
+        screen.getByRole("combobox", { name: "Account no. 1" }),
+      ).toHaveValue(""),
     );
     expect(
       screen.getByRole("link", { name: "See this journal's entries" }),

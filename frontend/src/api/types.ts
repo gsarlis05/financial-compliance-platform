@@ -96,6 +96,7 @@ export interface EntryLine {
   counterparty_id: string | null;
   counterparty_code: string | null;
   reference: string;
+  external_document_no?: string;
   due_date: string | null;
   vat_code_id: string | null;
   vat_code: string | null;

@@ -45,6 +45,7 @@ class Line:
     debit: Decimal
     credit: Decimal
     balance: Decimal  # running, debit-positive
+    external_document_no: str = ""  # the other party's document no. (#287)
 
 
 @dataclass(frozen=True)
@@ -138,7 +139,7 @@ def build(  # noqa: PLR0913 - the period and three optional filters
             )
         cursor.execute(
             "SELECT l.account_id, e.id, j.code, e.entry_no, e.accounting_date, e.description, "
-            "l.reference, l.memo, l.debit, l.credit "
+            "l.reference, l.memo, l.debit, l.credit, l.external_document_no "
             "FROM ledger_journal_line l JOIN ledger_journal_entry e ON e.id = l.entry_id "
             "JOIN ledger_journal j ON j.id = e.journal_id "
             "WHERE e.legal_entity_id = %s AND e.status = 'POSTED' "
@@ -158,7 +159,7 @@ def build(  # noqa: PLR0913 - the period and three optional filters
         if not mine and not opening:
             continue
         running, lines = opening, []
-        for _, entry_id, journal, entry_no, day, description, reference, memo, dr, cr in mine:
+        for _, entry_id, journal, entry_no, day, description, reference, memo, dr, cr, ext in mine:
             running += dr - cr
             lines.append(
                 Line(
@@ -171,6 +172,7 @@ def build(  # noqa: PLR0913 - the period and three optional filters
                     dr,
                     cr,
                     running,
+                    ext,
                 )
             )
         blocks.append(
@@ -285,6 +287,7 @@ def to_csv(gl: FullLedger, lang: Lang = "en") -> str:
             t["entry"],
             t["description"],
             t["reference"],
+            t["external"],
             t["debit"],
             t["credit"],
             t["balance"],
@@ -293,7 +296,18 @@ def to_csv(gl: FullLedger, lang: Lang = "en") -> str:
     for b in gl.accounts:
         code, name = safe_text(b.code), safe_text(_name(b, lang))
         writer.writerow(
-            [code, name, gl.date_from.isoformat(), "", t["opening"], "", "", "", f"{b.opening:.2f}"]
+            [
+                code,
+                name,
+                gl.date_from.isoformat(),
+                "",
+                t["opening"],
+                "",
+                "",
+                "",
+                "",
+                f"{b.opening:.2f}",
+            ]
         )
         for ln in b.lines:
             writer.writerow(
@@ -304,6 +318,7 @@ def to_csv(gl: FullLedger, lang: Lang = "en") -> str:
                     ln.entry_ref,
                     safe_text(ln.description),
                     safe_text(ln.reference),
+                    safe_text(ln.external_document_no),
                     f"{ln.debit:.2f}",
                     f"{ln.credit:.2f}",
                     f"{ln.balance:.2f}",
@@ -317,13 +332,25 @@ def to_csv(gl: FullLedger, lang: Lang = "en") -> str:
                 "",
                 t["closing"],
                 "",
+                "",
                 f"{b.total_debit:.2f}",
                 f"{b.total_credit:.2f}",
                 f"{b.closing:.2f}",
             ]
         )
     writer.writerow(
-        ["", t["grand"], "", "", "", "", f"{gl.total_debit:.2f}", f"{gl.total_credit:.2f}", ""]
+        [
+            "",
+            t["grand"],
+            "",
+            "",
+            "",
+            "",
+            "",
+            f"{gl.total_debit:.2f}",
+            f"{gl.total_credit:.2f}",
+            "",
+        ]
     )
     return out.getvalue()
 
@@ -354,6 +381,7 @@ def to_xlsx(gl: FullLedger, lang: Lang = "en", *, generated: datetime) -> bytes:
             t["entry"],
             t["description"],
             t["reference"],
+            t["external"],
             t["debit"],
             t["credit"],
             t["balance"],
@@ -365,7 +393,7 @@ def to_xlsx(gl: FullLedger, lang: Lang = "en", *, generated: datetime) -> bytes:
     for b in gl.accounts:
         sheet.append([f"{safe_text(b.code)} · {safe_text(_name(b, lang))}"])
         sheet.cell(sheet.max_row, 1).font = Font(bold=True)
-        sheet.append([gl.date_from, "", t["opening"], "", None, None, b.opening])
+        sheet.append([gl.date_from, "", t["opening"], "", "", None, None, b.opening])
         for ln in b.lines:
             sheet.append(
                 [
@@ -373,23 +401,26 @@ def to_xlsx(gl: FullLedger, lang: Lang = "en", *, generated: datetime) -> bytes:
                     ln.entry_ref,
                     safe_text(ln.description),
                     safe_text(ln.reference),
+                    safe_text(ln.external_document_no),
                     ln.debit,
                     ln.credit,
                     ln.balance,
                 ]
             )
-        sheet.append([gl.date_to, "", t["closing"], "", b.total_debit, b.total_credit, b.closing])
+        sheet.append(
+            [gl.date_to, "", t["closing"], "", "", b.total_debit, b.total_credit, b.closing]
+        )
         for cell in sheet[sheet.max_row]:
             cell.font = Font(bold=True)
         sheet.append([])
-    sheet.append(["", "", t["grand"], "", gl.total_debit, gl.total_credit, None])
+    sheet.append(["", "", t["grand"], "", "", gl.total_debit, gl.total_credit, None])
     for cell in sheet[sheet.max_row]:
         cell.font = Font(bold=True)
     for row in sheet.iter_rows(min_row=6):
         row[0].number_format = "DD/MM/YYYY"
-        for cell in row[4:7]:
+        for cell in row[5:8]:
             cell.number_format = money
-    for column, width in zip("ABCDEFG", (12, 11, 52, 18, 15, 15, 16), strict=True):
+    for column, width in zip("ABCDEFGH", (12, 11, 46, 16, 18, 15, 15, 16), strict=True):
         sheet.column_dimensions[column].width = width
     sheet.freeze_panes = "A6"
     buffer = io.BytesIO()
@@ -449,12 +480,13 @@ def to_pdf(gl: FullLedger, lang: Lang = "en", *, generated: datetime) -> bytes:
         bottomMargin=13 * mm,
         title=title,
     )
-    widths = [20 * mm, 18 * mm, 110 * mm, 35 * mm, 27 * mm, 27 * mm, 34 * mm]
+    widths = [20 * mm, 18 * mm, 87 * mm, 29 * mm, 29 * mm, 27 * mm, 27 * mm, 34 * mm]
     header = [
         t["date"],
         t["entry"],
         t["description"],
         t["reference"],
+        t["external"],
         t["debit"],
         t["credit"],
         t["balance"],
@@ -462,7 +494,7 @@ def to_pdf(gl: FullLedger, lang: Lang = "en", *, generated: datetime) -> bytes:
     base_style: list[tuple[Any, ...]] = [
         ("FONT", (0, 0), (-1, -1), regular, BODY),
         ("FONT", (0, 0), (-1, 0), bold, BODY),
-        ("ALIGN", (4, 0), (-1, -1), "RIGHT"),
+        ("ALIGN", (5, 0), (-1, -1), "RIGHT"),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("LINEBELOW", (0, 0), (-1, 0), RULE, colors.black),
         ("TOPPADDING", (0, 0), (-1, -1), 1),
@@ -476,7 +508,7 @@ def to_pdf(gl: FullLedger, lang: Lang = "en", *, generated: datetime) -> bytes:
         story.append(Paragraph(escape(f"{b.code} · {_name(b, lang)}"), head))
         data: list[list[object]] = [
             list(header),
-            [_dmy(gl.date_from), "", t["opening"], "", "", "", _side(b.opening, lang)],
+            [_dmy(gl.date_from), "", t["opening"], "", "", "", "", _side(b.opening, lang)],
         ]
         for ln in b.lines:
             data.append(
@@ -484,7 +516,8 @@ def to_pdf(gl: FullLedger, lang: Lang = "en", *, generated: datetime) -> bytes:
                     _dmy(ln.accounting_date),
                     ln.entry_ref,
                     Paragraph(escape(ln.description), cell),
-                    escape(ln.reference[:24]),
+                    escape(ln.reference[:20]),
+                    escape(ln.external_document_no[:20]),
                     _amount(ln.debit, lang) if ln.debit else "",
                     _amount(ln.credit, lang) if ln.credit else "",
                     _side(ln.balance, lang),
@@ -495,6 +528,7 @@ def to_pdf(gl: FullLedger, lang: Lang = "en", *, generated: datetime) -> bytes:
                 _dmy(gl.date_to),
                 "",
                 t["closing"],
+                "",
                 "",
                 _amount(b.total_debit, lang),
                 _amount(b.total_credit, lang),
@@ -508,7 +542,7 @@ def to_pdf(gl: FullLedger, lang: Lang = "en", *, generated: datetime) -> bytes:
                 [
                     *base_style,
                     ("FONT", (0, last), (-1, last), bold, BODY),
-                    ("LINEABOVE", (4, last), (-1, last), RULE, colors.black),
+                    ("LINEABOVE", (5, last), (-1, last), RULE, colors.black),
                 ]
             )
         )
@@ -519,6 +553,7 @@ def to_pdf(gl: FullLedger, lang: Lang = "en", *, generated: datetime) -> bytes:
                 "",
                 "",
                 t["grand"],
+                "",
                 "",
                 _amount(gl.total_debit, lang),
                 _amount(gl.total_credit, lang),
@@ -531,9 +566,9 @@ def to_pdf(gl: FullLedger, lang: Lang = "en", *, generated: datetime) -> bytes:
         TableStyle(
             [
                 ("FONT", (0, 0), (-1, -1), bold, BODY),
-                ("ALIGN", (4, 0), (-1, -1), "RIGHT"),
-                ("LINEABOVE", (4, 0), (5, 0), RULE, colors.black),
-                ("LINEBELOW", (4, 0), (5, 0), RULE, colors.black),
+                ("ALIGN", (5, 0), (-1, -1), "RIGHT"),
+                ("LINEABOVE", (5, 0), (6, 0), RULE, colors.black),
+                ("LINEBELOW", (5, 0), (6, 0), RULE, colors.black),
             ]
         )
     )

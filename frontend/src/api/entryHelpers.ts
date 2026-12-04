@@ -5,7 +5,11 @@ import { useCallback } from "react";
 import { api } from "./client";
 import { useScope } from "./hooks";
 
-export type SuggestField = "description" | "memo" | "reference";
+export type SuggestField =
+  | "description"
+  | "memo"
+  | "reference"
+  | "external_document_no";
 
 export interface EntryHelpers {
   favourites: string[];
@@ -14,7 +18,11 @@ export interface EntryHelpers {
   uses: Record<string, number>;
   /** Each account's most used VAT code. */
   usual: Record<string, string>;
-  suggest: (field: SuggestField, text: string) => Promise<Suggestion[]>;
+  suggest: (
+    field: SuggestField,
+    text: string,
+    options?: { counterpartyId?: string | null; limit?: number },
+  ) => Promise<Suggestion[]>;
 }
 
 export interface Suggestion {
@@ -43,9 +51,18 @@ export function useEntryHelpers(): EntryHelpers {
   });
   // Stable, so a field's suggestions are asked for only when its text changes.
   const suggest = useCallback(
-    (field: SuggestField, text: string) =>
+    (
+      field: SuggestField,
+      text: string,
+      options?: { counterpartyId?: string | null; limit?: number },
+    ) =>
       api<Suggestion[]>(`${base}/entry-suggestions`, {
-        query: { field, q: text, limit: "8" },
+        query: {
+          field,
+          q: text,
+          limit: String(options?.limit ?? 8),
+          counterparty_id: options?.counterpartyId ?? undefined,
+        },
       }),
     [base],
   );

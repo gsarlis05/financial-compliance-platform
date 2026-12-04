@@ -10,6 +10,7 @@ export interface FullLedgerLine {
   accounting_date: string;
   description: string;
   reference: string;
+  external_document_no: string;
   debit: string;
   credit: string;
   balance: string;

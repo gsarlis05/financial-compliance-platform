@@ -2,7 +2,7 @@
 // optional range of account codes, each account's opening balance, every posted line with its
 // running balance, and its closing balance. Balances read "Dr" or "Cr".
 import Decimal from "decimal.js";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { Link } from "react-router";
 import type { FullLedger } from "../api/fullLedger";
 import { useScope } from "../api/hooks";
@@ -12,6 +12,7 @@ import { formatAmount } from "../money";
 export function FullLedgerView({ ledger }: { ledger: FullLedger }) {
   const { t, locale } = useI18n();
   const { slug, entityId } = useScope();
+  const [query, setQuery] = useState("");
   const money = (value: string) => formatAmount(value, locale);
   const side = (value: string) => {
     const d = new Decimal(value);
@@ -25,11 +26,37 @@ export function FullLedgerView({ ledger }: { ledger: FullLedger }) {
   const name = (a: FullLedger["accounts"][number]) =>
     locale === "el" && a.name_el ? a.name_el : a.name;
 
+  // Search the lines (#287): entry no., description, reference or the other party's document
+  // no.; every word, any order. Accounts without a matching line are left out while searching.
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (ln: FullLedger["accounts"][number]["lines"][number]) => {
+    const text =
+      `${ln.entry_ref} ${ln.description} ${ln.reference} ${ln.external_document_no}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  };
+  const accounts = ledger.accounts
+    .map((a) => ({
+      ...a,
+      shown: words.length ? a.lines.filter(matches) : a.lines,
+    }))
+    .filter((a) => !words.length || a.shown.length);
+
   if (ledger.accounts.length === 0) {
     return <p className="muted">{t("gl.empty")}</p>;
   }
   return (
     <>
+      <div className="form inline">
+        <label>
+          {t("gl.search")}
+          <input
+            type="search"
+            value={query}
+            placeholder={t("gl.searchHint")}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+      </div>
       <p
         className={ledger.agrees_with_trial_balance ? "notice" : "notice warn"}
         role={ledger.agrees_with_trial_balance ? undefined : "alert"}
@@ -44,6 +71,7 @@ export function FullLedgerView({ ledger }: { ledger: FullLedger }) {
               <th scope="col">{t("gl.entry")}</th>
               <th scope="col">{t("gl.description")}</th>
               <th scope="col">{t("gl.reference")}</th>
+              <th scope="col">{t("gl.external")}</th>
               <th scope="col" className="amount">
                 {t("gl.debit")}
               </th>
@@ -56,10 +84,10 @@ export function FullLedgerView({ ledger }: { ledger: FullLedger }) {
             </tr>
           </thead>
           <tbody>
-            {ledger.accounts.map((a) => (
+            {accounts.map((a) => (
               <Fragment key={a.account_id}>
                 <tr className="heading-row">
-                  <th scope="rowgroup" colSpan={7}>
+                  <th scope="rowgroup" colSpan={8}>
                     {a.code} · {name(a)}
                   </th>
                 </tr>
@@ -70,9 +98,10 @@ export function FullLedgerView({ ledger }: { ledger: FullLedger }) {
                   <td />
                   <td />
                   <td />
+                  <td />
                   <td className="amount">{side(a.opening)}</td>
                 </tr>
-                {a.lines.map((ln, i) => (
+                {a.shown.map((ln, i) => (
                   <tr key={`${ln.entry_id}-${i}`}>
                     <td>{day(ln.accounting_date)}</td>
                     <td>
@@ -84,6 +113,7 @@ export function FullLedgerView({ ledger }: { ledger: FullLedger }) {
                     </td>
                     <td>{ln.description}</td>
                     <td>{ln.reference}</td>
+                    <td>{ln.external_document_no}</td>
                     <td className="amount">
                       {ln.debit === "0.00" ? "" : money(ln.debit)}
                     </td>
@@ -98,6 +128,7 @@ export function FullLedgerView({ ledger }: { ledger: FullLedger }) {
                   <td />
                   <td>{t("gl.closing")}</td>
                   <td />
+                  <td />
                   <td className="amount">{money(a.total_debit)}</td>
                   <td className="amount">{money(a.total_credit)}</td>
                   <td className="amount">{side(a.closing)}</td>
@@ -107,7 +138,7 @@ export function FullLedgerView({ ledger }: { ledger: FullLedger }) {
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" colSpan={4}>
+              <th scope="row" colSpan={5}>
                 {t("gl.grand")}
               </th>
               <td className="amount" data-testid="gl-total-debit">

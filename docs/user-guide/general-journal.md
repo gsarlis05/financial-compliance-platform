@@ -3,23 +3,41 @@
 **Bookkeeping → General journal.** Each line is a whole entry, so you can enter many entries
 quickly and send them for approval together.
 
-| Date | Document no. | Account | Description | VAT code | Amount | Net | VAT | Balancing account |
-|---|---|---|---|---|---|---|---|---|
-| 08/12/2025 | J251208-01 | 6200 · Professional fees | Tax advice | S19 · Standard rate | **119.00** | 100.00 | 19.00 | 1300 · Bank |
+The whole line fits the screen, with no sideways scrolling:
+
+| Posting date | Document no. | External document no. | Account type | Account no. | Description | VAT code | Amount | VAT base amount | VAT amount | Bal. account type | Bal. account no. |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 08/12/2025 | J251208-01 | ADV-2025-118 | G/L account | 6200 · Professional fees | Tax advice | S19 | **119.00** | 100.00 | 19.00 | Bank | 1300 · Main account |
 
 ## How a line works
 - **Debit and credit.** A positive amount debits the account and credits the balancing account.
-  A negative amount does the opposite.
-- **Amount or net.** Type either one:
-  - type the amount (including VAT), and the net and VAT are worked out;
-  - type the net, and the VAT and amount are worked out.
+  A negative amount does the opposite: the account is credited and the balancing account debited.
+- **Amount or VAT base amount.** Type either one:
+  - type the amount (including VAT), and the base and VAT are worked out;
+  - type the VAT base amount (the net), and the VAT and amount are worked out.
 
   The figure you typed is shown in bold and kept exactly. The VAT is rounded to the cent, so the
-  line always balances. Without a VAT code, the net equals the amount.
-- **Accounts by typing.** In the account and balancing account boxes, type a code (`61`) or part
-  of a name (`rent`) and choose from the list, with the mouse or with the arrow keys and Enter.
-  Customers and suppliers are in the same list: choosing a customer posts to receivables, and
-  choosing a supplier posts to payables.
+  line always balances. Without a VAT code, the base equals the amount.
+- **Account types.** For the account and for the balancing account, first choose the type:
+  - **G/L account:** the chart of accounts (receivables, payables and VAT accounts are reached
+    through Customer, Vendor and the VAT code instead);
+  - **Vendor:** your suppliers, posted to payables;
+  - **Customer:** your customers, posted to receivables;
+  - **Bank:** only the bank accounts registered on the **Bank** screen, posted to that bank's
+    ledger account (for example 1300).
+
+  You choose the types on the first line yourself; every new line starts with the same types as
+  the line above (never the same numbers). Change them on any line when you need to.
+- **Account numbers by typing.** In Account no. and Bal. account no., type the number (`6200`)
+  and press Tab, or part of a name (`rent`) and choose from the list with the arrow keys and
+  Enter or with the mouse. The list holds only accounts of the type chosen.
+- **External document no.** The other party's own number, for example the supplier's invoice
+  number. It is kept on the entry and shown in the general ledger (and its PDF, XLSX and CSV), so
+  you can find the entry from the supplier's invoice during an audit.
+- **Suggestions.** In Description and External document no., up to five things you have written
+  before in this company appear under the box as you type; pick one with the arrow keys and
+  Enter or with the mouse, or keep typing. External numbers are suggested from the same vendor or
+  customer, which also helps you notice an invoice entered twice.
 - **Where the VAT goes.** The VAT is split from the income or expense account, or from the asset
   when you buy one. It goes to output VAT for sales and to input VAT for purchases.
 

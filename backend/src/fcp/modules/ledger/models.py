@@ -348,6 +348,9 @@ class JournalLine(TenantOwned):
         "registers.Counterparty", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     reference = models.CharField(max_length=50, blank=True, help_text="Invoice or document no.")
+    # The other party's own document number, e.g. the supplier's invoice no. (#287); shown in the
+    # general ledger so an entry can be traced to its source document.
+    external_document_no = models.CharField(max_length=35, blank=True)
     due_date = models.DateField(null=True, blank=True)
     vat_code = models.ForeignKey(
         VatCode, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
@@ -745,6 +748,7 @@ class JournalDraftLine(TenantOwned):
         ACCOUNT = "ACCOUNT"
         CUSTOMER = "CUSTOMER"
         SUPPLIER = "SUPPLIER"
+        BANK = "BANK"  # a bank account of the Bank screen, posted to its ledger account (#287)
 
     class Typed(models.TextChoices):
         AMOUNT = "AMOUNT"
@@ -757,6 +761,7 @@ class JournalDraftLine(TenantOwned):
     position = models.PositiveIntegerField()
     accounting_date = models.DateField(null=True, blank=True)
     document_no = models.CharField(max_length=50, blank=True)
+    external_document_no = models.CharField(max_length=35, blank=True)
     description = models.CharField(max_length=500, blank=True)
     account_kind = models.CharField(max_length=8, choices=Kind.choices, blank=True)
     account_ref = models.UUIDField(null=True, blank=True)

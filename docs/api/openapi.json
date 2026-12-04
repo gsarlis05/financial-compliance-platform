@@ -7086,11 +7086,25 @@
       },
       "EntrySuggestionsQuery": {
         "properties": {
+          "counterparty_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only values used with this customer or supplier (lines only)",
+            "title": "Counterparty Id"
+          },
           "field": {
             "enum": [
               "description",
               "memo",
-              "reference"
+              "reference",
+              "external_document_no"
             ],
             "title": "Field",
             "type": "string"
@@ -8090,6 +8104,11 @@
           },
           "entry_ref": {
             "title": "Entry Ref",
+            "type": "string"
+          },
+          "external_document_no": {
+            "default": "",
+            "title": "External Document No",
             "type": "string"
           },
           "reference": {
@@ -10397,7 +10416,8 @@
               "",
               "ACCOUNT",
               "CUSTOMER",
-              "SUPPLIER"
+              "SUPPLIER",
+              "BANK"
             ],
             "title": "Account Kind",
             "type": "string"
@@ -10432,7 +10452,8 @@
               "",
               "ACCOUNT",
               "CUSTOMER",
-              "SUPPLIER"
+              "SUPPLIER",
+              "BANK"
             ],
             "title": "Balancing Kind",
             "type": "string"
@@ -10459,6 +10480,12 @@
             "default": "",
             "maxLength": 50,
             "title": "Document No",
+            "type": "string"
+          },
+          "external_document_no": {
+            "default": "",
+            "maxLength": 35,
+            "title": "External Document No",
             "type": "string"
           },
           "typed": {
@@ -10502,7 +10529,8 @@
               "",
               "ACCOUNT",
               "CUSTOMER",
-              "SUPPLIER"
+              "SUPPLIER",
+              "BANK"
             ],
             "title": "Account Kind",
             "type": "string"
@@ -10549,7 +10577,8 @@
               "",
               "ACCOUNT",
               "CUSTOMER",
-              "SUPPLIER"
+              "SUPPLIER",
+              "BANK"
             ],
             "title": "Balancing Kind",
             "type": "string"
@@ -10576,6 +10605,12 @@
             "default": "",
             "maxLength": 50,
             "title": "Document No",
+            "type": "string"
+          },
+          "external_document_no": {
+            "default": "",
+            "maxLength": 35,
+            "title": "External Document No",
             "type": "string"
           },
           "id": {
@@ -11255,6 +11290,13 @@
             "description": "Functional units per unit, at the transaction's date and time",
             "title": "Exchange Rate"
           },
+          "external_document_no": {
+            "default": "",
+            "description": "The other party's document number (#287)",
+            "maxLength": 35,
+            "title": "External Document No",
+            "type": "string"
+          },
           "memo": {
             "default": "",
             "maxLength": 300,
@@ -11441,6 +11483,11 @@
               }
             ],
             "title": "Exchange Rate"
+          },
+          "external_document_no": {
+            "default": "",
+            "title": "External Document No",
+            "type": "string"
           },
           "fx_difference": {
             "default": "",
@@ -29964,7 +30011,8 @@
               "enum": [
                 "description",
                 "memo",
-                "reference"
+                "reference",
+                "external_document_no"
               ],
               "title": "Field",
               "type": "string"
@@ -29993,6 +30041,25 @@
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Only values used with this customer or supplier (lines only)",
+            "in": "query",
+            "name": "counterparty_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only values used with this customer or supplier (lines only)",
+              "title": "Counterparty Id"
             }
           }
         ],

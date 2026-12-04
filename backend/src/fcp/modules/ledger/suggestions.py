@@ -27,7 +27,7 @@ from .models import JournalEntry, JournalLine, VatCode, VatFavourite
 READ = "ledger.entry.read"
 MAX_SUGGESTIONS = 20
 MAX_QUERY = 100
-Field = Literal["description", "memo", "reference"]
+Field = Literal["description", "memo", "reference", "external_document_no"]
 
 
 @dataclass(frozen=True)
@@ -103,9 +103,10 @@ def usage(ctx: WorkspaceContext, entity_id: UUID) -> Usage:
 
 
 def suggest(ctx: WorkspaceContext, entity_id: UUID, field: Field, text: str,
-            limit: int = 8) -> list[Suggestion]:  # fmt: skip
+            limit: int = 8, counterparty_id: UUID | None = None) -> list[Suggestion]:  # fmt: skip
     """Values used before in this entity's entries that contain ``text`` (any case): those that
-    start with it first, then the most used, then the most recent."""
+    start with it first, then the most used, then the most recent. Lines' values can be narrowed
+    to one customer or supplier (an external document no. used before with them, #287)."""
     get_entity(ctx, entity_id, READ)
     text = text.strip()[:MAX_QUERY]
     limit = max(1, min(limit, MAX_SUGGESTIONS))
@@ -116,6 +117,8 @@ def suggest(ctx: WorkspaceContext, entity_id: UUID, field: Field, text: str,
         )
     else:
         rows = _lines(entity_id)
+        if counterparty_id is not None:
+            rows = rows.filter(counterparty_id=counterparty_id)
     rows = rows.exclude(**{field: ""})
     if text:
         rows = rows.filter(**{f"{field}__icontains": text})

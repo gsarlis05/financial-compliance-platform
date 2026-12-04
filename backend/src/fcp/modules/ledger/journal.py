@@ -62,6 +62,7 @@ PARTY_KINDS = {Kind.CUSTOMER: ("CUSTOMER", "BOTH"), Kind.SUPPLIER: ("SUPPLIER", 
 class DraftInput:
     accounting_date: date | None = None
     document_no: str = ""
+    external_document_no: str = ""
     description: str = ""
     account_kind: str = ""
     account_ref: UUID | None = None
@@ -263,6 +264,7 @@ def save(
             tenant=ctx.tenant, legal_entity=entity, user=ctx.user, journal_code=journal,
             position=i,
             accounting_date=ln.accounting_date, document_no=ln.document_no.strip()[:50],
+            external_document_no=ln.external_document_no.strip()[:35],
             description=ln.description.strip()[:500],
             account_kind=ln.account_kind, account_ref=ln.account_ref if ln.account_kind else None,
             balancing_kind=ln.balancing_kind,
@@ -292,6 +294,8 @@ class _Book:
                             for r in (Account.VatRole.INPUT, Account.VatRole.OUTPUT)}  # fmt: skip
         party = apps.get_model("registers", "Counterparty")
         self.parties = {p.id: p for p in party.objects.filter(legal_entity=entity)}
+        bank = apps.get_model("banking", "BankAccount")
+        self.banks = {b.id: b for b in bank.objects.filter(legal_entity=entity)}
 
     def side(  # noqa: PLR0911 - one plain reason per case
         self, kind: str, ref: UUID | None
@@ -310,6 +314,14 @@ class _Book:
                 return None, None, (f"{account.code} is a VAT account: choose a VAT code on the "
                                     "line instead")  # fmt: skip
             return account, None, ""
+        if kind == Kind.BANK:
+            found = self.banks.get(ref)
+            if found is None or found.status != "ACTIVE":
+                return None, None, "choose a bank account registered on the Bank screen"
+            ledger_account = self.accounts.get(found.ledger_account_id)
+            if ledger_account is None:
+                return None, None, "the bank account's ledger account does not exist"
+            return ledger_account, None, ""
         party = self.parties.get(ref)
         if party is None or party.kind not in PARTY_KINDS[Kind(kind)]:
             return None, None, f"the {kind.lower()} does not exist"
@@ -382,13 +394,15 @@ def _entry_lines(  # noqa: PLR0912 - the checks of one line, in reading order
         return []
     code_id = line.vat_code_id or None
     ref, memo = line.document_no, line.description[:300]
+    external = line.external_document_no
 
     def put(account: Account, amount: Decimal, debit: bool, party: UUID | None = None,
             vat: str | None = None) -> entries.LineInput:  # fmt: skip
         text = f"{amount:.2f}"
         return entries.LineInput(account_id=account.id, debit=text if debit else "0",
                                  credit="0" if debit else text, memo=memo, counterparty_id=party,
-                                 reference=ref, vat_code_id=vat)  # fmt: skip
+                                 reference=ref, vat_code_id=vat,
+                                 external_document_no=external)  # fmt: skip
 
     positive = figures.amount > 0
     gross, net, vat = abs(figures.amount), abs(figures.net), abs(figures.vat)
