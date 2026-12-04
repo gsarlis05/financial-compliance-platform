@@ -6498,6 +6498,22 @@
         "title": "DueIn",
         "type": "object"
       },
+      "EditOut": {
+        "properties": {
+          "corrected": {
+            "$ref": "#/components/schemas/EntryOut"
+          },
+          "reversal": {
+            "$ref": "#/components/schemas/EntryOut"
+          }
+        },
+        "required": [
+          "reversal",
+          "corrected"
+        ],
+        "title": "EditOut",
+        "type": "object"
+      },
       "EngagementIn": {
         "properties": {
           "firm_slug": {
@@ -6705,6 +6721,71 @@
         "title": "EntityType",
         "type": "string"
       },
+      "EntryEditOut": {
+        "description": "An edit of a posted entry (#289).",
+        "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_by_name": {
+            "title": "Approved By Name",
+            "type": "string"
+          },
+          "corrected_id": {
+            "format": "uuid",
+            "title": "Corrected Id",
+            "type": "string"
+          },
+          "corrected_ref": {
+            "title": "Corrected Ref",
+            "type": "string"
+          },
+          "made_at": {
+            "format": "date-time",
+            "title": "Made At",
+            "type": "string"
+          },
+          "made_by_name": {
+            "title": "Made By Name",
+            "type": "string"
+          },
+          "reversal_id": {
+            "format": "uuid",
+            "title": "Reversal Id",
+            "type": "string"
+          },
+          "reversal_ref": {
+            "title": "Reversal Ref",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reversal_id",
+          "corrected_id",
+          "status",
+          "made_at",
+          "made_by_name",
+          "approved_by_name",
+          "approved_at",
+          "reversal_ref",
+          "corrected_ref"
+        ],
+        "title": "EntryEditOut",
+        "type": "object"
+      },
       "EntryFilter": {
         "properties": {
           "date_from": {
@@ -6844,6 +6925,18 @@
             "title": "Accounting Date",
             "type": "string"
           },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
           "approved_by_id": {
             "anyOf": [
               {
@@ -6855,6 +6948,23 @@
               }
             ],
             "title": "Approved By Id"
+          },
+          "approved_by_name": {
+            "default": "",
+            "title": "Approved By Name",
+            "type": "string"
+          },
+          "batch_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
           },
           "content_hash": {
             "title": "Content Hash",
@@ -6883,6 +6993,31 @@
               }
             ],
             "title": "Document Date"
+          },
+          "edit_of_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The posted entry this one (a reversal or the corrected entry) edits",
+            "title": "Edit Of Id"
+          },
+          "edit_of_ref": {
+            "default": "",
+            "title": "Edit Of Ref",
+            "type": "string"
+          },
+          "edits": {
+            "items": {
+              "$ref": "#/components/schemas/EntryEditOut"
+            },
+            "title": "Edits",
+            "type": "array"
           },
           "entry_no": {
             "anyOf": [
@@ -6953,6 +7088,17 @@
           "prepared_by_id": {
             "format": "uuid",
             "title": "Prepared By Id",
+            "type": "string"
+          },
+          "prepared_by_name": {
+            "default": "",
+            "title": "Prepared By Name",
+            "type": "string"
+          },
+          "ref": {
+            "default": "",
+            "description": "Journal and number once posted, e.g. GJ-12",
+            "title": "Ref",
             "type": "string"
           },
           "rejection_reason": {
@@ -14825,6 +14971,163 @@
           "alerts"
         ],
         "title": "PortfolioRowOut",
+        "type": "object"
+      },
+      "PostedJournalDetailOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "first_entry": {
+            "title": "First Entry",
+            "type": "string"
+          },
+          "items": {
+            "description": "The entries, in the order they were made",
+            "items": {
+              "$ref": "#/components/schemas/EntryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "journal": {
+            "title": "Journal",
+            "type": "string"
+          },
+          "journal_name": {
+            "title": "Journal Name",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "last_entry": {
+            "title": "Last Entry",
+            "type": "string"
+          },
+          "no": {
+            "title": "No",
+            "type": "integer"
+          },
+          "posted": {
+            "title": "Posted",
+            "type": "integer"
+          },
+          "sent_back": {
+            "title": "Sent Back",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          },
+          "user": {
+            "title": "User",
+            "type": "string"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "no",
+          "created_at",
+          "user",
+          "journal",
+          "journal_name",
+          "entries",
+          "posted",
+          "waiting",
+          "sent_back",
+          "first_entry",
+          "last_entry",
+          "total",
+          "items"
+        ],
+        "title": "PostedJournalDetailOut",
+        "type": "object"
+      },
+      "PostedJournalOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "first_entry": {
+            "title": "First Entry",
+            "type": "string"
+          },
+          "journal": {
+            "title": "Journal",
+            "type": "string"
+          },
+          "journal_name": {
+            "title": "Journal Name",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "last_entry": {
+            "title": "Last Entry",
+            "type": "string"
+          },
+          "no": {
+            "title": "No",
+            "type": "integer"
+          },
+          "posted": {
+            "title": "Posted",
+            "type": "integer"
+          },
+          "sent_back": {
+            "title": "Sent Back",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          },
+          "user": {
+            "title": "User",
+            "type": "string"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "no",
+          "created_at",
+          "user",
+          "journal",
+          "journal_name",
+          "entries",
+          "posted",
+          "waiting",
+          "sent_back",
+          "first_entry",
+          "last_entry",
+          "total"
+        ],
+        "title": "PostedJournalOut",
         "type": "object"
       },
       "PrepareIn": {
@@ -33780,6 +34083,74 @@
         ]
       }
     },
+    "/api/w/{slug}/entities/{entity_id}/journal-entries/{entry_id}/edit": {
+      "post": {
+        "description": "Edit a posted entry (#289): its reversal and the corrected entry are sent for approval in\nits journal and batch, and are approved and posted together. The entry itself never changes.",
+        "operationId": "fcp_modules_ledger_api_edit_entry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Edit Entry",
+        "tags": [
+          "ledger"
+        ]
+      }
+    },
     "/api/w/{slug}/entities/{entity_id}/journal-entries/{entry_id}/post": {
       "post": {
         "operationId": "fcp_modules_ledger_api_post_entry",
@@ -37130,6 +37501,114 @@
         "summary": "Set Valuation",
         "tags": [
           "personal"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/posted-journals": {
+      "get": {
+        "description": "Every batch sent from a journal tab, and every other entry, the newest first (#289).",
+        "operationId": "fcp_modules_ledger_api_list_posted_journals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PostedJournalOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Posted Journals",
+        "tags": [
+          "ledger"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/posted-journals/{key}": {
+      "get": {
+        "operationId": "fcp_modules_ledger_api_get_posted_journal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostedJournalDetailOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Posted Journal",
+        "tags": [
+          "ledger"
         ]
       }
     },

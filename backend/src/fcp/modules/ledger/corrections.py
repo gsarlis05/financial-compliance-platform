@@ -7,6 +7,7 @@ There is no "edit posted entry" path anywhere. Errors are corrected by:
   open a time-boxed window; entries posted in it are tagged with the unlock (AC-C7).
 """
 
+from dataclasses import replace
 from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
@@ -70,6 +71,14 @@ def reverse(
     get_entity(ctx, entity_id, "ledger.entry.create")
     reason = _require_reason(reason)
     original = entries.get_entry(ctx, entity_id, entry_id, lock=True)
+    _check_reversible(original)
+    return create_reversal(
+        ctx, entity_id, original, reason=reason,
+        accounting_date=_reversal_date(original, reversal_date), prepared_by=prepared_by,
+    )  # fmt: skip
+
+
+def _check_reversible(original: JournalEntry) -> None:
     if original.status != JournalEntry.Status.POSTED:
         raise InvalidStateError("Only posted entries can be reversed; void drafts instead.")
     if original.entry_type == JournalEntry.EntryType.REVERSAL:
@@ -87,10 +96,6 @@ def reverse(
         raise InvalidStateError(
             "A closing entry is reversed by re-opening its fiscal year (Periods page)."
         )
-    return create_reversal(
-        ctx, entity_id, original, reason=reason,
-        accounting_date=_reversal_date(original, reversal_date), prepared_by=prepared_by,
-    )  # fmt: skip
 
 
 def create_reversal(  # noqa: PLR0913 - keyword-only parts of a reversal
@@ -102,8 +107,10 @@ def create_reversal(  # noqa: PLR0913 - keyword-only parts of a reversal
     accounting_date: date,
     use_adjustment_period: bool = False,
     prepared_by: Any = None,
+    edit: bool = False,
 ) -> JournalEntry:
-    """A draft mirroring a posted entry (debits and credits swapped, same tags)."""
+    """A draft mirroring a posted entry (debits and credits swapped, same tags). ``edit``: the
+    reversal half of an edit of the entry, in its batch (#289)."""
     mirrored = [
         entries.LineInput(
             line.account_id,
@@ -152,6 +159,8 @@ def create_reversal(  # noqa: PLR0913 - keyword-only parts of a reversal
                 reverses_entry=original,
                 correction_reason=reason,
                 prepared_by=prepared_by,
+                batch=original.batch if edit else None,
+                edit_of=original if edit else None,
             )
     except IntegrityError:
         raise AlreadyReversedError("This entry has already been reversed.") from None
@@ -206,6 +215,48 @@ def adjust(
         related_entry=related,
         correction_reason=reason,
     )
+
+
+# --- edit of a posted entry (#289) --------------------------------------------------------------
+
+EDITED = "Edited"
+
+
+@transaction.atomic
+def edit(
+    ctx: WorkspaceContext, entity_id: UUID, entry_id: UUID, data: entries.EntryInput
+) -> tuple[JournalEntry, JournalEntry]:
+    """Edit a posted entry. The entry itself never changes: its exact reversal and the corrected
+    entry are made in its journal and batch, sent for approval, and approved, sent back and posted
+    together. On the original's date while its period is open, otherwise on the first open day
+    after it. No reason is asked for. Returns (reversal, corrected entry)."""
+    get_entity(ctx, entity_id, "ledger.entry.create")
+    original = entries.get_entry(ctx, entity_id, entry_id, lock=True)
+    _check_reversible(original)
+    if original.source == JournalEntry.Source.SYSTEM:
+        raise InvalidStateError(
+            "This entry was made from an invoice or another document. Correct it there, for "
+            "example with a credit note."
+        )
+    if original.entry_type == JournalEntry.EntryType.OPENING:
+        raise InvalidStateError("An opening balance entry is changed from the opening balances.")
+    day = _reversal_date(original, None)
+    reversal = create_reversal(ctx, entity_id, original, reason=EDITED, accounting_date=day,
+                               use_adjustment_period=original.use_adjustment_period,
+                               edit=True)  # fmt: skip
+    when = day if data.accounting_date == original.accounting_date else data.accounting_date
+    corrected_input = replace(data, accounting_date=when, journal_code=original.journal.code,
+                              use_adjustment_period=original.use_adjustment_period)  # fmt: skip
+    corrected = entries.create_draft(
+        ctx, entity_id, corrected_input, entry_type=JournalEntry.EntryType.ADJUSTMENT,
+        related_entry=original, correction_reason=EDITED, source=original.source,
+        batch=original.batch, edit_of=original,
+    )  # fmt: skip
+    entries.submit(ctx, entity_id, reversal.id)
+    entries.submit(ctx, entity_id, corrected.id)
+    reversal.refresh_from_db()
+    corrected.refresh_from_db()
+    return reversal, corrected
 
 
 # --- period unlock -------------------------------------------------------------------------------

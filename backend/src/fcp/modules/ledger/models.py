@@ -227,6 +227,22 @@ class Journal(TenantOwned):
         ]
 
 
+class PostingBatch(TenantOwned):
+    """Lines sent together from a journal tab (#289): one row of the Posted journals tab, like a
+    register. Entries made elsewhere (invoices, split entries) have no batch and are shown one by
+    one; an edit of a posted entry joins the batch of the entry it corrects."""
+
+    legal_entity = models.ForeignKey(LEGAL_ENTITY, on_delete=models.PROTECT, related_name="+")
+    journal = models.ForeignKey("Journal", on_delete=models.PROTECT, related_name="+")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        db_table = "ledger_posting_batch"
+        indexes = [models.Index(fields=["legal_entity", "created_at"], name="ledger_batch_by_date")]
+
+
 class JournalEntry(TenantOwned):
     class Status(models.TextChoices):
         DRAFT = "DRAFT"
@@ -298,6 +314,15 @@ class JournalEntry(TenantOwned):
     posted_at = models.DateTimeField(null=True, blank=True)
     posted_in_soft_closed = models.BooleanField(default=False)
     unlock_request_id = models.UUIDField(null=True, blank=True)
+    # Posted journals (#289): the batch the entry was sent in, and for the two entries of an edit
+    # of a posted entry (its exact reversal and the corrected entry) the entry they edit. The two
+    # are approved, rejected and posted together; the posted original itself never changes.
+    batch = models.ForeignKey(
+        PostingBatch, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    edit_of = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
 
     class Meta:
         db_table = "ledger_journal_entry"

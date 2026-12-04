@@ -35,6 +35,7 @@ from . import (
     integrity,
     journal,
     periods,
+    posted_journals,
     reports,
     suggestions,
     vat_corrections,
@@ -980,6 +981,20 @@ class LineOut(Schema):
     )
 
 
+class EntryEditOut(Schema):
+    """An edit of a posted entry (#289)."""
+
+    reversal_id: UUID
+    corrected_id: UUID
+    status: str
+    made_at: datetime
+    made_by_name: str
+    approved_by_name: str
+    approved_at: datetime | None
+    reversal_ref: str
+    corrected_ref: str
+
+
 class EntryOut(Schema):
     id: UUID
     status: str
@@ -1007,6 +1022,18 @@ class EntryOut(Schema):
     total_debit: str
     total_credit: str
     lines: list[LineOut]
+    batch_id: UUID | None = None
+    edit_of_id: UUID | None = Field(
+        default=None,
+        description="The posted entry this one (a reversal or the corrected entry) edits",
+    )
+    ref: str = Field(default="", description="Journal and number once posted, e.g. GJ-12")
+    # Filled when one entry is read (not in lists):
+    prepared_by_name: str = ""
+    approved_by_name: str = ""
+    approved_at: datetime | None = None
+    edit_of_ref: str = ""
+    edits: list[EntryEditOut] = Field(default_factory=list)
 
 
 class RejectIn(Schema):
@@ -1047,9 +1074,30 @@ class RateQuery(Schema):
     on: date
 
 
+def entry_detail_out(entry: JournalEntry) -> EntryOut:
+    """One entry with who prepared and approved it, and its edits (#289)."""
+    name, ref = posted_journals.name, posted_journals.ref
+    edit_of = entry.edit_of if entry.edit_of_id else None
+    return entry_out(entry).model_copy(update={
+        "prepared_by_name": name(entry.prepared_by),
+        "approved_by_name": name(entry.approved_by),
+        "approved_at": entry.approved_at,
+        "edit_of_ref": ref(edit_of) if edit_of else "",
+        "edits": [EntryEditOut(
+            reversal_id=e.reversal.id, corrected_id=e.corrected.id, status=e.corrected.status,
+            made_at=e.corrected.created_at, made_by_name=name(e.corrected.prepared_by),
+            approved_by_name=name(e.corrected.approved_by), approved_at=e.corrected.approved_at,
+            reversal_ref=ref(e.reversal), corrected_ref=ref(e.corrected),
+        ) for e in posted_journals.edits_of(entry)],
+    })  # fmt: skip
+
+
 def entry_out(entry: JournalEntry) -> EntryOut:
     lines = sorted(entry.lines.all(), key=lambda ln: ln.line_no)
     return EntryOut(
+        batch_id=entry.batch_id,
+        edit_of_id=entry.edit_of_id,
+        ref=f"{entry.journal.code}-{entry.entry_no}" if entry.entry_no else "",
         id=entry.id,
         status=entry.status,
         entry_type=entry.entry_type,
@@ -1206,7 +1254,74 @@ def list_entries(
 @requires("ledger.entry.read")
 def get_entry(request: HttpRequest, slug: str, entity_id: UUID, entry_id: UUID) -> EntryOut:
     ctx = workspace_ctx(request, slug, entity_id)
-    return entry_out(entries.get_entry(ctx, entity_id, entry_id))
+    return entry_detail_out(entries.get_entry(ctx, entity_id, entry_id))
+
+
+class EditOut(Schema):
+    reversal: EntryOut
+    corrected: EntryOut
+
+
+@router.post(f"{BASE}/journal-entries/{{uuid:entry_id}}/edit", response={201: EditOut})
+@requires("ledger.entry.create")
+def edit_entry(
+    request: HttpRequest, slug: str, entity_id: UUID, entry_id: UUID, payload: EntryIn
+) -> Status[EditOut]:
+    """Edit a posted entry (#289): its reversal and the corrected entry are sent for approval in
+    its journal and batch, and are approved and posted together. The entry itself never changes."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    reversal, corrected = corrections.edit(ctx, entity_id, entry_id, _entry_input(payload))
+    return Status(201, EditOut(reversal=entry_out(reversal), corrected=entry_out(corrected)))
+
+
+class PostedJournalOut(Schema):
+    key: str
+    no: int
+    created_at: datetime
+    user: str
+    journal: str
+    journal_name: str
+    entries: int
+    posted: int
+    waiting: int
+    sent_back: int
+    first_entry: str
+    last_entry: str
+    total: str
+
+
+class PostedJournalDetailOut(PostedJournalOut):
+    items: list[EntryOut] = Field(description="The entries, in the order they were made")
+
+
+def _posted_out(row: posted_journals.Row) -> PostedJournalOut:
+    return PostedJournalOut(
+        key=row.key, no=row.no, created_at=row.created_at, user=row.user, journal=row.journal,
+        journal_name=row.journal_name, entries=row.entries, posted=row.posted,
+        waiting=row.waiting, sent_back=row.sent_back, first_entry=row.first_entry,
+        last_entry=row.last_entry, total=f"{row.total:.2f}",
+    )  # fmt: skip
+
+
+@router.get(f"{BASE}/posted-journals", response=list[PostedJournalOut])
+@requires("ledger.entry.read")
+def list_posted_journals(
+    request: HttpRequest, slug: str, entity_id: UUID
+) -> list[PostedJournalOut]:
+    """Every batch sent from a journal tab, and every other entry, the newest first (#289)."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return [_posted_out(r) for r in posted_journals.registers(ctx, entity_id)]
+
+
+@router.get(f"{BASE}/posted-journals/{{key}}", response=PostedJournalDetailOut)
+@requires("ledger.entry.read")
+def get_posted_journal(
+    request: HttpRequest, slug: str, entity_id: UUID, key: str
+) -> PostedJournalDetailOut:
+    ctx = workspace_ctx(request, slug, entity_id)
+    row, found = posted_journals.register(ctx, entity_id, key)
+    return PostedJournalDetailOut(**_posted_out(row).model_dump(),
+                                  items=[entry_detail_out(e) for e in found])  # fmt: skip
 
 
 @router.put(f"{BASE}/journal-entries/{{uuid:entry_id}}", response=EntryOut)
