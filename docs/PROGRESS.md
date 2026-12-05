@@ -9,6 +9,10 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Posted journals like G/L registers** (2026-12-05, #291): the list shows No., creation date and
+time, user, source code (PURCHASES, SALES, BANK, GENJNL, SPLIT, IMPORT, SYSTEM), journal, and
+from/to entry no. as links; the journal line shows the account's name under its number.
+
 **Posted journals and editing a posted entry** (2026-12-04, #289; ADR-0078;
 [guide](user-guide/general-journal.md#posted-journals)): a Posted journals tab lists each batch
 sent from a journal tab as one row (other entries one row each) with its user, entries, from/to

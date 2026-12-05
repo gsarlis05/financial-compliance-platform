@@ -15,8 +15,11 @@ export interface PostedJournal {
   posted: number;
   waiting: number;
   sent_back: number;
+  source_code: string; // PURCHASES, SALES, BANK, GENJNL, SPLIT, IMPORT, SYSTEM… (#291)
   first_entry: string;
   last_entry: string;
+  first_entry_id: string | null;
+  last_entry_id: string | null;
   total: Amount;
 }
 

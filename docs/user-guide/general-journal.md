@@ -53,6 +53,8 @@ The journal has a tab for each journal: **Purchases**, **Sales**, **Bank** and *
 - To find entries later, open **Journal entries** and choose the journal. **See this journal's
   entries**, shown after sending, does the same.
 
+The account boxes show the account's number; its name is shown under it in small text.
+
 ## Saving and sending
 - **The next line appears by itself:** as soon as a line has a date, both accounts and an
   amount, an empty line follows with the same date and the next document number, so you can keep
@@ -68,8 +70,13 @@ The journal has a tab for each journal: **Purchases**, **Sales**, **Bank** and *
 The **Posted journals** tab, after the journal tabs, lists what was sent, the newest first:
 - every **Send for approval** from a journal tab is one row, however many lines it had;
 - any other entry (an invoice, a split entry, an import) is a row of its own;
-- each row shows its number, date and time, who sent it, the journal, how many entries, the first
-  and last entry number, the total, and the status, for example **48 posted, 2 waiting**.
+- each row shows, like a general ledger register: its **No.**, **creation date** and **time**, the
+  **user** who sent it, the **source code** (PURCHASES, SALES, BANK or GENJNL for a journal tab;
+  SALES for an invoice or credit note; FIXEDASSET for depreciation; VATSETTLE and VATIMPORT for
+  VAT; IMPORT for a bank statement line; SPLIT for a split entry; SYSTEM for other entries the
+  platform prepares), the journal, the **from** and **to entry no.** (open them
+  with a click), how many entries, the total, and the status, for example **48 posted, 2
+  waiting**.
 
 Open a row to see its entries. Each shows the accounts debited and credited, the description and
 external document no., who prepared it, who approved it, and whether it was edited.

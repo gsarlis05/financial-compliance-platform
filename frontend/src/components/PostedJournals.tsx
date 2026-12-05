@@ -60,7 +60,10 @@ function PostedJournalList({
   onOpen: (row: PostedJournal) => void;
 }) {
   const { t, locale } = useI18n();
+  const { slug, entityId } = useScope();
   const list = usePostedJournals();
+  const entryLink = (id: string | null, ref: string) =>
+    id ? <Link to={`/w/${slug}/e/${entityId}/entries/${id}`}>{ref}</Link> : "—";
   return (
     <>
       <p className="muted">{t("pjn.intro")}</p>
@@ -70,7 +73,8 @@ function PostedJournalList({
         rows={list.data ?? []}
         rowKey={(r) => r.key}
         searchText={(r) =>
-          `${r.no} ${localDate(r.created_at)} ${r.user} ${r.journal} ${r.journal_name} ` +
+          `${r.no} ${localDate(r.created_at)} ${r.user} ${r.source_code} ${r.journal} ` +
+          `${r.journal_name} ` +
           `${r.first_entry} ${r.last_entry} ${r.total}`
         }
         emptyText={t("pjn.none")}
@@ -97,9 +101,26 @@ function PostedJournalList({
           },
           { key: "user", header: t("pjn.user"), cell: (r) => r.user },
           {
+            key: "source",
+            header: t("pjn.source"),
+            cell: (r) => r.source_code,
+          },
+          {
             key: "journal",
             header: t("pjn.journal"),
             cell: (r) => `${r.journal} · ${r.journal_name}`,
+          },
+          {
+            key: "from",
+            header: t("pjn.from"),
+            amount: true,
+            cell: (r) => entryLink(r.first_entry_id, r.first_entry),
+          },
+          {
+            key: "to",
+            header: t("pjn.to"),
+            amount: true,
+            cell: (r) => entryLink(r.last_entry_id, r.last_entry),
           },
           {
             key: "entries",
@@ -107,12 +128,6 @@ function PostedJournalList({
             amount: true,
             cell: (r) => r.entries,
           },
-          {
-            key: "from",
-            header: t("pjn.from"),
-            cell: (r) => r.first_entry || "—",
-          },
-          { key: "to", header: t("pjn.to"), cell: (r) => r.last_entry || "—" },
           {
             key: "total",
             header: t("pjn.total"),

@@ -327,7 +327,9 @@ describe("General journal", () => {
     ).toEqual(["6200 · Professional fees"]);
     fireEvent.change(accountBox, { target: { value: "6200" } });
     fireEvent.blur(accountBox);
-    expect(accountBox).toHaveValue("6200 · Professional fees");
+    // The number in the box, the name under it (#291).
+    expect(accountBox).toHaveValue("6200");
+    expect(screen.getByText("Professional fees")).toHaveClass("picker-name");
     // Bank lists only the bank accounts of the Bank screen; typing the number chooses it.
     fireEvent.change(screen.getByLabelText("Bal. account type 1"), {
       target: { value: "BANK" },
@@ -345,7 +347,8 @@ describe("General journal", () => {
     );
     fireEvent.change(balancing, { target: { value: "1300" } });
     fireEvent.blur(balancing);
-    expect(balancing).toHaveValue("1300 · Main account");
+    expect(balancing).toHaveValue("1300");
+    expect(screen.getByText("Main account")).toHaveClass("picker-name");
 
     // The description suggests what was written before; a click picks it.
     const description = screen.getByRole("combobox", { name: "Description 1" });

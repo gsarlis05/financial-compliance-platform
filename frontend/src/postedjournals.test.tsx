@@ -27,8 +27,11 @@ const row = {
   posted: 3,
   waiting: 1,
   sent_back: 0,
+  source_code: "GENJNL",
   first_entry: "GJ-1",
   last_entry: "GJ-3",
+  first_entry_id: "e1",
+  last_entry_id: "e3",
   total: "1470.00",
 };
 
@@ -159,6 +162,11 @@ describe("Posted journals (#289)", () => {
     const list = await screen.findByRole("button", { name: "7" });
     const tr = list.closest("tr") as HTMLElement;
     expect(within(tr).getByText("Maria")).toBeInTheDocument();
+    expect(within(tr).getByText("GENJNL")).toBeInTheDocument();
+    expect(within(tr).getByRole("link", { name: "GJ-3" })).toHaveAttribute(
+      "href",
+      "/w/ws/e/e1/entries/e3",
+    );
     expect(within(tr).getByText("GJ · General journal")).toBeInTheDocument();
     expect(within(tr).getByText("3 posted, 1 waiting")).toBeInTheDocument();
     expect(within(tr).getByText("1,470.00")).toBeInTheDocument();

@@ -26,6 +26,8 @@ interface Props {
   onChange: (key: string) => void;
   required?: boolean | undefined;
   className?: string | undefined;
+  /** Show only the number in the box and the name under it, in small text. */
+  compact?: boolean;
 }
 
 export function AccountPicker({
@@ -36,12 +38,15 @@ export function AccountPicker({
   onChange,
   required,
   className,
+  compact = false,
 }: Props) {
   const { t } = useI18n();
   const chosen = choices.find((c) => c.key === value);
   const labelOf = (c: AccountChoice) => `${c.code} · ${c.name}`;
   const [typed, setTyped] = useState<string | null>(null);
-  const text = typed ?? (chosen ? labelOf(chosen) : "");
+  // Compact (#291, the journal line): the box holds the number, the name is shown under it.
+  const shown = (c: AccountChoice) => (compact ? c.code : labelOf(c));
+  const text = typed ?? (chosen ? shown(chosen) : "");
   const search = (typed ?? "").trim().toLowerCase();
   // A code matches from its start ("61" finds 6100 and 6110); a name anywhere.
   const matches = (c: AccountChoice) =>
@@ -74,7 +79,7 @@ export function AccountPicker({
     }
   }
 
-  return (
+  const box = (
     <Combobox
       label={label}
       text={text}
@@ -96,5 +101,17 @@ export function AccountPicker({
         setTyped(null);
       }}
     />
+  );
+  return compact ? (
+    <div className="picker-stack">
+      {box}
+      {chosen ? (
+        <small className="picker-name" title={chosen.name}>
+          {chosen.name}
+        </small>
+      ) : null}
+    </div>
+  ) : (
+    box
   );
 }

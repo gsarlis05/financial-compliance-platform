@@ -77,6 +77,9 @@ def test_a_send_is_one_row_and_other_entries_a_row_each(books: dict[str, Any]) -
                                                                          "520.00")  # fmt: skip
     assert (newest["no"], newest["entries"], newest["waiting"]) == (2, 1, 1)
     assert first["user"]
+    assert (first["source_code"], newest["source_code"]) == ("GENJNL", "SPLIT")
+    assert first["first_entry_id"] == ids[0]
+    assert first["last_entry_id"] == ids[1]
 
     detail = c.get(f"{base}/posted-journals/{first['key']}").json()
     assert [e["id"] for e in detail["items"]] == ids

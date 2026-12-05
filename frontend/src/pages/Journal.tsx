@@ -692,6 +692,7 @@ function JournalEditor({
                     label={`${label} ${n}`}
                     choices={kind ? byKind[kind] : []}
                     groups={oneGroup}
+                    compact
                     value={ref ?? ""}
                     onChange={(key) =>
                       change(
