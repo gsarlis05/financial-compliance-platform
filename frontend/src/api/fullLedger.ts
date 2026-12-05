@@ -44,6 +44,8 @@ export interface LedgerRange {
   codeTo: string;
   /** One account, or a heading with every account under it; "" for all (#273). */
   accountId: string;
+  /** One row of Posted journals: only its entries (#292). */
+  posting?: string;
 }
 
 const query = (r: LedgerRange) => ({
@@ -52,6 +54,7 @@ const query = (r: LedgerRange) => ({
   code_from: r.codeFrom.trim(),
   code_to: r.codeTo.trim(),
   account_id: r.accountId,
+  posting: r.posting,
 });
 
 export function useFullLedger(range: LedgerRange, enabled: boolean) {

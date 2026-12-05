@@ -100,7 +100,7 @@ function show() {
     vi.fn((url: string, init?: RequestInit) => {
       if (url.includes("/month?")) return Promise.resolve(respond(month));
       if (url.includes("/payroll/employees") && init?.method === "POST") {
-        posted = JSON.parse(String(init.body));
+        posted = JSON.parse(init.body as string);
         return Promise.resolve(
           respond({ ...eleni, id: "e2", code: "E02" }, 201),
         );

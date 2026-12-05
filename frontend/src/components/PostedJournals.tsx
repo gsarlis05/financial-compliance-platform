@@ -3,7 +3,8 @@
 // the order they were made, with who sent it, its entries and how many are posted or waiting.
 // Opening a row lists its entries; each shows the accounts debited and credited, who prepared and
 // approved it, and whether it was edited. Edit opens the entry, where a correction is sent for
-// approval (the posted entry itself never changes).
+// approval (the posted entry itself never changes). The ledger buttons of an opened row show the
+// general, customer, vendor, bank account, VAT and fixed asset ledgers of that posting only (#292).
 import { Link, useSearchParams } from "react-router";
 import { useAccounts, useScope } from "../api/hooks";
 import {
@@ -13,6 +14,7 @@ import {
 } from "../api/postedJournals";
 import type { JournalEntry } from "../api/types";
 import { useI18n } from "../i18n/I18n";
+import { LEDGER_TABS } from "../pages/Ledgers";
 import { formatAmount } from "../money";
 import { Loading, ProblemMessage, StatusBadge } from "./common";
 import { ListView } from "./ListView";
@@ -153,6 +155,8 @@ function PostedJournalView({
   onBack: () => void;
 }) {
   const { t } = useI18n();
+  const { slug, entityId } = useScope();
+  const root = `/w/${slug}/e/${entityId}`;
   const found = usePostedJournal(rowKey);
   const row = found.data;
   return (
@@ -170,6 +174,17 @@ function PostedJournalView({
             {localDate(row.created_at)} {localTime(row.created_at)} · {row.user}{" "}
             · {row.journal} · {row.journal_name} · {statusText(row, t)}
           </p>
+          <nav className="actions" aria-label={t("pjn.ledgers")}>
+            {LEDGER_TABS.map(([kind, label]) => (
+              <Link
+                key={kind}
+                className="button"
+                to={`${root}/ledgers?kind=${kind}&posting=${row.key}&no=${row.no}`}
+              >
+                {t(label)}
+              </Link>
+            ))}
+          </nav>
           {row.items.map((entry) => (
             <PostedEntry key={entry.id} entry={entry} />
           ))}

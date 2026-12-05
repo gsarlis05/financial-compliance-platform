@@ -40,6 +40,11 @@ const ACTIONS: [string, MessageKey][] = [
   ["journal?tab=BJ", "tm.bankJournal"],
   ["invoices", "tm.newInvoice"],
   ["statements?tab=GL", "tm.generalLedger"],
+  ["ledgers?kind=customer", "ldg.customer"],
+  ["ledgers?kind=vendor", "ldg.vendor"],
+  ["ledgers?kind=bank", "ldg.bank"],
+  ["ledgers?kind=vat", "ldg.vat"],
+  ["ledgers?kind=fixed-asset", "ldg.asset"],
 ];
 
 function useItems(base: string): TellMeItem[] {

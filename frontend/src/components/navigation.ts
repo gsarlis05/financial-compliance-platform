@@ -71,6 +71,7 @@ export function useNavGroups(base: string): NavGroupSpec[] {
       links: [
         [`${base}/trial-balance`, "nav.trialBalance"],
         [`${base}/statements`, "nav.statements"],
+        [`${base}/ledgers`, "nav.ledgers"],
         [`${base}/report-packs`, "nav.packs"],
         [`${base}/vat`, "nav.vat"],
       ],
