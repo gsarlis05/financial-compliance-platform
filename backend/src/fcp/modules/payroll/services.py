@@ -2,8 +2,8 @@
 
 Employees are added and corrected by people with ``payroll.manage``; salaries are seen only with
 ``payroll.read`` (not by every reader of the books). Every change is in the audit trail. The
-month's pay uses the payroll rule set in force on the first day of the month; until pay runs
-exist (#298), the earlier months of the year are assumed paid at the regular salary.
+month's pay uses the payroll rule set in force on the first day of the month. Pay runs, and the
+month's pay of one employee worked out from them, are in ``runs`` (#298).
 """
 
 from dataclasses import dataclass
@@ -18,7 +18,7 @@ from fcp.modules.audit_log.api import record as audit
 from fcp.modules.taxrules.api import PayrollRules, payroll_rules_for
 from fcp.modules.tenancy.api import WorkspaceContext, get_entity
 
-from .calc import Employment, Pay, Payslip, payslip, year_at_salary
+from .calc import Employment
 from .models import Employee
 
 READ, MANAGE = "payroll.read", "payroll.manage"
@@ -134,18 +134,3 @@ def rules_for_month(ctx: WorkspaceContext, entity_id: UUID, month: date) -> Payr
 
 def employment(e: Employee) -> Employment:
     return Employment(e.monthly_salary, e.thirteenth_salary, e.holiday_fund_exempt)
-
-
-def month_preview(
-    ctx: WorkspaceContext, entity_id: UUID, employee_id: UUID, month: date, pay: Pay
-) -> Payslip:
-    """One month's pay, the earlier months of the year assumed paid at the regular salary."""
-    e = employee(ctx, entity_id, employee_id)
-    first = month.replace(day=1)
-    if first < e.started_on.replace(day=1) or (e.left_on and first > e.left_on):
-        raise _invalid("month", "The employee is not employed in this month.")
-    rules = rules_for_month(ctx, entity_id, first)
-    work = employment(e)
-    start = e.started_on.month if e.started_on.year == first.year else 1
-    ytd = year_at_salary(rules, work, first.month, start)
-    return payslip(rules, work, first.month, pay, ytd)

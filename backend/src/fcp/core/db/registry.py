@@ -33,6 +33,7 @@ APPEND_ONLY_TABLES: set[str] = {
     "audit_log_event",
     "ledger_exchange_rate",
     "assets_depreciation_run_line",
+    "payroll_pay_run_line",
     "banking_reconciliation",
     "budgeting_event",
     "budgeting_explanation",

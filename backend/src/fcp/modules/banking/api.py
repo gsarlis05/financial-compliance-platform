@@ -15,6 +15,7 @@ from ninja import Field, File, Form, Query, Router, Schema, Status
 from ninja.files import UploadedFile
 
 from fcp.core.api.permissions import requires
+from fcp.core.errors import ValidationFailedError
 from fcp.modules.tenancy.api import WorkspaceContext, workspace_ctx
 
 from . import services
@@ -22,7 +23,12 @@ from .detect import PRESETS
 from .models import BankAccount, Reconciliation, StatementImport, StatementLine
 from .parsers import DATE_FORMATS, ENCODINGS, MAX_BYTES
 
-__all__: list[str] = ["BankAccountStatus", "reconciliation_status", "router"]
+__all__: list[str] = [
+    "BankAccountStatus",
+    "active_bank_account",
+    "reconciliation_status",
+    "router",
+]
 
 
 @dataclass(frozen=True)
@@ -44,6 +50,22 @@ def reconciliation_status(ctx: WorkspaceContext, entity_id: UUID) -> list[BankAc
         result.append(BankAccountStatus(account.name, account.ledger_account_id,
                                         last.as_of if last else None))  # fmt: skip
     return result
+
+
+def active_bank_account(
+    ctx: WorkspaceContext, entity_id: UUID, bank_account_id: UUID
+) -> BankAccountStatus:
+    """One active bank account of the entity, for a payment from it (requires ``banking.read``).
+
+    Raises ``NotFoundError`` for an unknown account, ``ValidationFailedError`` for a closed one.
+    """
+    account = services.get_account(ctx, entity_id, bank_account_id)
+    if account.status != BankAccount.Status.ACTIVE:
+        message = "This bank account is not active."
+        raise ValidationFailedError(message, field_errors={"bank_account_id": [message]})
+    last = services.last_reconciliation(account)
+    return BankAccountStatus(account.name, account.ledger_account_id,
+                             last.as_of if last else None)  # fmt: skip
 
 
 router = Router(tags=["banking"])
