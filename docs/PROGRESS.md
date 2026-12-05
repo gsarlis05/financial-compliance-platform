@@ -9,6 +9,9 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Posted entry notice** (2026-12-05, #295): an entry already edited or reversed says it was
+corrected, and a reversal says it cancels another entry, instead of offering an edit.
+
 **Ledgers for any period** (2026-12-05, #292; ADR-0079; [guide](user-guide/ledgers.md)):
 Reports → Ledgers shows the general, customer, vendor, bank account, VAT entries and fixed asset
 ledgers from any date to any date (or one customer, bank account... only), with opening balance,

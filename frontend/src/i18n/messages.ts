@@ -860,6 +860,10 @@ export const en = {
   "je.amount": "Amount",
   "je.postedReadOnly":
     "Posted entries are never changed. Edit it to send a correction for approval, or reverse it.",
+  "je.postedCorrected":
+    "Posted entries are never changed. This one has already been corrected: see Reversed by.",
+  "je.postedReversal":
+    "This entry cancels another posted entry. It cannot be edited or reversed.",
   "je.reversedBy": "Reversed by",
   "je.reverses": "Reverses",
   "je.restated": "Posted while the period was unlocked",
@@ -3493,6 +3497,10 @@ export const el: Record<MessageKey, string> = {
   "je.amount": "Ποσό",
   "je.postedReadOnly":
     "Οι καταχωρημένες εγγραφές δεν αλλάζουν ποτέ. Διορθώστε τη για να σταλεί διόρθωση για έγκριση, ή αντιλογίστε τη.",
+  "je.postedCorrected":
+    "Οι καταχωρημένες εγγραφές δεν αλλάζουν ποτέ. Αυτή έχει ήδη διορθωθεί: δείτε το «Αντιλογίστηκε από».",
+  "je.postedReversal":
+    "Αυτή η εγγραφή ακυρώνει άλλη καταχωρημένη εγγραφή. Δεν μπορεί να διορθωθεί ή να αντιλογιστεί.",
   "je.reversedBy": "Αντιλογίστηκε από",
   "je.reverses": "Αντιλογίζει",
   "je.restated": "Καταχωρήθηκε ενώ η περίοδος ήταν ξεκλείδωτη",
