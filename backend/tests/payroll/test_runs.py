@@ -41,8 +41,8 @@ def staff(books: dict[str, Any]) -> dict[str, Any]:
 
 
 def sums(postings: list[dict[str, str]]) -> tuple[Decimal, Decimal]:
-    return (sum(Decimal(p["debit"]) for p in postings),
-            sum(Decimal(p["credit"]) for p in postings))  # fmt: skip
+    return (sum((Decimal(p["debit"]) for p in postings), Decimal(0)),
+            sum((Decimal(p["credit"]) for p in postings), Decimal(0)))  # fmt: skip
 
 
 def test_prepare_a_run_as_a_balanced_draft(staff: dict[str, Any]) -> None:
