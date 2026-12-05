@@ -14281,6 +14281,34 @@
         "title": "PackOut",
         "type": "object"
       },
+      "PayCodeTotalOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "employee": {
+            "title": "Employee",
+            "type": "string"
+          },
+          "employer": {
+            "title": "Employer",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "employee",
+          "employer",
+          "total"
+        ],
+        "title": "PayCodeTotalOut",
+        "type": "object"
+      },
       "PayLineOut": {
         "properties": {
           "amount": {
@@ -14359,6 +14387,492 @@
           "month"
         ],
         "title": "PayMonthQuery",
+        "type": "object"
+      },
+      "PayRunIn": {
+        "properties": {
+          "lines": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PayRunLineIn"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default: every employee employed in the month",
+            "title": "Lines"
+          },
+          "month": {
+            "description": "Any day of the month",
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "pay_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default: the month's last day",
+            "title": "Pay Date"
+          }
+        },
+        "required": [
+          "month"
+        ],
+        "title": "PayRunIn",
+        "type": "object"
+      },
+      "PayRunLineIn": {
+        "properties": {
+          "bonus": {
+            "default": "0",
+            "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+            "title": "Bonus",
+            "type": "string"
+          },
+          "employee_id": {
+            "format": "uuid",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "overtime": {
+            "default": "0",
+            "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+            "title": "Overtime",
+            "type": "string"
+          },
+          "salary": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default: monthly salary",
+            "title": "Salary"
+          },
+          "thirteenth": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default: the monthly salary in December",
+            "title": "Thirteenth"
+          }
+        },
+        "required": [
+          "employee_id"
+        ],
+        "title": "PayRunLineIn",
+        "type": "object"
+      },
+      "PayRunLineOut": {
+        "properties": {
+          "assumed_months": {
+            "description": "Earlier months assumed paid at the salary",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Assumed Months",
+            "type": "array"
+          },
+          "bonus": {
+            "title": "Bonus",
+            "type": "string"
+          },
+          "contributions": {
+            "items": {
+              "$ref": "#/components/schemas/PayLineOut"
+            },
+            "title": "Contributions",
+            "type": "array"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "string"
+          },
+          "employee_code": {
+            "title": "Employee Code",
+            "type": "string"
+          },
+          "employee_contributions": {
+            "title": "Employee Contributions",
+            "type": "string"
+          },
+          "employee_id": {
+            "format": "uuid",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "employee_name": {
+            "title": "Employee Name",
+            "type": "string"
+          },
+          "employer_contributions": {
+            "title": "Employer Contributions",
+            "type": "string"
+          },
+          "gross": {
+            "title": "Gross",
+            "type": "string"
+          },
+          "net": {
+            "title": "Net",
+            "type": "string"
+          },
+          "overtime": {
+            "title": "Overtime",
+            "type": "string"
+          },
+          "paye": {
+            "title": "Paye",
+            "type": "string"
+          },
+          "salary": {
+            "title": "Salary",
+            "type": "string"
+          },
+          "taxable": {
+            "title": "Taxable",
+            "type": "string"
+          },
+          "thirteenth": {
+            "title": "Thirteenth",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_id",
+          "employee_code",
+          "employee_name",
+          "salary",
+          "overtime",
+          "bonus",
+          "thirteenth",
+          "gross",
+          "contributions",
+          "employee_contributions",
+          "employer_contributions",
+          "taxable",
+          "paye",
+          "net",
+          "cost",
+          "assumed_months"
+        ],
+        "title": "PayRunLineOut",
+        "type": "object"
+      },
+      "PayRunOut": {
+        "properties": {
+          "employees": {
+            "title": "Employees",
+            "type": "integer"
+          },
+          "entry_id": {
+            "format": "uuid",
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "entry_ref": {
+            "title": "Entry Ref",
+            "type": "string"
+          },
+          "entry_status": {
+            "description": "DRAFT ... POSTED, VOID, REJECTED, REVERSED or MISSING",
+            "title": "Entry Status",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PayRunLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "live": {
+            "description": "False once cancelled or its entry ended",
+            "title": "Live",
+            "type": "boolean"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "pay_date": {
+            "format": "date",
+            "title": "Pay Date",
+            "type": "string"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/PayRunPaymentOut"
+            },
+            "title": "Payments",
+            "type": "array"
+          },
+          "rules_id": {
+            "title": "Rules Id",
+            "type": "string"
+          },
+          "rules_verified": {
+            "title": "Rules Verified",
+            "type": "boolean"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PayRunTotals"
+          }
+        },
+        "required": [
+          "id",
+          "month",
+          "pay_date",
+          "rules_id",
+          "rules_verified",
+          "entry_id",
+          "entry_status",
+          "entry_ref",
+          "live",
+          "employees",
+          "totals",
+          "lines",
+          "payments"
+        ],
+        "title": "PayRunOut",
+        "type": "object"
+      },
+      "PayRunPaymentIn": {
+        "properties": {
+          "bank_account_id": {
+            "format": "uuid",
+            "title": "Bank Account Id",
+            "type": "string"
+          },
+          "kind": {
+            "pattern": "^(NET|CONTRIBUTIONS|PAYE)$",
+            "title": "Kind",
+            "type": "string"
+          },
+          "paid_on": {
+            "format": "date",
+            "title": "Paid On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "bank_account_id",
+          "paid_on"
+        ],
+        "title": "PayRunPaymentIn",
+        "type": "object"
+      },
+      "PayRunPaymentOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "bank_account_id": {
+            "format": "uuid",
+            "title": "Bank Account Id",
+            "type": "string"
+          },
+          "entry_id": {
+            "format": "uuid",
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "entry_ref": {
+            "title": "Entry Ref",
+            "type": "string"
+          },
+          "entry_status": {
+            "title": "Entry Status",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "live": {
+            "title": "Live",
+            "type": "boolean"
+          },
+          "paid_on": {
+            "format": "date",
+            "title": "Paid On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "bank_account_id",
+          "paid_on",
+          "amount",
+          "entry_id",
+          "entry_status",
+          "entry_ref",
+          "live"
+        ],
+        "title": "PayRunPaymentOut",
+        "type": "object"
+      },
+      "PayRunPostingOut": {
+        "properties": {
+          "account_code": {
+            "title": "Account Code",
+            "type": "string"
+          },
+          "account_name": {
+            "title": "Account Name",
+            "type": "string"
+          },
+          "credit": {
+            "title": "Credit",
+            "type": "string"
+          },
+          "debit": {
+            "title": "Debit",
+            "type": "string"
+          },
+          "memo": {
+            "title": "Memo",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_code",
+          "account_name",
+          "debit",
+          "credit",
+          "memo",
+          "reference"
+        ],
+        "title": "PayRunPostingOut",
+        "type": "object"
+      },
+      "PayRunPreviewOut": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PayRunLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "pay_date": {
+            "format": "date",
+            "title": "Pay Date",
+            "type": "string"
+          },
+          "postings": {
+            "items": {
+              "$ref": "#/components/schemas/PayRunPostingOut"
+            },
+            "title": "Postings",
+            "type": "array"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/PayrollRulesOut"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PayRunTotals"
+          }
+        },
+        "required": [
+          "month",
+          "pay_date",
+          "lines",
+          "totals",
+          "postings",
+          "rules"
+        ],
+        "title": "PayRunPreviewOut",
+        "type": "object"
+      },
+      "PayRunTotals": {
+        "properties": {
+          "by_code": {
+            "items": {
+              "$ref": "#/components/schemas/PayCodeTotalOut"
+            },
+            "title": "By Code",
+            "type": "array"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "string"
+          },
+          "employee_contributions": {
+            "title": "Employee Contributions",
+            "type": "string"
+          },
+          "employer_contributions": {
+            "title": "Employer Contributions",
+            "type": "string"
+          },
+          "gross": {
+            "title": "Gross",
+            "type": "string"
+          },
+          "net": {
+            "title": "Net",
+            "type": "string"
+          },
+          "paye": {
+            "title": "Paye",
+            "type": "string"
+          }
+        },
+        "required": [
+          "gross",
+          "employee_contributions",
+          "employer_contributions",
+          "paye",
+          "net",
+          "cost",
+          "by_code"
+        ],
+        "title": "PayRunTotals",
         "type": "object"
       },
       "PayrollBandOut": {
@@ -14569,6 +15083,14 @@
             "title": "Annual Taxable Estimate",
             "type": "string"
           },
+          "assumed_months": {
+            "description": "Earlier months without a pay run (1 to 12)",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Assumed Months",
+            "type": "array"
+          },
           "assumption": {
             "description": "What the calculation assumed about earlier months",
             "title": "Assumption",
@@ -14658,7 +15180,8 @@
           "net",
           "cost",
           "rules",
-          "assumption"
+          "assumption",
+          "assumed_months"
         ],
         "title": "PayslipOut",
         "type": "object"
@@ -37367,7 +37890,7 @@
     },
     "/api/w/{slug}/entities/{entity_id}/payroll/employees/{employee_id}/month": {
       "get": {
-        "description": "One month's pay of one employee: contributions, PAYE and net. Earlier months of the year\nare assumed paid at the regular salary until pay runs exist. Nothing is saved.",
+        "description": "One month's pay of one employee: contributions, PAYE and net, after the year's pay runs\n(a month without a pay run is assumed paid at the regular salary). Nothing is saved.",
         "operationId": "fcp_modules_payroll_api_month_preview",
         "parameters": [
           {
@@ -37551,6 +38074,297 @@
           }
         ],
         "summary": "Payroll Rules",
+        "tags": [
+          "payroll"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/payroll/runs": {
+      "get": {
+        "description": "The entity's pay runs, newest first, with the status of their entries and payments.",
+        "operationId": "fcp_modules_payroll_api_list_runs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PayRunOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Runs",
+        "tags": [
+          "payroll"
+        ]
+      },
+      "post": {
+        "description": "Prepare the month's pay run as a draft journal entry (it is approved and posted as usual).",
+        "operationId": "fcp_modules_payroll_api_prepare_run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayRunOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Prepare Run",
+        "tags": [
+          "payroll"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/payroll/runs/preview": {
+      "post": {
+        "description": "The month's pay run and its journal entry as they would be prepared. Nothing is saved.",
+        "operationId": "fcp_modules_payroll_api_preview_run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayRunPreviewOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Preview Run",
+        "tags": [
+          "payroll"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/payroll/runs/{run_id}": {
+      "get": {
+        "operationId": "fcp_modules_payroll_api_get_run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayRunOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Run",
+        "tags": [
+          "payroll"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/payroll/runs/{run_id}/payments": {
+      "post": {
+        "description": "Prepare the payment of a posted run's net pay, contributions or PAYE from a bank account,\nas a draft journal entry.",
+        "operationId": "fcp_modules_payroll_api_prepare_payment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayRunPaymentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayRunOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Prepare Payment",
         "tags": [
           "payroll"
         ]

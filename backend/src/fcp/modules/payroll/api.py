@@ -18,9 +18,10 @@ from fcp.core.api.permissions import requires
 from fcp.modules.taxrules.api import PayrollRules
 from fcp.modules.tenancy.api import workspace_ctx
 
-from . import services
+from . import runs, services
 from .calc import Pay, Payslip, income_tax
-from .models import Employee
+from .models import Employee, PayRunLine
+from .runs import LineRequest, RunPreview, RunView
 from .services import EmployeeInput, money
 
 __all__ = ["Pay", "Payslip", "income_tax", "router"]
@@ -158,6 +159,14 @@ class PayslipOut(Schema):
     cost: str = Field(description="Gross plus the employer's contributions")
     rules: PayrollRulesOut
     assumption: str = Field(description="What the calculation assumed about earlier months")
+    assumed_months: list[int] = Field(description="Earlier months without a pay run (1 to 12)")
+
+
+def _assumption(months: list[int]) -> str:
+    if not months:
+        return "The year to date is taken from the pay runs."
+    listed = ", ".join(f"{m:02d}" for m in months)
+    return f"Months without a pay run ({listed}) are assumed paid at the regular salary."
 
 
 class PayMonthQuery(Schema):
@@ -209,14 +218,14 @@ def correct_employee(
 def month_preview(
     request: HttpRequest, slug: str, entity_id: UUID, employee_id: UUID, q: Query[PayMonthQuery]
 ) -> PayslipOut:
-    """One month's pay of one employee: contributions, PAYE and net. Earlier months of the year
-    are assumed paid at the regular salary until pay runs exist. Nothing is saved."""
+    """One month's pay of one employee: contributions, PAYE and net, after the year's pay runs
+    (a month without a pay run is assumed paid at the regular salary). Nothing is saved."""
     ctx = workspace_ctx(request, slug, entity_id)
     e = services.employee(ctx, entity_id, employee_id)
     salary = money(q.salary, "salary") if q.salary is not None else e.monthly_salary
     pay = Pay(salary, money(q.overtime, "overtime"), money(q.bonus, "bonus"),
               money(q.thirteenth, "thirteenth"))  # fmt: skip
-    slip = services.month_preview(ctx, entity_id, employee_id, q.month, pay)
+    slip, assumed = runs.employee_month(ctx, entity_id, employee_id, q.month, pay)
     rules = services.rules_for_month(ctx, entity_id, q.month)
     return PayslipOut(
         employee_id=e.id, month=q.month.replace(day=1), salary=f"{pay.salary:.2f}",
@@ -230,7 +239,7 @@ def month_preview(
         annual_taxable_estimate=f"{slip.annual_taxable_estimate:.2f}",
         annual_tax_estimate=f"{slip.annual_tax_estimate:.2f}", paye=f"{slip.paye:.2f}",
         net=f"{slip.net:.2f}", cost=f"{slip.cost:.2f}", rules=_rules_out(rules),
-        assumption="Earlier months of the year are assumed paid at the regular salary.",
+        assumption=_assumption(assumed), assumed_months=assumed,
     )  # fmt: skip
 
 
@@ -246,3 +255,245 @@ def payroll_rules(
     """The payroll rule set in force on a day, with its sources and review status."""
     ctx = workspace_ctx(request, slug, entity_id)
     return _rules_out(services.rules_for_month(ctx, entity_id, q.day or timezone.localdate()))
+
+
+# --- pay runs (#298) ----------------------------------------------------------------------------
+
+
+class PayRunLineIn(Schema):
+    employee_id: UUID
+    salary: str | None = Field(default=None, pattern=AMOUNT, description="Default: monthly salary")
+    overtime: str = Field(default="0", pattern=AMOUNT)
+    bonus: str = Field(default="0", pattern=AMOUNT)
+    thirteenth: str | None = Field(
+        default=None, pattern=AMOUNT, description="Default: the monthly salary in December"
+    )
+
+
+class PayRunIn(Schema):
+    month: date = Field(description="Any day of the month")
+    pay_date: date | None = Field(default=None, description="Default: the month's last day")
+    lines: list[PayRunLineIn] | None = Field(
+        default=None, description="Default: every employee employed in the month"
+    )
+
+
+class PayCodeTotalOut(Schema):
+    code: str
+    employee: str
+    employer: str
+    total: str
+
+
+class PayRunPostingOut(Schema):
+    account_code: str
+    account_name: str
+    debit: str
+    credit: str
+    memo: str
+    reference: str
+
+
+class PayRunLineOut(Schema):
+    employee_id: UUID
+    employee_code: str
+    employee_name: str
+    salary: str
+    overtime: str
+    bonus: str
+    thirteenth: str
+    gross: str
+    contributions: list[PayLineOut]
+    employee_contributions: str
+    employer_contributions: str
+    taxable: str
+    paye: str
+    net: str
+    cost: str
+    assumed_months: list[int] = Field(description="Earlier months assumed paid at the salary")
+
+
+class PayRunTotals(Schema):
+    gross: str
+    employee_contributions: str
+    employer_contributions: str
+    paye: str
+    net: str
+    cost: str
+    by_code: list[PayCodeTotalOut]
+
+
+class PayRunPreviewOut(Schema):
+    month: date
+    pay_date: date
+    lines: list[PayRunLineOut]
+    totals: PayRunTotals
+    postings: list[PayRunPostingOut]
+    rules: PayrollRulesOut
+
+
+class PayRunPaymentOut(Schema):
+    id: UUID
+    kind: str
+    bank_account_id: UUID
+    paid_on: date
+    amount: str
+    entry_id: UUID
+    entry_status: str
+    entry_ref: str
+    live: bool
+
+
+class PayRunOut(Schema):
+    id: UUID
+    month: date
+    pay_date: date
+    rules_id: str
+    rules_verified: bool
+    entry_id: UUID
+    entry_status: str = Field(description="DRAFT ... POSTED, VOID, REJECTED, REVERSED or MISSING")
+    entry_ref: str
+    live: bool = Field(description="False once cancelled or its entry ended")
+    employees: int
+    totals: PayRunTotals
+    lines: list[PayRunLineOut]
+    payments: list[PayRunPaymentOut]
+
+
+def _m(value: Decimal) -> str:
+    return f"{value:.2f}"
+
+
+def _totals(gross: Decimal, ee: Decimal, er: Decimal, paye: Decimal, net: Decimal,
+            codes: list[runs.CodeTotal]) -> PayRunTotals:  # fmt: skip
+    by_code = [PayCodeTotalOut(code=t.code, employee=_m(t.employee), employer=_m(t.employer),
+                               total=_m(t.total)) for t in codes]  # fmt: skip
+    return PayRunTotals(gross=_m(gross), employee_contributions=_m(ee),
+                        employer_contributions=_m(er), paye=_m(paye), net=_m(net),
+                        cost=_m(gross + er), by_code=by_code)  # fmt: skip
+
+
+def _preview_out(p: RunPreview) -> PayRunPreviewOut:
+    return PayRunPreviewOut(
+        month=p.month, pay_date=p.pay_date,
+        lines=[PayRunLineOut(
+            employee_id=ln.employee.id, employee_code=ln.employee.code,
+            employee_name=ln.employee.name, salary=_m(ln.slip.pay.salary),
+            overtime=_m(ln.slip.pay.overtime), bonus=_m(ln.slip.pay.bonus),
+            thirteenth=_m(ln.slip.pay.thirteenth), gross=_m(ln.slip.gross),
+            contributions=[PayLineOut(code=c.code, payer=c.payer, base=_m(c.base),
+                                      rate=_rate(c.rate), amount=_m(c.amount))
+                           for c in ln.slip.lines],
+            employee_contributions=_m(ln.slip.employee_contributions),
+            employer_contributions=_m(ln.slip.employer_contributions),
+            taxable=_m(ln.slip.taxable), paye=_m(ln.slip.paye), net=_m(ln.slip.net),
+            cost=_m(ln.slip.cost), assumed_months=ln.assumed_months,
+        ) for ln in p.lines],
+        totals=_totals(p.gross, p.employee_contributions, p.employer_contributions, p.paye, p.net,
+                       p.by_code),
+        postings=[PayRunPostingOut(account_code=x.account.code, account_name=x.account.name,
+                             debit=_m(x.debit), credit=_m(x.credit), memo=x.memo,
+                             reference=x.reference) for x in p.postings],
+        rules=_rules_out(p.rules),
+    )  # fmt: skip
+
+
+def _line_out(ln: PayRunLine) -> PayRunLineOut:
+    return PayRunLineOut(
+        employee_id=ln.employee_id, employee_code=ln.employee.code,
+        employee_name=ln.employee.name, salary=_m(ln.salary), overtime=_m(ln.overtime),
+        bonus=_m(ln.bonus), thirteenth=_m(ln.thirteenth), gross=_m(ln.gross),
+        contributions=[PayLineOut(code=c["code"], payer=c["payer"], base=c["base"],
+                                  rate=_rate(Decimal(c["rate"])), amount=c["amount"])
+                       for c in ln.contributions],
+        employee_contributions=_m(ln.employee_contributions),
+        employer_contributions=_m(ln.employer_contributions), taxable=_m(ln.taxable),
+        paye=_m(ln.paye), net=_m(ln.net), cost=_m(ln.gross + ln.employer_contributions),
+        assumed_months=[],
+    )  # fmt: skip
+
+
+def _run_out(v: RunView) -> PayRunOut:
+    r = v.run
+    return PayRunOut(
+        id=r.id, month=r.month, pay_date=r.pay_date, rules_id=r.rules.get("id", ""),
+        rules_verified=bool(r.rules.get("verified")), entry_id=r.entry_id,
+        entry_status=v.entry_status, entry_ref=v.entry_ref, live=v.live, employees=len(v.lines),
+        totals=_totals(r.gross, r.employee_contributions, r.employer_contributions, r.paye, r.net,
+                       v.by_code),
+        lines=[_line_out(ln) for ln in v.lines],
+        payments=[PayRunPaymentOut(id=p.payment.id, kind=p.payment.kind,
+                             bank_account_id=p.payment.bank_account_id, paid_on=p.payment.paid_on,
+                             amount=_m(p.payment.amount), entry_id=p.payment.entry_id,
+                             entry_status=p.entry_status, entry_ref=p.entry_ref, live=p.live)
+                  for p in v.payments],
+    )  # fmt: skip
+
+
+def _requests(payload: PayRunIn) -> list[LineRequest] | None:
+    if payload.lines is None:
+        return None
+    return [LineRequest(
+        employee_id=ln.employee_id,
+        salary=None if ln.salary is None else money(ln.salary, "salary"),
+        overtime=money(ln.overtime, "overtime"), bonus=money(ln.bonus, "bonus"),
+        thirteenth=None if ln.thirteenth is None else money(ln.thirteenth, "thirteenth"),
+    ) for ln in payload.lines]  # fmt: skip
+
+
+@router.get(f"{BASE}/runs", response=list[PayRunOut])
+@requires("payroll.read")
+def list_runs(request: HttpRequest, slug: str, entity_id: UUID) -> list[PayRunOut]:
+    """The entity's pay runs, newest first, with the status of their entries and payments."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return [_run_out(v) for v in runs.runs(ctx, entity_id)]
+
+
+@router.post(f"{BASE}/runs/preview", response=PayRunPreviewOut)
+@requires("payroll.read")
+def preview_run(
+    request: HttpRequest, slug: str, entity_id: UUID, payload: PayRunIn
+) -> PayRunPreviewOut:
+    """The month's pay run and its journal entry as they would be prepared. Nothing is saved."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return _preview_out(runs.preview_run(ctx, entity_id, payload.month, pay_date=payload.pay_date,
+                                         lines=_requests(payload)))  # fmt: skip
+
+
+@router.post(f"{BASE}/runs", response={201: PayRunOut})
+@requires("payroll.manage")
+def prepare_run(
+    request: HttpRequest, slug: str, entity_id: UUID, payload: PayRunIn
+) -> Status[PayRunOut]:
+    """Prepare the month's pay run as a draft journal entry (it is approved and posted as usual)."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    view = runs.prepare_run(ctx, entity_id, payload.month, pay_date=payload.pay_date,
+                            lines=_requests(payload))  # fmt: skip
+    return Status(201, _run_out(view))
+
+
+@router.get(f"{BASE}/runs/{{uuid:run_id}}", response=PayRunOut)
+@requires("payroll.read")
+def get_run(request: HttpRequest, slug: str, entity_id: UUID, run_id: UUID) -> PayRunOut:
+    ctx = workspace_ctx(request, slug, entity_id)
+    return _run_out(runs.run(ctx, entity_id, run_id))
+
+
+class PayRunPaymentIn(Schema):
+    kind: str = Field(pattern=r"^(NET|CONTRIBUTIONS|PAYE)$")
+    bank_account_id: UUID
+    paid_on: date
+
+
+@router.post(f"{BASE}/runs/{{uuid:run_id}}/payments", response={201: PayRunOut})
+@requires("payroll.manage")
+def prepare_payment(
+    request: HttpRequest, slug: str, entity_id: UUID, run_id: UUID, payload: PayRunPaymentIn
+) -> Status[PayRunOut]:
+    """Prepare the payment of a posted run's net pay, contributions or PAYE from a bank account,
+    as a draft journal entry."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    view = runs.prepare_payment(ctx, entity_id, run_id, kind=payload.kind,
+                                bank_account_id=payload.bank_account_id,
+                                paid_on=payload.paid_on)  # fmt: skip
+    return Status(201, _run_out(view))

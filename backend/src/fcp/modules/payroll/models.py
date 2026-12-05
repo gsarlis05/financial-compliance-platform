@@ -1,7 +1,13 @@
-"""Employees (#297). Synthetic data only outside approved environments (CLAUDE.md).
+"""Employees (#297) and pay runs (#298). Synthetic data only outside approved environments.
 
-An employee is never deleted: one who leaves gets a leaving date, so past pay runs, payslips and
-the employee ledger keep pointing at them.
+- An employee is never deleted: one who leaves gets a leaving date, so past pay runs, payslips and
+  the employee ledger keep pointing at them.
+- A pay run is one month of one entity: a line per employee with what was paid, each contribution
+  and PAYE, worked out with the rule set it pins (``rules``), and the draft journal entry it
+  prepared. Runs and lines never change; a run whose entry was voided, rejected or reversed is
+  cancelled (``cancelled_at``) and the month can be run again.
+- A payment (net pay, contributions or PAYE) prepares a draft entry from a bank account. It is
+  cancelled the same way when its entry ends.
 """
 
 from django.conf import settings
@@ -39,5 +45,86 @@ class Employee(TenantOwned):
                 condition=models.Q(left_on__isnull=True)
                 | models.Q(left_on__gte=models.F("started_on")),
                 name="payroll_employee_dates_ordered",
+            ),
+        ]
+
+
+class PayRun(TenantOwned):
+    legal_entity = models.ForeignKey("tenancy.LegalEntity", on_delete=models.PROTECT,
+                                     related_name="+")  # fmt: skip
+    month = models.DateField()  # the first day
+    pay_date = models.DateField()  # the entry's accounting date
+    rules = models.JSONField()  # the payroll rule set's id and values (``as_refs``)
+    entry_id = models.UUIDField()
+    gross = models.DecimalField(max_digits=14, decimal_places=2)
+    employee_contributions = models.DecimalField(max_digits=14, decimal_places=2)
+    employer_contributions = models.DecimalField(max_digits=14, decimal_places=2)
+    paye = models.DecimalField(max_digits=14, decimal_places=2)
+    net = models.DecimalField(max_digits=14, decimal_places=2)
+    prepared_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                    related_name="+")  # fmt: skip
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "payroll_pay_run"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["legal_entity", "month"],
+                condition=models.Q(cancelled_at__isnull=True),
+                name="payroll_one_run_a_month",
+            ),
+        ]
+
+
+class PayRunLine(TenantOwned):
+    run = models.ForeignKey(PayRun, on_delete=models.PROTECT, related_name="lines")
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="+")
+    salary = models.DecimalField(max_digits=12, decimal_places=2)
+    overtime = models.DecimalField(max_digits=12, decimal_places=2)
+    bonus = models.DecimalField(max_digits=12, decimal_places=2)
+    thirteenth = models.DecimalField(max_digits=12, decimal_places=2)
+    gross = models.DecimalField(max_digits=12, decimal_places=2)
+    # [{"code", "payer", "base", "rate", "amount"}] as worked out
+    contributions = models.JSONField()
+    employee_contributions = models.DecimalField(max_digits=12, decimal_places=2)
+    employer_contributions = models.DecimalField(max_digits=12, decimal_places=2)
+    taxable = models.DecimalField(max_digits=12, decimal_places=2)
+    ghs_base = models.DecimalField(max_digits=12, decimal_places=2)
+    paye = models.DecimalField(max_digits=12, decimal_places=2)
+    net = models.DecimalField(max_digits=12, decimal_places=2)
+
+    class Meta:
+        db_table = "payroll_pay_run_line"
+        constraints = [
+            models.UniqueConstraint(fields=["run", "employee"], name="payroll_line_once"),
+        ]
+
+
+class PayRunPayment(TenantOwned):
+    class Kind(models.TextChoices):
+        NET = "NET"  # net pay to the employees
+        CONTRIBUTIONS = "CONTRIBUTIONS"  # employee and employer contributions
+        PAYE = "PAYE"  # income tax withheld
+
+    run = models.ForeignKey(PayRun, on_delete=models.PROTECT, related_name="payments")
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    bank_account_id = models.UUIDField()
+    paid_on = models.DateField()
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    entry_id = models.UUIDField()
+    prepared_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                    related_name="+")  # fmt: skip
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "payroll_pay_run_payment"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["run", "kind"],
+                condition=models.Q(cancelled_at__isnull=True),
+                name="payroll_paid_once",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0), name="payroll_payment_positive"
             ),
         ]

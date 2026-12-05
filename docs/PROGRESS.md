@@ -9,6 +9,15 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Payroll 2: pay runs and payments** (2026-12-05, #298; ADR-0081;
+[guide](user-guide/payroll.md)): Payroll → Pay runs previews a month for every employee (editable
+salary, overtime, bonus, 13th salary) with the entry it prepares, then prepares one draft entry
+(Dr 6000 gross, Dr 6010 employer contributions, Cr 2140 net, PAYE and each contribution). The
+year to date comes from the runs (months without a run assumed at the salary). Once posted, net
+pay, contributions and PAYE are each paid once from a bank account as draft entries. One live run
+a month; a voided, rejected or reversed run frees the month. Next: payslips, employee ledger and
+return figures (#299).
+
 **Payroll 1: employees and the monthly calculation** (2026-12-05, #297; ADR-0080;
 [guide](user-guide/payroll.md)): Bookkeeping -> Payroll keeps employees (salary, 13th salary,
 Holiday Fund exemption) and shows a month's pay: social insurance, GHS, Social Cohesion,
