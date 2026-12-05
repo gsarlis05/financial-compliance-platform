@@ -791,6 +791,11 @@ export const en = {
   "pay.certificates": "Certificates (PDF)",
   "pay.certificateFor": "Certificate of",
   "pay.everyone": "All employees",
+  "pay.everyoneElse": "Everyone not yet paid",
+  "pay.whose": "Whose",
+  "pay.partMonth": "{days} of {of} days",
+  "pay.partMonthSalary":
+    "A part month: the salary is for {days} of the month's {of} calendar days.",
   "pay.rulesUsed": "Rule set {id}",
   "pay.c.SI": "Social insurance",
   "pay.c.GHS": "General Healthcare System (GHS)",
@@ -3535,6 +3540,11 @@ export const el: Record<MessageKey, string> = {
   "pay.certificates": "Πιστοποιητικά (PDF)",
   "pay.certificateFor": "Πιστοποιητικό για",
   "pay.everyone": "Όλους τους εργαζομένους",
+  "pay.everyoneElse": "Όσους δεν έχουν πληρωθεί",
+  "pay.whose": "Σε ποιον",
+  "pay.partMonth": "{days} από {of} ημέρες",
+  "pay.partMonthSalary":
+    "Μέρος του μήνα: ο μισθός αφορά {days} από τις {of} ημερολογιακές ημέρες του μήνα.",
   "pay.rulesUsed": "Κανόνες {id}",
   "pay.c.SI": "Κοινωνικές ασφαλίσεις",
   "pay.c.GHS": "Γενικό Σύστημα Υγείας (ΓεΣΥ)",

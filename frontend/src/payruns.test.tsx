@@ -41,6 +41,9 @@ const line = {
   net: "2491.87",
   cost: "3702.00",
   assumed_months: [],
+  days: null as number | null,
+  month_days: 31,
+  net_paid: false,
 };
 
 const preview = {
@@ -262,6 +265,7 @@ describe("Pay runs (#298)", () => {
         kind: "NET",
         bank_account_id: "b1",
         paid_on: "2026-01-31",
+        employee_id: null,
       }),
     );
     const results = await axe.run(container, {
@@ -320,5 +324,75 @@ describe("Pay runs (#298)", () => {
     expect(
       screen.getByRole("combobox", { name: "Certificate of" }),
     ).toHaveValue("");
+  });
+
+  it("pays one employee's net pay alone and shows part months (#304)", async () => {
+    const leaver = {
+      ...line,
+      employee_id: "e4",
+      employee_code: "E04",
+      employee_name: "Petros Demo",
+      salary: "1000.00",
+      net: "885.50",
+      days: 10,
+      month_days: 31,
+    };
+    show(
+      [
+        {
+          ...run,
+          employees: 2,
+          lines: [line, leaver],
+          payments: [
+            {
+              id: "p1",
+              kind: "NET",
+              bank_account_id: "b1",
+              paid_on: "2026-01-10",
+              amount: "885.50",
+              entry_id: "j9",
+              entry_status: "POSTED",
+              entry_ref: "GJ-9",
+              live: true,
+              employee_id: "e4",
+              covers: ["e4"],
+            },
+          ],
+        },
+      ].map((r) => ({
+        ...r,
+        lines: r.lines.map((ln) => ({
+          ...ln,
+          net_paid: ln.employee_id === "e4",
+        })),
+      })),
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "Pay runs" }));
+    fireEvent.click(await screen.findByRole("button", { name: "2026-01" }));
+    expect(screen.getByText(/10 of 31 days/)).toBeInTheDocument();
+    const net = screen.getByRole("group", { name: "Net pay" });
+    // Petros's separate payment is listed; the rest is Eleni's, still to pay.
+    expect(within(net).getByRole("link", { name: "GJ-9" })).toBeInTheDocument();
+    expect(within(net).getByText(/E04 · 885.50/)).toBeInTheDocument();
+    const whose = within(net).getByRole("combobox", { name: "Whose" });
+    expect(
+      within(whose)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Everyone not yet paid", "E01 · Eleni Demo"]);
+    expect(within(net).getByText("2,491.87")).toBeInTheDocument();
+    fireEvent.change(whose, { target: { value: "e1" } });
+    await within(net).findByRole("option", { name: "Current account" });
+    fireEvent.click(
+      within(net).getByRole("button", { name: "Prepare the payment" }),
+    );
+    await vi.waitFor(() =>
+      expect(bodies.payment).toEqual({
+        kind: "NET",
+        bank_account_id: "b1",
+        paid_on: "2026-01-31",
+        employee_id: "e1",
+      }),
+    );
   });
 });

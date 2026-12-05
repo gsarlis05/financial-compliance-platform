@@ -105,10 +105,11 @@ def test_the_year_to_date_carries_from_the_runs(staff: dict[str, Any]) -> None:
     # Nikos started in February: no month before it is assumed.
     feb_nikos = next(ln for ln in feb["lines"] if ln["employee_code"] == "E02")
     assert feb_nikos["assumed_months"] == []
-    # December pays the 13th salary by default to those who are paid one.
+    # December pays the 13th salary by default to those who are paid one, for the months worked
+    # (#304): Nikos started in February, 8,000 x 11 / 12.
     dec = c.post_json(f"{base}/payroll/runs/preview", {"month": "2026-12-01"}).json()
     nikos = next(ln for ln in dec["lines"] if ln["employee_code"] == "E02")
-    assert nikos["thirteenth"] == "8000.00"
+    assert nikos["thirteenth"] == "7333.33"
     assert next(ln for ln in dec["lines"] if ln["employee_code"] == "E01")["thirteenth"] == "0.00"
 
 

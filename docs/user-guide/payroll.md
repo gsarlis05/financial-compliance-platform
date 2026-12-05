@@ -43,8 +43,9 @@ journal entry with its status.
 
 1. **New pay run**: choose the month (and a pay date; by default the last day of the month) and
    **Preview**. Every employee employed in the month is listed at their monthly salary, with the
-   13th salary in December for those who are paid one. Change salary (a part month), overtime,
-   bonus or 13th salary on any line and **Recalculate**.
+   13th salary (for the months worked) in December, or in a leaver's last month, for those who
+   are paid one. Change salary, overtime, bonus or 13th
+   salary on any line and **Recalculate**.
 2. The preview shows the journal entry it will prepare: salaries (6000) and employer
    contributions (6010) as expenses; net pay, PAYE and each contribution owed in payroll
    liabilities (2140).
@@ -54,9 +55,23 @@ journal entry with its status.
 A month has one pay run. To redo it, void or reject its draft (or reverse it once posted), then
 prepare the month again; the earlier run stays in the list, greyed out.
 
+### Joiners and leavers
+An employee who starts or leaves during the month is paid for the calendar days employed: the
+monthly salary × days employed ÷ days in the month, rounded to the cent. For example, someone
+leaving on 10 April at 3,000 a month is paid 1,000.00 (10 of 30 days). The line shows "10 of 30
+days", and so does the payslip. You can still change the salary on the line.
+
+The **13th salary** is for the months worked in the year: the monthly salary × months worked ÷
+12, a part month counting as its share of the calendar days. It is paid in December, or with a
+leaver's last month. Someone who joined on 1 February at 8,000 a month gets 7,333.33. For a
+leaver, PAYE is worked out on the year up to the month of leaving.
+
 ## Payments
-Once the run's entry is posted, open the run: **Net pay**, **Contributions** (employee and
-employer, all funds) and **PAYE** can each be paid once. Choose the bank account and the date and
+Once the run's entry is posted, open the run. **Contributions** (employee and employer, all
+funds) and **PAYE** are each paid once. **Net pay** can be paid in parts: under **Whose**, choose
+one employee to pay their net pay alone (a leaver's final pay, for example), or everyone not yet
+paid. Each net-pay payment says whose net pay it is, and the employee ledger shows each
+employee's own payment. Choose the bank account and the date and
 **Prepare the payment**: a draft entry that takes the amount out of payroll liabilities and the
 bank account. Approve and post it as usual. Nothing is sent to the bank, Social Insurance or the
 Tax Department.

@@ -94,7 +94,7 @@ def _events(views: list[RunView], t: dict[str, str]) -> dict[UUID, list[_Event]]
             )
             events += [_Event(p.payment.paid_on, p.entry_ref,
                               t["paid_text"].format(month=month), None, None, None, None,
-                              ln.net) for p in paid]  # fmt: skip
+                              ln.net) for p in paid if ln.employee_id in p.covers]  # fmt: skip
     return found
 
 

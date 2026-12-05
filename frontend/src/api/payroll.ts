@@ -79,6 +79,9 @@ export interface MonthPay {
   rules: PayrollRules;
   assumption: string;
   assumed_months: number[];
+  /** Calendar days employed in a part month (#304); null for the whole month. */
+  days: number | null;
+  month_days: number;
 }
 
 export interface MonthAsk {
@@ -173,6 +176,11 @@ export interface RunLine {
   net: string;
   cost: string;
   assumed_months: number[];
+  /** Calendar days employed in a part month (#304); null for the whole month. */
+  days: number | null;
+  month_days: number;
+  /** A live net-pay payment covers this employee. */
+  net_paid: boolean;
 }
 
 export interface RunTotals {
@@ -218,6 +226,10 @@ export interface RunPayment {
   entry_status: string;
   entry_ref: string;
   live: boolean;
+  /** Net pay of this employee alone (#304). */
+  employee_id: string | null;
+  /** Net pay: the employees it pays. */
+  covers: string[];
 }
 
 export interface PayRun {
@@ -271,6 +283,7 @@ export function usePayRunMutations() {
         kind: PaymentKind;
         bank_account_id: string;
         paid_on: string;
+        employee_id?: string | null;
       }) =>
         api<PayRun>(`${base}/payroll/runs/${runId}/payments`, {
           method: "POST",
