@@ -428,7 +428,15 @@ export function EntryActions({
     case "POSTED":
       return (
         <div className="actions">
-          <p className="notice">{t("je.postedReadOnly")}</p>
+          <p className="notice">
+            {t(
+              entry.entry_type === "REVERSAL"
+                ? "je.postedReversal"
+                : entry.reversed_by_entry_id
+                  ? "je.postedCorrected"
+                  : "je.postedReadOnly",
+            )}
+          </p>
           {entry.reversed_by_entry_id ||
           entry.entry_type === "REVERSAL" ? null : (
             <>
