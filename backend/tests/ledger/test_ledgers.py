@@ -138,3 +138,19 @@ def test_a_period_is_needed_and_the_kind_must_exist(books: dict[str, Any]) -> No
     ledger(books, "maintenance", YEAR, expect=404)
     ledger(books, "customer", "date_from=2026-02-01&date_to=2026-01-01", expect=422)
     ledger(books, "customer", f"{YEAR}&subject_id=not-a-customer", expect=422)
+
+
+def test_a_ledger_too_long_to_print_is_refused(
+    books: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from fcp.modules.ledger import subledgers  # noqa: PLC0415
+
+    cust = party(books, "C01", "CUSTOMER")
+    post_all(books, [line(description=f"Sale {n}", account_kind="CUSTOMER", account_ref=cust,
+                          balancing_kind="ACCOUNT", balancing_ref=acc(books, "4000"),
+                          value="10.00") for n in (1, 2)])  # fmt: skip
+    monkeypatch.setattr(subledgers, "MAX_LINES", 2)
+    assert len(ledger(books, "customer", YEAR)["sections"][0]["blocks"][0]["rows"]) == 2
+    monkeypatch.setattr(subledgers, "MAX_LINES", 1)
+    got = ledger(books, "customer", YEAR, expect=422)
+    assert "more than 1 lines" in str(got)

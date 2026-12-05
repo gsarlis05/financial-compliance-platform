@@ -131,15 +131,16 @@ def _lines(entity: Any, scope: Scope, where: str, params: list[Any]) -> list[_Li
         sql += " AND e.accounting_date BETWEEN %s AND %s"
         args += [scope.date_from, scope.date_to]
     with connection.cursor() as cursor:
-        cursor.execute(f"SELECT count(*) FROM ({sql}) counted", args)  # noqa: S608 - fixed SQL
-        counted = cursor.fetchone()
-        if counted and counted[0] > MAX_LINES:
-            raise ValidationFailedError(
-                f"The period has {counted[0]:,} lines; choose a shorter period or one "
-                f"subject (at most {MAX_LINES:,} lines)."
-            )
-        cursor.execute(sql + " ORDER BY e.accounting_date, e.posting_seq, l.line_no", args)
+        # One more than allowed is read, so a ledger too long to print is refused, not cut short.
+        cursor.execute(
+            sql + " ORDER BY e.accounting_date, e.posting_seq, l.line_no LIMIT %s",
+            [*args, MAX_LINES + 1],
+        )
         rows = cursor.fetchall()
+    if len(rows) > MAX_LINES:
+        raise ValidationFailedError(
+            f"The period has more than {MAX_LINES:,} lines; choose a shorter period or one subject."
+        )
     return [_Line(r[0], r[1], r[2], f"{r[3]}-{r[4]}", r[5], r[6], r[7], r[8], r[9], r[10],
                   r[11], r[12], r[13], r[14], r[15] or "") for r in rows]  # fmt: skip
 
