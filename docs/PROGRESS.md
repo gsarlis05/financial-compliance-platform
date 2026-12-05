@@ -9,6 +9,14 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Payroll 3: payslips, employee ledger and monthly figures** (2026-12-05, #299; ADR-0082;
+[guide](user-guide/payroll.md)): payslips as PDF (English or Greek, one page per employee, with
+the year to date and the rule set's status) from a pay run; an Employee ledger in Reports ->
+Ledgers (net pay owed by posted runs and paid by posted payments, balance still owed, any period,
+print and export); a Monthly figures tab with the figures for the Social Insurance and income tax
+returns per employee and in total, shown and exported (PDF, Excel, CSV), never submitted. Payroll
+is complete pending a professional's verification of the rates (`CY:PAYROLL`).
+
 **Payroll 2: pay runs and payments** (2026-12-05, #298; ADR-0081;
 [guide](user-guide/payroll.md)): Payroll → Pay runs previews a month for every employee (editable
 salary, overtime, bonus, 13th salary) with the entry it prepares, then prepares one draft entry

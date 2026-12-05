@@ -62,6 +62,7 @@ from .models import (
 __all__ = [
     "Account",
     "AccountInput",
+    "BookOut",
     "DimensionTotal",
     "EntryInput",
     "EntryLine",
@@ -80,6 +81,7 @@ __all__ = [
     "add_account",
     "add_fiscal_year",
     "apply_account_template",
+    "book_out",
     "create_and_post",
     "create_entry_draft",
     "create_system_draft",
@@ -2023,6 +2025,11 @@ def get_ledger(
 ) -> BookOut:
     """A ledger (customer, vendor, bank, vat, fixed-asset) for a period, or for one posting."""
     _, book = _ledger(request, slug, entity_id, kind, q)
+    return book_out(book)
+
+
+def book_out(book: export_book.Book) -> BookOut:
+    """A laid-out book (``fcp.core.export.book``) as the API returns it; also used by payroll."""
     return BookOut(
         entity_name=book.entity_name, title=book.title, scope=book.scope,
         date_from=book.date_from, date_to=book.date_to,

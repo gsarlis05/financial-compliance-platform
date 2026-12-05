@@ -1,8 +1,8 @@
 # User guide: payroll
 
-**Bookkeeping → Payroll** keeps your employees, shows what a month's pay comes to, and prepares
-the month's pay run for the books and its payments. Payslips, the employee ledger and the monthly
-return figures follow.
+**Bookkeeping → Payroll** keeps your employees, shows what a month's pay comes to, prepares the
+month's pay run for the books and its payments, prints payslips and shows the figures for the
+monthly returns. The employee ledger is in **Reports → Ledgers**.
 
 > The payroll rates and the calculation are **pending verification by a professional**. The
 > page says so, and lists where each rate comes from. Check the figures before you pay. Nothing is
@@ -60,3 +60,23 @@ employer, all funds) and **PAYE** can each be paid once. Choose the bank account
 **Prepare the payment**: a draft entry that takes the amount out of payroll liabilities and the
 bank account. Approve and post it as usual. Nothing is sent to the bank, Social Insurance or the
 Tax Department.
+
+## Payslips
+Open a pay run: **Payslips (PDF)** gives one page per employee; **PDF** on an employee's line gives
+theirs alone. They are in the language you use the platform in (English or Greek). A payslip shows
+what the pay run recorded: earnings, the employee's contributions with base and rate, PAYE and net
+pay; the employer's contributions for information; and the year to date from the pay runs of the
+year. It names the rule set used and, until a professional verifies the rates, says so.
+
+## Monthly figures
+The **Monthly figures** tab shows, for a month's pay run, per employee and in total: gross and
+insurable earnings, social insurance and GHS of the employee and of the employer, Social Cohesion,
+Redundancy, HRDF and Holiday Fund, and PAYE. These are the figures the monthly Social Insurance and
+income tax returns ask for. **Print (PDF)**, **Excel** and **CSV** export them. Nothing is
+submitted: you or your adviser enter them in the authorities' systems. The page says whether the
+run's entry is posted.
+
+## Employee ledger
+**Reports → Ledgers → Employee ledger** lists, for any period, each employee's net pay owed (by a
+posted pay run) and paid (by a posted net-pay payment), with the running balance still owed (Cr).
+Choose one employee under **Show**, or all. Print and export as for the other ledgers.

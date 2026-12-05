@@ -53,7 +53,12 @@ function show(path: string) {
     "fetch",
     vi.fn((url: string) => {
       urls.push(url);
-      if (url.includes("/ledgers/")) return Promise.resolve(respond(book));
+      if (url.includes("/ledgers/") || url.includes("/payroll/ledger"))
+        return Promise.resolve(respond(book));
+      if (url.includes("/payroll/employees"))
+        return Promise.resolve(
+          respond([{ id: "m1", code: "E01", name: "Eleni Demo" }]),
+        );
       if (url.includes("/counterparties"))
         return Promise.resolve(
           respond([
@@ -137,5 +142,27 @@ describe("Ledgers (#292)", () => {
     expect(
       screen.getByRole("tab", { name: "Bank account ledger", selected: true }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the employee ledger from payroll, by period only (#299)", async () => {
+    show("/w/ws/e/e1/ledgers?kind=bank&posting=b-1&no=7");
+    await screen.findByRole("table", { name: "Customer ledger" });
+    expect(screen.queryByRole("tab", { name: "Employee ledger" })).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show a period instead" }),
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Employee ledger" }));
+    await screen.findByRole("table", { name: "Customer ledger" });
+    expect(urls.some((u) => u.includes("/payroll/ledger?date_from="))).toBe(
+      true,
+    );
+    const pick = screen.getByLabelText("Show");
+    await within(pick).findByText("E01 · Eleni Demo");
+    fireEvent.change(pick, { target: { value: "m1" } });
+    expect(
+      screen.getByRole("link", { name: "Print (PDF)" }).getAttribute("href"),
+    ).toMatch(
+      /\/payroll\/ledger\/export\?date_from=.*&subject_id=m1&lang=en&format=pdf$/,
+    );
   });
 });

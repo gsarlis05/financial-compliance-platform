@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useFixedAssets } from "../api/assets";
+import { useEmployees } from "../api/payroll";
 import { useFullLedger, useFullLedgerExport } from "../api/fullLedger";
 import { useBankAccounts, useCounterparties, useVatCodes } from "../api/hooks";
 import {
@@ -28,6 +29,7 @@ export const LEDGER_TABS: [Tab, MessageKey][] = [
   ["bank", "ldg.bank"],
   ["vat", "ldg.vat"],
   ["fixed-asset", "ldg.asset"],
+  ["employee", "ldg.employee"],
 ];
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -85,7 +87,10 @@ export function LedgersPage() {
     >
       <p className="muted">{t("ldg.intro")}</p>
       <div role="tablist" aria-label={t("ldg.title")} className="segmented">
-        {LEDGER_TABS.map(([key, label]) => (
+        {LEDGER_TABS.filter(
+          // The employee ledger is by period only (pay runs are not posted journals).
+          ([key]) => !(posting && key === "employee"),
+        ).map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -164,6 +169,7 @@ function SubjectPicker({
   const banks = useBankAccounts();
   const codes = useVatCodes();
   const assets = useFixedAssets(asOf);
+  const employees = useEmployees(kind === "employee");
   const options: [string, string][] =
     kind === "customer" || kind === "vendor"
       ? (parties.data ?? [])
@@ -178,7 +184,9 @@ function SubjectPicker({
               c.id,
               `${c.code} · ${locale === "el" && c.name_el ? c.name_el : c.name}`,
             ])
-          : (assets.data ?? []).map((a) => [a.id, `${a.code} · ${a.name}`]);
+          : kind === "employee"
+            ? (employees.data ?? []).map((e) => [e.id, `${e.code} · ${e.name}`])
+            : (assets.data ?? []).map((a) => [a.id, `${a.code} · ${a.name}`]);
   return (
     <label>
       {t("ldg.subject")}

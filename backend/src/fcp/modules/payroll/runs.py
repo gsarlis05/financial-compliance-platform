@@ -322,7 +322,7 @@ def _status(entry: JournalEntry | None) -> str:
     return "REVERSED" if entry.reversed_by_entry_id is not None else str(entry.status)
 
 
-def _views(found: list[PayRun]) -> list[RunView]:
+def run_views(found: list[PayRun]) -> list[RunView]:
     payments = list(PayRunPayment.objects.filter(run__in=found).order_by("created_at"))
     entries = _entries([r.entry_id for r in found] + [p.entry_id for p in payments])
     by_run: dict[UUID, list[PaymentView]] = defaultdict(list)
@@ -344,7 +344,7 @@ def runs(ctx: WorkspaceContext, entity_id: UUID) -> list[RunView]:
         .prefetch_related("lines__employee")
         .order_by("-month", "-created_at")
     )
-    return _views(found)
+    return run_views(found)
 
 
 def run(ctx: WorkspaceContext, entity_id: UUID, run_id: UUID) -> RunView:
@@ -356,7 +356,7 @@ def run(ctx: WorkspaceContext, entity_id: UUID, run_id: UUID) -> RunView:
     )
     if found is None:
         raise NotFoundError("Pay run not found.")
-    return _views([found])[0]
+    return run_views([found])[0]
 
 
 def _cancel(obj: PayRun | PayRunPayment) -> None:
@@ -373,7 +373,7 @@ def _release(entity_id: UUID, first: date) -> None:
     )
     if current is None:
         return
-    view = _views([current])[0]
+    view = run_views([current])[0]
     if view.live:
         where = f" as {view.entry_ref}" if view.entry_ref else ""
         raise ConflictError(

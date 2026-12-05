@@ -175,15 +175,17 @@ function PostedJournalView({
             · {row.journal} · {row.journal_name} · {statusText(row, t)}
           </p>
           <nav className="actions" aria-label={t("pjn.ledgers")}>
-            {LEDGER_TABS.map(([kind, label]) => (
-              <Link
-                key={kind}
-                className="button"
-                to={`${root}/ledgers?kind=${kind}&posting=${row.key}&no=${row.no}`}
-              >
-                {t(label)}
-              </Link>
-            ))}
+            {LEDGER_TABS.filter(([kind]) => kind !== "employee").map(
+              ([kind, label]) => (
+                <Link
+                  key={kind}
+                  className="button"
+                  to={`${root}/ledgers?kind=${kind}&posting=${row.key}&no=${row.no}`}
+                >
+                  {t(label)}
+                </Link>
+              ),
+            )}
           </nav>
           {row.items.map((entry) => (
             <PostedEntry key={entry.id} entry={entry} />

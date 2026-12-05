@@ -7,18 +7,23 @@ professional has verified it.
 
 from datetime import date
 from decimal import Decimal
+from typing import Any, Literal
 from uuid import UUID
 
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 from ninja import Field, Query, Router, Schema, Status
 
 from fcp.core import reviews
 from fcp.core.api.permissions import requires
+from fcp.core.export import book as export_book
+from fcp.core.export.book import Lang
+from fcp.modules.audit_log.api import record as audit
+from fcp.modules.ledger.api import BookOut, book_out
 from fcp.modules.taxrules.api import PayrollRules
-from fcp.modules.tenancy.api import workspace_ctx
+from fcp.modules.tenancy.api import WorkspaceContext, workspace_ctx
 
-from . import runs, services
+from . import payslips, reports, runs, services
 from .calc import Pay, Payslip, income_tax
 from .models import Employee, PayRunLine
 from .runs import LineRequest, RunPreview, RunView
@@ -497,3 +502,125 @@ def prepare_payment(
                                 bank_account_id=payload.bank_account_id,
                                 paid_on=payload.paid_on)  # fmt: skip
     return Status(201, _run_out(view))
+
+
+# --- payslips, employee ledger and the monthly return figures (#299) ---------------------------
+
+EXPORT_TYPES = {
+    "pdf": "application/pdf",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "csv": "text/csv; charset=utf-8",
+}
+
+
+def _file(content: str | bytes, fmt: str, filename: str) -> HttpResponse:
+    response = HttpResponse(content, content_type=EXPORT_TYPES[fmt])
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+def _exported(ctx: WorkspaceContext, entity_id: UUID, what: str, filename: str,
+              **changes: object) -> None:  # fmt: skip
+    audit(tenant_id=ctx.tenant.id, actor_user_id=ctx.user.id, action="payroll.exported",
+          subject_type="report", subject_id=what, entity_id=entity_id,
+          changes={"filename": filename, **{k: str(v) for k, v in changes.items()}})  # fmt: skip
+
+
+def _render(book: export_book.Book, fmt: str, lang: Lang) -> str | bytes:
+    generated = timezone.localtime()
+    if fmt == "csv":
+        return export_book.to_csv(book, lang)
+    if fmt == "xlsx":
+        return export_book.to_xlsx(book, lang, generated=generated)
+    return export_book.to_pdf(book, lang, generated=generated)
+
+
+class PayslipQuery(Schema):
+    employee_id: UUID | None = Field(default=None, description="One employee; default: all")
+    lang: Lang = "en"
+
+
+@router.get(f"{BASE}/runs/{{uuid:run_id}}/payslips")
+@requires("payroll.read")
+def run_payslips(
+    request: HttpRequest, slug: str, entity_id: UUID, run_id: UUID, q: Query[PayslipQuery]
+) -> HttpResponse:
+    """The payslips of a pay run (one page each) or of one employee, as a PDF; audited."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    pdf, filename = payslips.payslips_pdf(ctx, entity_id, run_id, employee_id=q.employee_id,
+                                          lang=q.lang, generated=timezone.localtime())  # fmt: skip
+    _exported(ctx, entity_id, "payslips", filename, run=run_id, employee=q.employee_id or "all")
+    return _file(pdf, "pdf", filename)
+
+
+class EmployeeLedgerQuery(Schema):
+    date_from: date
+    date_to: date
+    subject_id: UUID | None = Field(default=None, description="One employee; default: all")
+    lang: Lang = "en"
+
+
+class EmployeeLedgerExportQuery(EmployeeLedgerQuery):
+    format: Literal["pdf", "xlsx", "csv"] = "pdf"
+
+
+def _ledger_book(ctx: WorkspaceContext, entity_id: UUID, q: EmployeeLedgerQuery) -> Any:
+    return reports.employee_ledger(ctx, entity_id, date_from=q.date_from, date_to=q.date_to,
+                                   employee_id=q.subject_id, lang=q.lang)  # fmt: skip
+
+
+@router.get(f"{BASE}/ledger", response=BookOut)
+@requires("payroll.read")
+def employee_ledger(
+    request: HttpRequest, slug: str, entity_id: UUID, q: Query[EmployeeLedgerQuery]
+) -> BookOut:
+    """The employee ledger for a period: net pay owed by posted pay runs and paid by posted
+    net-pay payments, with each employee's balance still owed."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return book_out(_ledger_book(ctx, entity_id, q))
+
+
+@router.get(f"{BASE}/ledger/export")
+@requires("payroll.read")
+def export_employee_ledger(
+    request: HttpRequest, slug: str, entity_id: UUID, q: Query[EmployeeLedgerExportQuery]
+) -> HttpResponse:
+    """The employee ledger as a PDF to print, XLSX or CSV; audited."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    book = _ledger_book(ctx, entity_id, q)
+    filename = f"employee-ledger-{q.date_from.isoformat()}-{q.date_to.isoformat()}.{q.format}"
+    _exported(ctx, entity_id, "employee_ledger", filename, subject=q.subject_id or "all")
+    return _file(_render(book, q.format, q.lang), q.format, filename)
+
+
+class FiguresQuery(Schema):
+    month: date = Field(description="Any day of the month")
+    lang: Lang = "en"
+
+
+class FiguresExportQuery(FiguresQuery):
+    format: Literal["pdf", "xlsx", "csv"] = "pdf"
+
+
+@router.get(f"{BASE}/figures", response=BookOut)
+@requires("payroll.read")
+def monthly_figures(
+    request: HttpRequest, slug: str, entity_id: UUID, q: Query[FiguresQuery]
+) -> BookOut:
+    """The month's figures for the Social Insurance and income tax returns, from its pay run.
+    Shown and exported only: nothing is submitted."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return book_out(reports.monthly_figures(ctx, entity_id, q.month, q.lang))
+
+
+@router.get(f"{BASE}/figures/export")
+@requires("payroll.read")
+def export_monthly_figures(
+    request: HttpRequest, slug: str, entity_id: UUID, q: Query[FiguresExportQuery]
+) -> HttpResponse:
+    """The month's return figures as a PDF, XLSX or CSV; audited. Nothing is submitted."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    book = reports.monthly_figures(ctx, entity_id, q.month, q.lang)
+    filename = f"payroll-figures-{q.month:%Y-%m}.{q.format}"
+    _exported(ctx, entity_id, "payroll_figures", filename, month=f"{q.month:%Y-%m}")
+    return _file(_render(book, q.format, q.lang), q.format, filename)
