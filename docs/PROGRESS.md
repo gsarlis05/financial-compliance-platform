@@ -9,6 +9,9 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Posted entry notice** (2026-12-05, #295): an entry already edited or reversed says it was
+corrected, and a reversal says it cancels another entry, instead of offering an edit.
+
 **Posted journals like G/L registers** (2026-12-05, #291): the list shows No., creation date and
 time, user, source code (PURCHASES, SALES, BANK, GENJNL, SPLIT, IMPORT, SYSTEM), journal, and
 from/to entry no. as links; the journal line shows the account's name under its number.

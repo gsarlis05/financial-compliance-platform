@@ -608,6 +608,25 @@ describe("EntryActions (AC-F2)", () => {
       ),
     );
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    // It says it was corrected, not that it can still be edited (#295).
+    expect(screen.getByText(/already been corrected/)).toBeInTheDocument();
+    expect(screen.queryByText(/Edit it to send/)).not.toBeInTheDocument();
+  });
+
+  it("a reversal says it cancels another entry (#295)", () => {
+    render(
+      wrap(
+        <EntryActions
+          entry={{ ...posted, entry_type: "REVERSAL" }}
+          myId="u1"
+          onAct={vi.fn()}
+        />,
+      ),
+    );
+    expect(
+      screen.getByText(/cancels another posted entry/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("the preparer cannot approve their own entry", () => {
