@@ -29,6 +29,7 @@ TEXT: dict[str, dict[str, Any]] = json.loads(
     resources.files(__package__).joinpath("report_text.json").read_text("utf-8")
 )["payslip"]
 ZERO = Decimal("0.00")
+SMALL, RULE, PAD = 7.5, 0.5, 1.5  # fcp-lint: allow-float (PDF layout, not an amount)
 
 
 @dataclass(frozen=True)
@@ -78,7 +79,7 @@ def to_pdf(  # noqa: PLR0915 (one page laid out top to bottom)
     regular, bold = pdf_fonts()
     t = TEXT[lang]
     body = ParagraphStyle("body", fontName=regular, fontSize=9, leading=12)
-    small = ParagraphStyle("small", fontName=regular, fontSize=7.5, leading=10,
+    small = ParagraphStyle("small", fontName=regular, fontSize=SMALL, leading=10,
                            textColor=colors.HexColor("#555555"))  # fmt: skip
     title_style = ParagraphStyle("title", fontName=bold, fontSize=15, leading=19)
 
@@ -91,17 +92,17 @@ def to_pdf(  # noqa: PLR0915 (one page laid out top to bottom)
     if not rules.get("verified"):
         rules_text += " " + t["pending"]
 
-    def table(rows: list[list[str]], widths: list[float], bold_rows: tuple[int, ...] = ()) -> Any:
+    def table(rows: list[list[str]], widths: list[int], bold_rows: tuple[int, ...] = ()) -> Any:
         tbl = Table(rows, colWidths=[w * mm for w in widths])
         tbl.setStyle(TableStyle([
             ("FONT", (0, 0), (-1, -1), regular, 9),
             ("FONT", (0, 0), (-1, 0), bold, 9),
-            ("LINEBELOW", (0, 0), (-1, 0), 0.5, colors.black),
+            ("LINEBELOW", (0, 0), (-1, 0), RULE, colors.black),
             ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
-            ("TOPPADDING", (0, 0), (-1, -1), 1.5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5),
+            ("TOPPADDING", (0, 0), (-1, -1), PAD),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), PAD),
             *[("FONT", (0, r), (-1, r), bold, 9) for r in bold_rows],
-            *[("LINEABOVE", (0, r), (-1, r), 0.5, colors.black) for r in bold_rows],
+            *[("LINEABOVE", (0, r), (-1, r), RULE, colors.black) for r in bold_rows],
         ]))  # fmt: skip
         return tbl
 
