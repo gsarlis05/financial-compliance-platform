@@ -63,6 +63,7 @@ export function PayrollPage() {
           onClick={() => {
             setAdding(true);
             setChosen(null);
+            setTab("employees");
           }}
         >
           {t("pay.add")}
