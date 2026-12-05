@@ -6,66 +6,263 @@
       "id": "CY:PAY:2025",
       "effective_from": "2025-01-01",
       "effective_to": "2025-12-31",
-      "insurable_ceiling": {"monthly": "5551.00", "weekly": "1281.00", "annual": "66612.00"},
+      "insurable_ceiling": {
+        "monthly": "5551.00",
+        "weekly": "1281.00",
+        "annual": "66612.00"
+      },
       "ghs_annual_cap": "180000.00",
       "contributions": [
-        {"code": "SI", "payer": "EMPLOYEE", "rate": "0.088", "base": "INSURABLE"},
-        {"code": "SI", "payer": "EMPLOYER", "rate": "0.088", "base": "INSURABLE"},
-        {"code": "GHS", "payer": "EMPLOYEE", "rate": "0.0265", "base": "GHS"},
-        {"code": "GHS", "payer": "EMPLOYER", "rate": "0.029", "base": "GHS"},
-        {"code": "COHESION", "payer": "EMPLOYER", "rate": "0.02", "base": "TOTAL"},
-        {"code": "REDUNDANCY", "payer": "EMPLOYER", "rate": "0.012", "base": "INSURABLE"},
-        {"code": "HRDF", "payer": "EMPLOYER", "rate": "0.005", "base": "INSURABLE"},
-        {"code": "HOLIDAY", "payer": "EMPLOYER", "rate": "0.08", "base": "INSURABLE", "unless_exempt": true}
+        {
+          "code": "SI",
+          "payer": "EMPLOYEE",
+          "rate": "0.088",
+          "base": "INSURABLE"
+        },
+        {
+          "code": "SI",
+          "payer": "EMPLOYER",
+          "rate": "0.088",
+          "base": "INSURABLE"
+        },
+        {
+          "code": "GHS",
+          "payer": "EMPLOYEE",
+          "rate": "0.0265",
+          "base": "GHS"
+        },
+        {
+          "code": "GHS",
+          "payer": "EMPLOYER",
+          "rate": "0.029",
+          "base": "GHS"
+        },
+        {
+          "code": "COHESION",
+          "payer": "EMPLOYER",
+          "rate": "0.02",
+          "base": "TOTAL"
+        },
+        {
+          "code": "REDUNDANCY",
+          "payer": "EMPLOYER",
+          "rate": "0.012",
+          "base": "INSURABLE"
+        },
+        {
+          "code": "HRDF",
+          "payer": "EMPLOYER",
+          "rate": "0.005",
+          "base": "INSURABLE"
+        },
+        {
+          "code": "HOLIDAY",
+          "payer": "EMPLOYER",
+          "rate": "0.08",
+          "base": "INSURABLE",
+          "unless_exempt": true
+        }
       ],
       "income_tax_bands": [
-        {"up_to": "19500", "rate": "0"},
-        {"up_to": "28000", "rate": "0.20"},
-        {"up_to": "36300", "rate": "0.25"},
-        {"up_to": "60000", "rate": "0.30"},
-        {"up_to": null, "rate": "0.35"}
+        {
+          "up_to": "19500",
+          "rate": "0"
+        },
+        {
+          "up_to": "28000",
+          "rate": "0.20"
+        },
+        {
+          "up_to": "36300",
+          "rate": "0.25"
+        },
+        {
+          "up_to": "60000",
+          "rate": "0.30"
+        },
+        {
+          "up_to": null,
+          "rate": "0.35"
+        }
       ],
-      "tax_deductible_contributions": ["SI", "GHS"],
+      "tax_deductible_contributions": [
+        "SI",
+        "GHS"
+      ],
       "thirteenth_salary_own_ceiling": true,
-      "verification_note": "Ceiling, contribution rates and the bands in force before the 2026 reform, from professional summaries; to be confirmed with the Social Insurance Services, the HIO and the Tax Department (#297). The 13th salary is insured as its own period with the monthly ceiling: to be checked.",
+      "verification_note": "Ceiling, contribution rates and the bands in force before the 2026 reform, from professional summaries; to be confirmed with the Social Insurance Services, the HIO and the Tax Department (#297). The 13th salary is insured as its own period with the monthly ceiling: to be checked. Provident fund (#305): contributions deductible up to 10% of remuneration and, with SI and GHS, up to one-fifth of income, from professional summaries (PwC, KPMG); the fund must be approved. Benefits in kind are taxable income; whether they also count for social insurance and GHS is not confirmed by the sources, so they are added to taxable income only.",
       "sources": [
-        {"publisher": "KPMG Cyprus", "title": "Amendment to the maximum amount of insurable earnings for 2025", "url": "https://kpmg.com/cy/en/insights/tax-alerts/amendment-to-the-maximum-amount-of-insurable-earnings-for-2025.html", "note": "Ceiling EUR 1,281 a week, 5,551 a month, 66,612 a year; cites the Social Insurance Services announcement of 2 January 2025; contribution table"},
-        {"publisher": "Eurofast", "title": "Payroll Guide 2025 Cyprus", "url": "https://eurofast.eu/wp-content/uploads/2025/02/PayrollGuide-2025_Cyprus.pdf", "note": "Same ceiling; summary, not the legal text"},
-        {"publisher": "Eurofast", "title": "Cyprus: the 13th and 14th salary in the private sector", "url": "https://eurofast.eu/cyprus-the-13th-14th-salary-in-private-sector/", "note": "13th salary declared separately; Social Cohesion and GHS on actual earnings"}
-      ]
+        {
+          "publisher": "KPMG Cyprus",
+          "title": "Amendment to the maximum amount of insurable earnings for 2025",
+          "url": "https://kpmg.com/cy/en/insights/tax-alerts/amendment-to-the-maximum-amount-of-insurable-earnings-for-2025.html",
+          "note": "Ceiling EUR 1,281 a week, 5,551 a month, 66,612 a year; cites the Social Insurance Services announcement of 2 January 2025; contribution table"
+        },
+        {
+          "publisher": "Eurofast",
+          "title": "Payroll Guide 2025 Cyprus",
+          "url": "https://eurofast.eu/wp-content/uploads/2025/02/PayrollGuide-2025_Cyprus.pdf",
+          "note": "Same ceiling; summary, not the legal text"
+        },
+        {
+          "publisher": "Eurofast",
+          "title": "Cyprus: the 13th and 14th salary in the private sector",
+          "url": "https://eurofast.eu/cyprus-the-13th-14th-salary-in-private-sector/",
+          "note": "13th salary declared separately; Social Cohesion and GHS on actual earnings"
+        },
+        {
+          "publisher": "PwC Worldwide Tax Summaries",
+          "title": "Cyprus: Individual - Deductions",
+          "url": "https://taxsummaries.pwc.com/cyprus/individual/deductions",
+          "note": "Life insurance, social insurance, provident/pension fund, medical fund and similar contributions deductible up to one-fifth of income; pension or provident fund contributions up to 10% of remuneration; benefits in kind are income of salaried individuals"
+        },
+        {
+          "publisher": "KPMG Cyprus",
+          "title": "Cyprus Tax Card 2025",
+          "url": "https://assets.kpmg.com/content/dam/kpmg/cy/pdf/2025/cyprus-tax-card-2025-en.pdf",
+          "note": "The one-fifth limit on deductible contributions"
+        }
+      ],
+      "contribution_deduction_cap": "0.2",
+      "provident_fund_deduction_cap": "0.1",
+      "benefits_in_kind_bases": []
     },
     {
       "id": "CY:PAY:2026",
       "effective_from": "2026-01-01",
       "effective_to": null,
-      "insurable_ceiling": {"monthly": "5742.00", "weekly": "1325.00", "annual": "68904.00"},
+      "insurable_ceiling": {
+        "monthly": "5742.00",
+        "weekly": "1325.00",
+        "annual": "68904.00"
+      },
       "ghs_annual_cap": "180000.00",
       "contributions": [
-        {"code": "SI", "payer": "EMPLOYEE", "rate": "0.088", "base": "INSURABLE"},
-        {"code": "SI", "payer": "EMPLOYER", "rate": "0.088", "base": "INSURABLE"},
-        {"code": "GHS", "payer": "EMPLOYEE", "rate": "0.0265", "base": "GHS"},
-        {"code": "GHS", "payer": "EMPLOYER", "rate": "0.029", "base": "GHS"},
-        {"code": "COHESION", "payer": "EMPLOYER", "rate": "0.02", "base": "TOTAL"},
-        {"code": "REDUNDANCY", "payer": "EMPLOYER", "rate": "0.012", "base": "INSURABLE"},
-        {"code": "HRDF", "payer": "EMPLOYER", "rate": "0.005", "base": "INSURABLE"},
-        {"code": "HOLIDAY", "payer": "EMPLOYER", "rate": "0.08", "base": "INSURABLE", "unless_exempt": true}
+        {
+          "code": "SI",
+          "payer": "EMPLOYEE",
+          "rate": "0.088",
+          "base": "INSURABLE"
+        },
+        {
+          "code": "SI",
+          "payer": "EMPLOYER",
+          "rate": "0.088",
+          "base": "INSURABLE"
+        },
+        {
+          "code": "GHS",
+          "payer": "EMPLOYEE",
+          "rate": "0.0265",
+          "base": "GHS"
+        },
+        {
+          "code": "GHS",
+          "payer": "EMPLOYER",
+          "rate": "0.029",
+          "base": "GHS"
+        },
+        {
+          "code": "COHESION",
+          "payer": "EMPLOYER",
+          "rate": "0.02",
+          "base": "TOTAL"
+        },
+        {
+          "code": "REDUNDANCY",
+          "payer": "EMPLOYER",
+          "rate": "0.012",
+          "base": "INSURABLE"
+        },
+        {
+          "code": "HRDF",
+          "payer": "EMPLOYER",
+          "rate": "0.005",
+          "base": "INSURABLE"
+        },
+        {
+          "code": "HOLIDAY",
+          "payer": "EMPLOYER",
+          "rate": "0.08",
+          "base": "INSURABLE",
+          "unless_exempt": true
+        }
       ],
       "income_tax_bands": [
-        {"up_to": "22000", "rate": "0"},
-        {"up_to": "32000", "rate": "0.20"},
-        {"up_to": "42000", "rate": "0.25"},
-        {"up_to": "72000", "rate": "0.30"},
-        {"up_to": null, "rate": "0.35"}
+        {
+          "up_to": "22000",
+          "rate": "0"
+        },
+        {
+          "up_to": "32000",
+          "rate": "0.20"
+        },
+        {
+          "up_to": "42000",
+          "rate": "0.25"
+        },
+        {
+          "up_to": "72000",
+          "rate": "0.30"
+        },
+        {
+          "up_to": null,
+          "rate": "0.35"
+        }
       ],
-      "tax_deductible_contributions": ["SI", "GHS"],
+      "tax_deductible_contributions": [
+        "SI",
+        "GHS"
+      ],
       "thirteenth_salary_own_ceiling": true,
-      "verification_note": "2026 ceiling and the bands of the 2026 tax reform (Laws 244(I)/2025 and 245(I)/2025), from professional summaries; to be confirmed with the Social Insurance Services, the HIO and the Tax Department (#297). The reform's new family and housing deductions are not applied. The 13th salary is insured as its own period with the monthly ceiling: to be checked.",
+      "verification_note": "2026 ceiling and the bands of the 2026 tax reform (Laws 244(I)/2025 and 245(I)/2025), from professional summaries; to be confirmed with the Social Insurance Services, the HIO and the Tax Department (#297). The reform's new family and housing deductions are not applied. The 13th salary is insured as its own period with the monthly ceiling: to be checked. Provident fund (#305): contributions deductible up to 10% of remuneration and, with SI and GHS, up to one-fifth of income, from professional summaries (PwC, KPMG, Zeno Legal); the fund must be approved. Benefits in kind are taxable income; whether they also count for social insurance and GHS is not confirmed by the sources, so they are added to taxable income only.",
       "sources": [
-        {"publisher": "KPMG Cyprus", "title": "Amendment to the maximum amount of insurable earnings for 2026", "url": "https://kpmg.com/cy/en/insights/tax-alerts/amendment-to-the-maximum-amount-of-insurable-earnings-for-2026.html", "note": "Ceiling EUR 1,325 a week, 5,742 a month, 68,904 a year; SI 8.8% each, Redundancy 1.2%, HRDF 0.5% (capped), Social Cohesion 2% (no cap)"},
-        {"publisher": "University of Cyprus, Human Resources", "title": "Deductions and contributions table from 1.1.2026", "url": "https://www.ucy.ac.cy/hr/wp-content/uploads/sites/253/2026/01/Deductions_Contributions_Table_1.1.26_Y1.pdf", "note": "An employer's own 2026 table of deduction and contribution rates"},
-        {"publisher": "Savva & Co", "title": "Cyprus income tax rates 2026: bands and worked examples", "url": "https://www.savvacyprus.com/cyprus-personal-income-tax-rates-2026/", "note": "Bands 0% to 22,000; 20% to 32,000; 25% to 42,000; 30% to 72,000; 35% above; summary, not the legal text"},
-        {"publisher": "Eurofast", "title": "Cyprus: the 13th and 14th salary in the private sector", "url": "https://eurofast.eu/cyprus-the-13th-14th-salary-in-private-sector/", "note": "13th salary declared separately; Social Cohesion and GHS on actual earnings"}
-      ]
+        {
+          "publisher": "KPMG Cyprus",
+          "title": "Amendment to the maximum amount of insurable earnings for 2026",
+          "url": "https://kpmg.com/cy/en/insights/tax-alerts/amendment-to-the-maximum-amount-of-insurable-earnings-for-2026.html",
+          "note": "Ceiling EUR 1,325 a week, 5,742 a month, 68,904 a year; SI 8.8% each, Redundancy 1.2%, HRDF 0.5% (capped), Social Cohesion 2% (no cap)"
+        },
+        {
+          "publisher": "University of Cyprus, Human Resources",
+          "title": "Deductions and contributions table from 1.1.2026",
+          "url": "https://www.ucy.ac.cy/hr/wp-content/uploads/sites/253/2026/01/Deductions_Contributions_Table_1.1.26_Y1.pdf",
+          "note": "An employer's own 2026 table of deduction and contribution rates"
+        },
+        {
+          "publisher": "Savva & Co",
+          "title": "Cyprus income tax rates 2026: bands and worked examples",
+          "url": "https://www.savvacyprus.com/cyprus-personal-income-tax-rates-2026/",
+          "note": "Bands 0% to 22,000; 20% to 32,000; 25% to 42,000; 30% to 72,000; 35% above; summary, not the legal text"
+        },
+        {
+          "publisher": "Eurofast",
+          "title": "Cyprus: the 13th and 14th salary in the private sector",
+          "url": "https://eurofast.eu/cyprus-the-13th-14th-salary-in-private-sector/",
+          "note": "13th salary declared separately; Social Cohesion and GHS on actual earnings"
+        },
+        {
+          "publisher": "PwC Worldwide Tax Summaries",
+          "title": "Cyprus: Individual - Deductions",
+          "url": "https://taxsummaries.pwc.com/cyprus/individual/deductions",
+          "note": "Life insurance, social insurance, provident/pension fund, medical fund and similar contributions deductible up to one-fifth of income; pension or provident fund contributions up to 10% of remuneration; benefits in kind are income of salaried individuals"
+        },
+        {
+          "publisher": "KPMG Cyprus",
+          "title": "Cyprus Tax Card 2025",
+          "url": "https://assets.kpmg.com/content/dam/kpmg/cy/pdf/2025/cyprus-tax-card-2025-en.pdf",
+          "note": "The one-fifth limit on deductible contributions"
+        },
+        {
+          "publisher": "Zeno Legal",
+          "title": "Cyprus personal tax deductions 2026",
+          "url": "https://www.zenolegal.com/resources/cyprus-personal-tax-deductions-2026",
+          "note": "The combined ceiling of 20% of taxable income in 2026; approved occupational funds only; employer contributions generally not taxed on the employee"
+        }
+      ],
+      "contribution_deduction_cap": "0.2",
+      "provident_fund_deduction_cap": "0.1",
+      "benefits_in_kind_bases": []
     }
   ]
 }

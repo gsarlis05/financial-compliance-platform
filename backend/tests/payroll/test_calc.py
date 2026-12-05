@@ -24,7 +24,7 @@ from fcp.modules.payroll.calc import (
     thirteenth_salary,
     year_at_salary,
 )
-from fcp.modules.taxrules.payroll_rules import PayrollRules, parse
+from fcp.modules.taxrules.payroll_rules import PayrollRules, parse, parse_extras
 
 D = Decimal
 
@@ -38,7 +38,8 @@ def rules(set_id: str) -> PayrollRules:
     end = date.fromisoformat(r["effective_to"]) if r["effective_to"] else None
     return PayrollRules(r["id"], "CY", date.fromisoformat(r["effective_from"]), end, monthly,
                         annual, ghs, contributions, bands, deductible, own, False,
-                        r["verification_note"], tuple(r["sources"]))  # fmt: skip
+                        r["verification_note"], tuple(r["sources"]),
+                        *parse_extras(r["id"], r))  # fmt: skip
 
 
 R26, R25 = rules("CY:PAY:2026"), rules("CY:PAY:2025")

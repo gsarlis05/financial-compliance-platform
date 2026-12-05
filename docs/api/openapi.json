@@ -6078,6 +6078,99 @@
         "title": "DecisionIn",
         "type": "object"
       },
+      "DeductionIn": {
+        "properties": {
+          "amount": {
+            "description": "The year's amount, e.g. 1000.00",
+            "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "kind": {
+            "pattern": "^(CHILDREN|HOUSING_INTEREST|RENT|GREEN|HOME_INSURANCE|OTHER)$",
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "amount"
+        ],
+        "title": "DeductionIn",
+        "type": "object"
+      },
+      "DeductionOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "note"
+        ],
+        "title": "DeductionOut",
+        "type": "object"
+      },
+      "DeductionsIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeductionIn"
+            },
+            "maxItems": 6,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "DeductionsIn",
+        "type": "object"
+      },
+      "DeductionsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeductionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "items",
+          "total"
+        ],
+        "title": "DeductionsOut",
+        "type": "object"
+      },
       "DefaultsIn": {
         "properties": {
           "template": {
@@ -6772,6 +6865,13 @@
       },
       "EmployeeIn": {
         "properties": {
+          "benefits_in_kind": {
+            "default": "0.00",
+            "description": "Benefits in kind a month, as valued",
+            "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+            "title": "Benefits In Kind",
+            "type": "string"
+          },
           "code": {
             "maxLength": 20,
             "minLength": 1,
@@ -6806,6 +6906,20 @@
             "maxLength": 200,
             "minLength": 1,
             "title": "Name",
+            "type": "string"
+          },
+          "provident_employee_rate": {
+            "default": "0",
+            "description": "Provident fund, employee: e.g. 0.05 for 5%",
+            "pattern": "^0(\\.\\d{1,4})?$",
+            "title": "Provident Employee Rate",
+            "type": "string"
+          },
+          "provident_employer_rate": {
+            "default": "0",
+            "description": "Provident fund, employer: e.g. 0.05 for 5%",
+            "pattern": "^0(\\.\\d{1,4})?$",
+            "title": "Provident Employer Rate",
             "type": "string"
           },
           "social_insurance_no": {
@@ -6938,6 +7052,10 @@
       },
       "EmployeeOut": {
         "properties": {
+          "benefits_in_kind": {
+            "title": "Benefits In Kind",
+            "type": "string"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -6971,6 +7089,14 @@
             "title": "Name",
             "type": "string"
           },
+          "provident_employee_rate": {
+            "title": "Provident Employee Rate",
+            "type": "string"
+          },
+          "provident_employer_rate": {
+            "title": "Provident Employer Rate",
+            "type": "string"
+          },
           "social_insurance_no": {
             "title": "Social Insurance No",
             "type": "string"
@@ -6999,7 +7125,10 @@
           "social_insurance_no",
           "tax_id",
           "thirteenth_salary",
-          "holiday_fund_exempt"
+          "holiday_fund_exempt",
+          "provident_employee_rate",
+          "provident_employer_rate",
+          "benefits_in_kind"
         ],
         "title": "EmployeeOut",
         "type": "object"
@@ -14591,6 +14720,19 @@
       },
       "PayMonthQuery": {
         "properties": {
+          "benefits": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Benefits in kind; default: the employee's",
+            "title": "Benefits"
+          },
           "bonus": {
             "default": "0",
             "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
@@ -14681,6 +14823,19 @@
       },
       "PayRunLineIn": {
         "properties": {
+          "benefits": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Benefits in kind; default: the employee's",
+            "title": "Benefits"
+          },
           "bonus": {
             "default": "0",
             "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
@@ -14740,6 +14895,12 @@
             },
             "title": "Assumed Months",
             "type": "array"
+          },
+          "benefits": {
+            "default": "0.00",
+            "description": "Benefits in kind: taxable, not cash",
+            "title": "Benefits",
+            "type": "string"
           },
           "bonus": {
             "title": "Bonus",
@@ -14956,7 +15117,7 @@
             "title": "Employee Id"
           },
           "kind": {
-            "pattern": "^(NET|CONTRIBUTIONS|PAYE)$",
+            "pattern": "^(NET|CONTRIBUTIONS|PROVIDENT|PAYE)$",
             "title": "Kind",
             "type": "string"
           },
@@ -15382,6 +15543,12 @@
       },
       "PayslipOut": {
         "properties": {
+          "annual_deductions": {
+            "default": "0.00",
+            "description": "Personal deductions of the year",
+            "title": "Annual Deductions",
+            "type": "string"
+          },
           "annual_tax_estimate": {
             "title": "Annual Tax Estimate",
             "type": "string"
@@ -15401,6 +15568,12 @@
           "assumption": {
             "description": "What the calculation assumed about earlier months",
             "title": "Assumption",
+            "type": "string"
+          },
+          "benefits": {
+            "default": "0.00",
+            "description": "Benefits in kind: taxable, not cash",
+            "title": "Benefits",
             "type": "string"
           },
           "bonus": {
@@ -23088,6 +23261,21 @@
           "details"
         ],
         "title": "YearEndCheckOut",
+        "type": "object"
+      },
+      "YearQuery": {
+        "properties": {
+          "year": {
+            "maximum": 2100,
+            "minimum": 2000,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year"
+        ],
+        "title": "YearQuery",
         "type": "object"
       }
     },
@@ -38480,6 +38668,152 @@
         ]
       }
     },
+    "/api/w/{slug}/entities/{entity_id}/payroll/employees/{employee_id}/deductions": {
+      "get": {
+        "description": "The employee's personal tax deductions for a year, as declared: they lower the income PAYE\nis worked out on in the pay runs prepared afterwards.",
+        "operationId": "fcp_modules_payroll_api_employee_deductions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "employee_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Employee Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "title": "Year",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeductionsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Employee Deductions",
+        "tags": [
+          "payroll"
+        ]
+      },
+      "put": {
+        "description": "Replace the employee's personal deductions for the year; audited. Eligibility and limits\nare for the employer or adviser to check: they are not worked out here.",
+        "operationId": "fcp_modules_payroll_api_set_employee_deductions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "employee_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Employee Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "title": "Year",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeductionsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeductionsOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Set Employee Deductions",
+        "tags": [
+          "payroll"
+        ]
+      }
+    },
     "/api/w/{slug}/entities/{entity_id}/payroll/employees/{employee_id}/month": {
       "get": {
         "description": "One month's pay of one employee: contributions, PAYE and net, after the year's pay runs\n(a month without a pay run is assumed paid at the regular salary). Nothing is saved.",
@@ -38559,6 +38893,25 @@
               "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
               "title": "Thirteenth",
               "type": "string"
+            }
+          },
+          {
+            "description": "Benefits in kind; default: the employee's",
+            "in": "query",
+            "name": "benefits",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Benefits in kind; default: the employee's",
+              "title": "Benefits"
             }
           },
           {

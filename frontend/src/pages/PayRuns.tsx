@@ -19,9 +19,9 @@ import {
 import { FieldError, Loading, ProblemMessage } from "../components/common";
 import { useI18n } from "../i18n/I18n";
 import type { MessageKey } from "../i18n/messages";
-import { formatAmount } from "../money";
+import { formatAmount, sum } from "../money";
 
-const KINDS: PaymentKind[] = ["NET", "CONTRIBUTIONS", "PAYE"];
+const KINDS: PaymentKind[] = ["NET", "CONTRIBUTIONS", "PROVIDENT", "PAYE"];
 
 function thisMonth(): string {
   return new Date().toISOString().slice(0, 7);
@@ -294,6 +294,7 @@ function PreviewView({
                 <th scope="row">
                   {ln.employee_code} · {ln.employee_name}
                   <PartMonth line={ln} />
+                  <Benefits line={ln} />
                 </th>
                 {EDITABLE.map((f) => (
                   <td key={f} className="amount">
@@ -443,6 +444,7 @@ function RunView({ run }: { run: PayRun }) {
                 <th scope="row">
                   {ln.employee_code} · {ln.employee_name}
                   <PartMonth line={ln} />
+                  <Benefits line={ln} />
                 </th>
                 <td className="amount">{money(ln.gross)}</td>
                 <td className="amount">{money(ln.employee_contributions)}</td>
@@ -483,7 +485,11 @@ function RunView({ run }: { run: PayRun }) {
       {run.live && run.entry_status !== "POSTED" ? (
         <p className="muted">{t("pay.postFirst")}</p>
       ) : null}
-      {KINDS.map((kind) => (
+      {KINDS.filter(
+        (kind) =>
+          kind !== "PROVIDENT" ||
+          run.totals.by_code.some((c) => c.code === "PF"),
+      ).map((kind) => (
         <PaymentRow key={kind} run={run} kind={kind} />
       ))}
     </section>
@@ -505,13 +511,29 @@ function PartMonth({ line }: { line: RunLine }) {
   );
 }
 
+/** Benefits in kind of the month (#305): taxed, not paid in cash. */
+function Benefits({ line }: { line: RunLine }) {
+  const { t } = useI18n();
+  const money = useMoney();
+  if (!line.benefits || line.benefits === "0.00") return null;
+  return (
+    <span className="muted">
+      {" "}
+      · {t("pay.lineBenefits").replace("{amount}", money(line.benefits))}
+    </span>
+  );
+}
+
 function amountOf(run: PayRun, kind: PaymentKind): string {
   if (kind === "NET") return run.totals.net;
   if (kind === "PAYE") return run.totals.paye;
-  const total =
-    Number(run.totals.employee_contributions) +
-    Number(run.totals.employer_contributions);
-  return total.toFixed(2);
+  // The provident fund is paid to the fund on its own (#305); contributions are the rest.
+  const fund = kind === "PROVIDENT";
+  return sum(
+    run.totals.by_code
+      .filter((c) => (c.code === "PF") === fund)
+      .map((c) => c.total),
+  ).toFixed(2);
 }
 
 function PaymentRow({ run, kind }: { run: PayRun; kind: PaymentKind }) {

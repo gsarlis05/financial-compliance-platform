@@ -143,6 +143,7 @@ class Certificate:
     unposted: list[date] = field(default_factory=list)
     earnings: dict[str, Decimal] = field(default_factory=lambda: dict.fromkeys(EARNINGS, ZERO))
     gross: Decimal = ZERO
+    benefits: Decimal = ZERO  # benefits in kind (#305)
     deductions: dict[str, Decimal] = field(default_factory=dict)  # employee contributions
     employer: dict[str, Decimal] = field(default_factory=dict)
     paye: Decimal = ZERO
@@ -157,6 +158,7 @@ class Certificate:
         for key in EARNINGS:
             self.earnings[key] += getattr(line, key)
         self.gross += line.gross
+        self.benefits += line.benefits
         for c in line.contributions:
             into = self.deductions if c["payer"] == "EMPLOYEE" else self.employer
             into[c["code"]] = into.get(c["code"], ZERO) + Decimal(c["amount"])
@@ -229,7 +231,9 @@ def to_pdf(
         earnings = [[t["emoluments"], t["amount"]]]
         earnings += [[t[key], money(c.earnings[key])] for key in EARNINGS
                      if c.earnings[key] or key == "salary"]  # fmt: skip
-        earnings.append([t["gross"], money(c.gross)])
+        if c.benefits:
+            earnings.append([t["benefits"], money(c.benefits)])
+        earnings.append([t["gross"], money(c.gross + c.benefits)])
         deductions = [[t["deductions"], t["amount"]]]
         deductions += [[names.get(code, code), money(v)] for code, v in c.deductions.items()]
         deductions.append([t["paye"], money(c.paye)])

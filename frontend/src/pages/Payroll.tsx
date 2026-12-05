@@ -3,12 +3,16 @@
 // The rates are a dated rule set with its sources, pending a professional's verification; the
 // page says so. Nothing is submitted anywhere. Pay runs and their payments are a second tab (#298);
 // payslips, the monthly return figures (a third tab) and the employee ledger (Reports → Ledgers)
-// are #299; the year end (annual figures and certificates, a fourth tab) is #303.
+// are #299; the year end (annual figures and certificates, a fourth tab) is #303. A provident
+// fund, benefits in kind and the year's personal deductions are per employee (#305).
 import { useState } from "react";
 import {
+  type Deduction,
+  type DeductionKind,
   type Employee,
   type EmployeeInput,
   type MonthPay,
+  useDeductions,
   useEmployeeMutations,
   useEmployees,
   useMonthPay,
@@ -40,6 +44,9 @@ const EMPTY: EmployeeInput = {
   tax_id: "",
   thirteenth_salary: false,
   holiday_fund_exempt: false,
+  provident_employee_rate: "0",
+  provident_employer_rate: "0",
+  benefits_in_kind: "0.00",
 };
 
 /** "8.8%" from "0.088". */
@@ -180,6 +187,13 @@ function Money({ value }: { value: string }) {
   return <>{formatAmount(value, locale)}</>;
 }
 
+const DECIMAL = new Set([
+  "monthly_salary",
+  "provident_employee_rate",
+  "provident_employer_rate",
+  "benefits_in_kind",
+]);
+
 function EmployeeForm({
   initial,
   id,
@@ -200,7 +214,10 @@ function EmployeeForm({
       | "name"
       | "monthly_salary"
       | "social_insurance_no"
-      | "tax_id",
+      | "tax_id"
+      | "provident_employee_rate"
+      | "provident_employer_rate"
+      | "benefits_in_kind",
     label: MessageKey,
     max: number,
   ) => (
@@ -209,7 +226,7 @@ function EmployeeForm({
       <input
         value={form[field]}
         maxLength={max}
-        inputMode={field === "monthly_salary" ? "decimal" : undefined}
+        inputMode={DECIMAL.has(field) ? "decimal" : undefined}
         onChange={(e) => set({ [field]: e.target.value })}
       />
       <FieldError error={save.error} field={field} />
@@ -265,7 +282,11 @@ function EmployeeForm({
           />
           {t("pay.holidayExempt")}
         </label>
+        {text("provident_employee_rate", "pay.pfEmployee", 6)}
+        {text("provident_employer_rate", "pay.pfEmployer", 6)}
+        {text("benefits_in_kind", "pay.benefitsInKind", 13)}
       </div>
+      <p className="muted">{t("pay.pfHint")}</p>
       <ProblemMessage error={save.error} />
       <div className="actions">
         <button
@@ -336,6 +357,107 @@ function EmployeeView({ employee }: { employee: Employee }) {
       {pay.isPending && pay.fetchStatus !== "idle" ? <Loading /> : null}
       <ProblemMessage error={pay.error} />
       {pay.data ? <MonthView pay={pay.data} /> : null}
+      <DeductionsEditor
+        key={`${id}-${ask.month.slice(0, 4)}`}
+        employeeId={id}
+        year={Number(ask.month.slice(0, 4))}
+      />
+    </section>
+  );
+}
+
+type Rows = Record<DeductionKind, Deduction>;
+
+/** A row for every kind, with what is declared. */
+function declared(items: Deduction[]): Rows {
+  const rows = {} as Rows;
+  for (const kind of DEDUCTION_KINDS) {
+    rows[kind] = items.find((d) => d.kind === kind) ?? {
+      kind,
+      amount: "",
+      note: "",
+    };
+  }
+  return rows;
+}
+
+const DEDUCTION_KINDS: DeductionKind[] = [
+  "CHILDREN",
+  "HOUSING_INTEREST",
+  "RENT",
+  "GREEN",
+  "HOME_INSURANCE",
+  "OTHER",
+];
+
+/** The year's personal deductions as declared (#305): an amount per kind; eligibility and
+ * limits are for the user to check, the app does not decide them. */
+export function DeductionsEditor({
+  employeeId,
+  year,
+}: {
+  employeeId: string;
+  year: number;
+}) {
+  const { t } = useI18n();
+  const { query, save } = useDeductions(employeeId, year);
+  const [draft, setDraft] = useState<Rows | null>(null);
+  if (query.isPending) return <Loading />;
+  if (query.error) return <ProblemMessage error={query.error} />;
+  const rows = draft ?? declared(query.data.items);
+  const set = (kind: DeductionKind, patch: Partial<Deduction>) =>
+    setDraft({ ...rows, [kind]: { ...rows[kind], ...patch } });
+  const submit = () =>
+    save.mutate(
+      DEDUCTION_KINDS.map((kind) => rows[kind]).filter(
+        (d) => d.amount.trim() !== "",
+      ),
+      { onSuccess: () => setDraft(null) },
+    );
+  return (
+    <section aria-labelledby="pay-deductions">
+      <h3 id="pay-deductions">
+        {t("pay.deductions").replace("{year}", String(year))}
+      </h3>
+      <p className="muted">{t("pay.deductionsHint")}</p>
+      <table className="dense">
+        <tbody>
+          {DEDUCTION_KINDS.map((kind) => (
+            <tr key={kind}>
+              <th scope="row">{t(`pay.d.${kind}` as MessageKey)}</th>
+              <td>
+                <input
+                  aria-label={`${t(`pay.d.${kind}` as MessageKey)} ${t("pay.amount")}`}
+                  inputMode="decimal"
+                  value={rows[kind].amount}
+                  onChange={(e) => set(kind, { amount: e.target.value })}
+                />
+              </td>
+              <td>
+                <input
+                  aria-label={`${t(`pay.d.${kind}` as MessageKey)} ${t("pay.note")}`}
+                  maxLength={200}
+                  value={rows[kind].note}
+                  onChange={(e) => set(kind, { note: e.target.value })}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ProblemMessage error={save.error} />
+      <div className="actions">
+        <span>
+          {t("pay.deductionsTotal")} <Money value={query.data.total} />
+        </span>
+        <button
+          type="button"
+          disabled={!draft || save.isPending}
+          onClick={submit}
+        >
+          {t("pay.saveDeductions")}
+        </button>
+      </div>
     </section>
   );
 }
@@ -347,6 +469,7 @@ const NAMES: Record<string, MessageKey> = {
   REDUNDANCY: "pay.c.REDUNDANCY",
   HRDF: "pay.c.HRDF",
   HOLIDAY: "pay.c.HOLIDAY",
+  PF: "pay.c.PF",
 };
 
 export function MonthView({ pay }: { pay: MonthPay }) {
@@ -404,6 +527,17 @@ export function MonthView({ pay }: { pay: MonthPay }) {
               </td>
               <td />
             </tr>
+            {pay.benefits !== "0.00" ? (
+              <tr>
+                <td>{t("pay.benefits")}</td>
+                <td />
+                <td />
+                <td className="amount">
+                  <Money value={pay.benefits} />
+                </td>
+                <td />
+              </tr>
+            ) : null}
             {codes.map((code) => {
               const ee = line(code, "EMPLOYEE");
               const er = line(code, "EMPLOYER");
@@ -480,6 +614,12 @@ export function MonthView({ pay }: { pay: MonthPay }) {
             formatAmount(pay.annual_taxable_estimate, locale),
           )
           .replace("{tax}", formatAmount(pay.annual_tax_estimate, locale))}{" "}
+        {pay.annual_deductions !== "0.00"
+          ? `${t("pay.deductionsUsed").replace(
+              "{amount}",
+              formatAmount(pay.annual_deductions, locale),
+            )} `
+          : null}
         {pay.assumed_months.length > 0
           ? t("pay.assumption").replace(
               "{months}",

@@ -9,6 +9,14 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Payroll 6: provident fund, benefits in kind and personal deductions** (2026-12-05, #305;
+ADR-0085; [guide](user-guide/payroll.md)): per employee provident fund rates (on the basic
+salary, a PF line in the run, paid to the fund as its own payment) and monthly benefits in kind
+(taxed, not paid in cash; shown on payslips and certificates). Personal deductions are declared per year
+and lower the PAYE estimate (eligibility is the user's to check). The rule sets gain the 20% and
+10% deduction caps (sourced, pending verification). Migrations taxrules 0005 and payroll 0006
+(not applied anywhere deployed). Next: #306 (SEPA file, e-mailing payslips).
+
 **Payroll 5: joiners, leavers and paying one employee** (2026-12-05, #304; ADR-0084;
 [guide](user-guide/payroll.md)): a part month is paid for its calendar days employed (salary x
 days / days in the month), shown on the line, the month view and the payslip. The 13th salary is

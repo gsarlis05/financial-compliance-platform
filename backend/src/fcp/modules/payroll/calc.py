@@ -23,6 +23,16 @@ For one employee and one month, from the payroll rule set in force (``taxrules``
   month counts as its share of the month's calendar days. It is paid in December, or with a
   leaver's last month; the PAYE estimate expects it until it is paid.
 
+- **Benefits in kind** (#305), valued by the employer or adviser, are taxable income but not cash:
+  they are added to taxable income (and to the contribution bases the rule set names), never to
+  gross or net pay.
+- **Provident fund** (#305): the employee's and the employer's contributions are the basic salary
+  (salary and 13th) x the rates in the employee's contract. The employee's is deducted from net
+  pay and, with SI and GHS, from taxable income: the fund's share up to the rule set's cap on
+  remuneration, and all deductible contributions up to its cap on income.
+- **Personal deductions** (#305), the year's total as declared, lower the year's estimated taxable
+  income before the tax on it is worked out.
+
 The method and the rates are pending a professional's verification; nothing here is submitted.
 """
 
@@ -34,6 +44,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from fcp.modules.taxrules.api import PayrollRules
 
 CENT = Decimal("0.01")
+PROVIDENT = "PF"  # the provident fund's contribution code
 ZERO = Decimal(0)
 MONTHS = 12
 
@@ -50,6 +61,17 @@ class Pay:
     overtime: Decimal = ZERO
     bonus: Decimal = ZERO
     thirteenth: Decimal = ZERO
+    benefits: Decimal = ZERO  # benefits in kind: taxable, not paid in cash
+
+    @property
+    def basic(self) -> Decimal:
+        """The basic salary a provident fund is worked out on."""
+        return self.salary + self.thirteenth
+
+    @property
+    def income(self) -> Decimal:
+        """Gross plus benefits in kind: the month's employment income."""
+        return self.gross + self.benefits
 
     @property
     def regular(self) -> Decimal:
@@ -77,6 +99,10 @@ class Employment:
     holiday_fund_exempt: bool
     last_month: int = MONTHS  # the last month (1 to 12) employed in the tax year
     thirteenth: Decimal | None = None  # the year's 13th salary; None: the monthly salary
+    provident_employee: Decimal = ZERO  # provident fund rates (fractions of the basic salary)
+    provident_employer: Decimal = ZERO
+    benefits: Decimal = ZERO  # monthly benefits in kind
+    annual_deductions: Decimal = ZERO  # the year's personal deductions
 
 
 @dataclass(frozen=True)
@@ -143,6 +169,7 @@ class Payslip:
     rules_id: str
     verified: bool
     year_to_date: YearToDate = field(default_factory=YearToDate)
+    annual_deductions: Decimal = ZERO  # the personal deductions taken off the year's estimate
 
     @property
     def gross(self) -> Decimal:
@@ -194,12 +221,15 @@ def income_tax(rules: PayrollRules, income: Decimal) -> Decimal:
 
 def _bases(rules: PayrollRules, pay: Pay, ytd: YearToDate) -> dict[str, Decimal]:
     ceiling = rules.monthly_ceiling
+    extra = {b: pay.benefits for b in rules.benefits_in_kind_bases}
+    regular = pay.regular + extra.get("INSURABLE", ZERO)
     if rules.thirteenth_own_ceiling:
-        insurable = min(pay.regular, ceiling) + min(pay.thirteenth, ceiling)
+        insurable = min(regular, ceiling) + min(pay.thirteenth, ceiling)
     else:
-        insurable = min(pay.gross, ceiling)
+        insurable = min(regular + pay.thirteenth, ceiling)
     room = max(ZERO, rules.ghs_annual_cap - ytd.ghs_base)
-    return {"INSURABLE": insurable, "GHS": min(pay.gross, room), "TOTAL": pay.gross}
+    ghs = min(pay.gross + extra.get("GHS", ZERO), room)
+    return {"INSURABLE": insurable, "GHS": ghs, "TOTAL": pay.gross + extra.get("TOTAL", ZERO)}
 
 
 def contributions(
@@ -213,12 +243,33 @@ def contributions(
     )
 
 
+def provident(employment: Employment, pay: Pay) -> tuple[Line, ...]:
+    """The provident fund's contributions on the basic salary (#305), if the employee has one."""
+    return tuple(
+        Line(PROVIDENT, payer, pay.basic, rate, cents(pay.basic * rate))
+        for payer, rate in (("EMPLOYEE", employment.provident_employee),
+                            ("EMPLOYER", employment.provident_employer))
+        if rate > 0
+    )  # fmt: skip
+
+
+def _lines(rules: PayrollRules, employment: Employment, pay: Pay, ytd: YearToDate) -> tuple[
+    Line, ...]:  # fmt: skip
+    return contributions(rules, pay, ytd, employment.holiday_fund_exempt) + provident(
+        employment, pay)  # fmt: skip
+
+
 def _taxable(rules: PayrollRules, pay: Pay, lines: tuple[Line, ...]) -> Decimal:
-    deductible = sum(
-        (ln.amount for ln in lines if ln.payer == "EMPLOYEE" and ln.code in rules.tax_deductible),
-        ZERO,
-    )
-    return max(ZERO, pay.gross - deductible)
+    """Income less the deductible contributions, within the rule set's caps."""
+    mine = [ln for ln in lines if ln.payer == "EMPLOYEE"]
+    deductible = sum((ln.amount for ln in mine if ln.code in rules.tax_deductible), ZERO)
+    fund = sum((ln.amount for ln in mine if ln.code == PROVIDENT), ZERO)
+    if rules.provident_fund_cap is not None:
+        fund = min(fund, pay.income * rules.provident_fund_cap)
+    deductible += fund
+    if rules.deduction_cap is not None:
+        deductible = min(deductible, pay.income * rules.deduction_cap)
+    return max(ZERO, pay.income - deductible)
 
 
 def payslip(
@@ -227,24 +278,24 @@ def payslip(
     """The month ``month`` (1 to 12) of the tax year, after ``ytd``."""
     if not 1 <= month <= MONTHS:
         raise ValueError("month must be 1 to 12")
-    exempt = employment.holiday_fund_exempt
-    lines = contributions(rules, pay, ytd, exempt)
+    lines = _lines(rules, employment, pay, ytd)
     taxable = _taxable(rules, pay, lines)
     # The rest of the year employed at the regular salary, and a 13th salary still to be paid.
-    regular = Pay(employment.monthly_salary)
-    regular_taxable = _taxable(rules, regular, contributions(rules, regular, ytd, exempt))
+    regular = Pay(employment.monthly_salary, benefits=employment.benefits)
+    regular_taxable = _taxable(rules, regular, _lines(rules, employment, regular, ytd))
     remaining = max(0, employment.last_month - month)
     estimate = ytd.taxable + taxable + regular_taxable * remaining
     if employment.thirteenth_salary and not ytd.thirteenth_paid and pay.thirteenth == 0:
         due = employment.monthly_salary if employment.thirteenth is None else employment.thirteenth
         extra = Pay(ZERO, thirteenth=due)
-        estimate += _taxable(rules, extra, contributions(rules, extra, ytd, exempt))
-    annual_tax = income_tax(rules, estimate)
+        estimate += _taxable(rules, extra, _lines(rules, employment, extra, ytd))
+    deductions = min(employment.annual_deductions, estimate)
+    annual_tax = income_tax(rules, estimate - deductions)
     paid_so_far = ytd.taxable + taxable
     due = annual_tax * paid_so_far / estimate if estimate > 0 else ZERO
     paye = max(ZERO, cents(due) - ytd.paye)
     return Payslip(month, pay, lines, taxable, estimate, cents(annual_tax), paye, rules.id,
-                   rules.verified, ytd)  # fmt: skip
+                   rules.verified, ytd, deductions)  # fmt: skip
 
 
 def year_at_salary(
@@ -254,5 +305,6 @@ def year_at_salary(
     regular salary (and nothing else): used to preview a month without earlier pay runs."""
     ytd = YearToDate()
     for month in range(first_month, upto_month):
-        ytd = payslip(rules, employment, month, Pay(employment.monthly_salary), ytd).after()
+        pay = Pay(employment.monthly_salary, benefits=employment.benefits)
+        ytd = payslip(rules, employment, month, pay, ytd).after()
     return ytd
