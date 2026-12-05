@@ -293,11 +293,30 @@ export function usePayrollFigures(month: string, lang: string) {
   });
 }
 
+export function usePayrollAnnual(year: string, lang: string) {
+  const { base, entityId } = useScope();
+  return useQuery({
+    queryKey: ["payroll", entityId, "annual", year, lang],
+    queryFn: () =>
+      api<Book>(`${base}/payroll/annual`, { query: { year, lang } }),
+    enabled: /^\d{4}$/.test(year),
+    retry: false,
+  });
+}
+
 export function usePayrollUrls() {
   const { base } = useScope();
   return {
     figures: (month: string, lang: string, format: string) =>
       apiUrl(`${base}/payroll/figures/export`, { month, lang, format }),
+    annual: (year: string, lang: string, format: string) =>
+      apiUrl(`${base}/payroll/annual/export`, { year, lang, format }),
+    certificates: (year: string, lang: string, employeeId?: string) =>
+      apiUrl(`${base}/payroll/certificates`, {
+        year,
+        lang,
+        employee_id: employeeId,
+      }),
     payslips: (runId: string, lang: string, employeeId?: string) =>
       apiUrl(`${base}/payroll/runs/${runId}/payslips`, {
         lang,

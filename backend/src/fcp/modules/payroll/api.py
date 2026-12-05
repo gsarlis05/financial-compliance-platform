@@ -23,7 +23,7 @@ from fcp.modules.ledger.api import BookOut, book_out
 from fcp.modules.taxrules.api import PayrollRules
 from fcp.modules.tenancy.api import WorkspaceContext, workspace_ctx
 
-from . import payslips, reports, runs, services
+from . import payslips, reports, runs, services, yearend
 from .calc import Pay, Payslip, income_tax
 from .models import Employee, PayRunLine
 from .runs import LineRequest, RunPreview, RunView
@@ -624,3 +624,60 @@ def export_monthly_figures(
     filename = f"payroll-figures-{q.month:%Y-%m}.{q.format}"
     _exported(ctx, entity_id, "payroll_figures", filename, month=f"{q.month:%Y-%m}")
     return _file(_render(book, q.format, q.lang), q.format, filename)
+
+
+# --- year end: the annual figures and certificates (#303) -------------------------------------
+
+
+class AnnualQuery(Schema):
+    year: int = Field(ge=2000, le=2100)
+    lang: Lang = "en"
+
+
+class AnnualExportQuery(AnnualQuery):
+    format: Literal["pdf", "xlsx", "csv"] = "pdf"
+
+
+class CertificatesQuery(AnnualQuery):
+    employee_id: UUID | None = Field(default=None, description="One employee; default: all")
+
+
+@router.get(f"{BASE}/annual", response=BookOut)
+@requires("payroll.read")
+def annual_figures(
+    request: HttpRequest, slug: str, entity_id: UUID, q: Query[AnnualQuery]
+) -> BookOut:
+    """The year's payroll figures per employee and per month, for the employer's annual return
+    (TD7). Shown and exported only: nothing is submitted."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return book_out(yearend.annual_figures(ctx, entity_id, q.year, q.lang))
+
+
+@router.get(f"{BASE}/annual/export")
+@requires("payroll.read")
+def export_annual_figures(
+    request: HttpRequest, slug: str, entity_id: UUID, q: Query[AnnualExportQuery]
+) -> HttpResponse:
+    """The year's payroll figures as a PDF, XLSX or CSV; audited. Nothing is submitted."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    book = yearend.annual_figures(ctx, entity_id, q.year, q.lang)
+    filename = f"payroll-annual-{q.year}.{q.format}"
+    _exported(ctx, entity_id, "payroll_annual", filename, year=q.year)
+    return _file(_render(book, q.format, q.lang), q.format, filename)
+
+
+@router.get(f"{BASE}/certificates")
+@requires("payroll.read")
+def annual_certificates(
+    request: HttpRequest, slug: str, entity_id: UUID, q: Query[CertificatesQuery]
+) -> HttpResponse:
+    """The employees' annual certificates (TD63 figures; one page each) or one employee's, as a
+    PDF; audited. Not the official form; nothing is submitted."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    pdf, filename = yearend.certificates_pdf(
+        ctx, entity_id, q.year, employee_id=q.employee_id, lang=q.lang,
+        generated=timezone.localtime(),
+    )  # fmt: skip
+    _exported(ctx, entity_id, "payroll_certificates", filename, year=q.year,
+              employee=q.employee_id or "all")  # fmt: skip
+    return _file(pdf, "pdf", filename)

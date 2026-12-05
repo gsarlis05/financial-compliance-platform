@@ -9,13 +9,19 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Payroll 4: year end** (2026-12-05, #303; ADR-0083; [guide](user-guide/payroll.md)): a Year end
+tab with the year's payroll figures per employee and per month (for the employer's return TD7),
+and annual certificates per employee as PDF in English or Greek (the TD63 figures; not the
+official form). Both are shown and exported, never submitted, from the year's live pay runs.
+Months not yet posted are named. Wide books' PDF headers now wrap. Next: #304 (part-month pay),
+#305 (benefits, provident fund), #306 (SEPA file, e-mailing payslips).
+
 **Payroll 3: payslips, employee ledger and monthly figures** (2026-12-05, #299; ADR-0082;
 [guide](user-guide/payroll.md)): payslips as PDF (English or Greek, one page per employee, with
 the year to date and the rule set's status) from a pay run; an Employee ledger in Reports ->
 Ledgers (net pay owed by posted runs and paid by posted payments, balance still owed, any period,
 print and export); a Monthly figures tab with the figures for the Social Insurance and income tax
-returns per employee and in total, shown and exported (PDF, Excel, CSV), never submitted. Payroll
-is complete pending a professional's verification of the rates (`CY:PAYROLL`).
+returns per employee and in total, shown and exported (PDF, Excel, CSV), never submitted. The rates are pending a professional's verification (`CY:PAYROLL`).
 
 **Payroll 2: pay runs and payments** (2026-12-05, #298; ADR-0081;
 [guide](user-guide/payroll.md)): Payroll → Pay runs previews a month for every employee (editable

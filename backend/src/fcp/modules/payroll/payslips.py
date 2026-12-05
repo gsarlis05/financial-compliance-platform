@@ -54,11 +54,32 @@ def year_to_date(views: list[RunView], run: RunView) -> dict[Any, YearToDate]:
     return totals
 
 
-def _rate(value: str) -> str:
+def rate_text(value: str) -> str:
     return f"{(Decimal(value) * 100).normalize():f}%"
 
 
-def to_pdf(  # noqa: PLR0915 (one page laid out top to bottom)
+def pdf_table(rows: list[list[str]], widths: list[int], bold_rows: tuple[int, ...],
+              regular: str, bold: str) -> Any:  # fmt: skip
+    """A label/amount table: a bold, ruled header row, amounts on the right, bold total rows."""
+    from reportlab.lib import colors  # noqa: PLC0415 (only exports need ReportLab)
+    from reportlab.lib.units import mm  # noqa: PLC0415
+    from reportlab.platypus import Table, TableStyle  # noqa: PLC0415
+
+    tbl = Table(rows, colWidths=[w * mm for w in widths])
+    tbl.setStyle(TableStyle([
+        ("FONT", (0, 0), (-1, -1), regular, 9),
+        ("FONT", (0, 0), (-1, 0), bold, 9),
+        ("LINEBELOW", (0, 0), (-1, 0), RULE, colors.black),
+        ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
+        ("TOPPADDING", (0, 0), (-1, -1), PAD),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), PAD),
+        *[("FONT", (0, r), (-1, r), bold, 9) for r in bold_rows],
+        *[("LINEABOVE", (0, r), (-1, r), RULE, colors.black) for r in bold_rows],
+    ]))  # fmt: skip
+    return tbl
+
+
+def to_pdf(
     entity_name: str, run: RunView, lines: list[PayRunLine], ytd: dict[Any, YearToDate],
     lang: Lang = "en", *, generated: datetime,
 ) -> bytes:  # fmt: skip
@@ -72,8 +93,6 @@ def to_pdf(  # noqa: PLR0915 (one page laid out top to bottom)
         Paragraph,
         SimpleDocTemplate,
         Spacer,
-        Table,
-        TableStyle,
     )
 
     regular, bold = pdf_fonts()
@@ -93,18 +112,7 @@ def to_pdf(  # noqa: PLR0915 (one page laid out top to bottom)
         rules_text += " " + t["pending"]
 
     def table(rows: list[list[str]], widths: list[int], bold_rows: tuple[int, ...] = ()) -> Any:
-        tbl = Table(rows, colWidths=[w * mm for w in widths])
-        tbl.setStyle(TableStyle([
-            ("FONT", (0, 0), (-1, -1), regular, 9),
-            ("FONT", (0, 0), (-1, 0), bold, 9),
-            ("LINEBELOW", (0, 0), (-1, 0), RULE, colors.black),
-            ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
-            ("TOPPADDING", (0, 0), (-1, -1), PAD),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), PAD),
-            *[("FONT", (0, r), (-1, r), bold, 9) for r in bold_rows],
-            *[("LINEABOVE", (0, r), (-1, r), RULE, colors.black) for r in bold_rows],
-        ]))  # fmt: skip
-        return tbl
+        return pdf_table(rows, widths, bold_rows, regular, bold)
 
     story: list[Flowable] = []
     for i, ln in enumerate(lines):
@@ -130,7 +138,8 @@ def to_pdf(  # noqa: PLR0915 (one page laid out top to bottom)
         mine = [c for c in ln.contributions if c["payer"] == "EMPLOYEE"]
         deductions = [[t["deductions"], t["base"], t["rate"], t["amount"]]]
         deductions += [[t["c"].get(c["code"], c["code"]), money(Decimal(c["base"])),
-                        _rate(c["rate"]), money(Decimal(c["amount"]))] for c in mine]  # fmt: skip
+                        rate_text(c["rate"]), money(Decimal(c["amount"]))]
+                       for c in mine]  # fmt: skip
         deductions.append([t["paye"], "", "", money(ln.paye)])
         deductions.append([t["total_deductions"], "", "",
                            money(ln.employee_contributions + ln.paye)])  # fmt: skip
@@ -140,7 +149,7 @@ def to_pdf(  # noqa: PLR0915 (one page laid out top to bottom)
                   table([[t["net"], money(ln.net)]], [110, 60], (0,))]  # fmt: skip
         employer = [[t["employer"], t["base"], t["rate"], t["amount"]]]
         employer += [[t["c"].get(c["code"], c["code"]), money(Decimal(c["base"])),
-                      _rate(c["rate"]), money(Decimal(c["amount"]))]
+                      rate_text(c["rate"]), money(Decimal(c["amount"]))]
                      for c in ln.contributions if c["payer"] == "EMPLOYER"]  # fmt: skip
         employer.append([t["total_employer"], "", "", money(ln.employer_contributions)])
         employer.append([t["cost"], "", "", money(ln.gross + ln.employer_contributions)])

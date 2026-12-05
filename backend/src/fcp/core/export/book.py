@@ -195,6 +195,7 @@ def to_xlsx(book: Book, lang: Lang = "en", *, generated: datetime) -> bytes:
 # Page layout in points. ReportLab takes floats; these are sizes, never amounts.
 BODY, BODY_LEADING = 7.5, 9  # fcp-lint: allow-float (PDF layout, not an amount)
 RULE = 0.5  # fcp-lint: allow-float (PDF layout, not an amount)
+HEADER, HEADER_LEADING = 7, 8.5  # fcp-lint: allow-float (PDF layout, not an amount)
 
 
 def _pdf_cell(cell: Cell, column: Column, lang: Lang, style: Any) -> object:
@@ -229,6 +230,9 @@ def to_pdf(book: Book, lang: Lang = "en", *, generated: datetime) -> bytes:
     regular, bold = pdf_fonts()
     t = TEXT[lang]
     cell_style = ParagraphStyle("cell", fontName=regular, fontSize=BODY, leading=BODY_LEADING)
+    # Column headers wrap rather than overlap when a wide book is scaled to the page.
+    header_left = ParagraphStyle("header", fontName=bold, fontSize=HEADER, leading=HEADER_LEADING)
+    header_right = ParagraphStyle("header_right", parent=header_left, alignment=2)
     head = ParagraphStyle("head", fontName=bold, fontSize=9, leading=11)
     section_head = ParagraphStyle("section", fontName=bold, fontSize=11, leading=14)
     note = ParagraphStyle("note", fontName=regular, fontSize=BODY, leading=BODY_LEADING,
@@ -263,7 +267,10 @@ def to_pdf(book: Book, lang: Lang = "en", *, generated: datetime) -> bytes:
             story += [Paragraph(escape(t["none"]), note), Spacer(1, 4 * mm)]
         for block in section.blocks:
             story.append(Paragraph(escape(block.heading), head))
-            data: list[list[object]] = [[escape(c.header) for c in book.columns]]
+            data: list[list[object]] = [[
+                Paragraph(escape(c.header), header_right if i in right else header_left)
+                for i, c in enumerate(book.columns)
+            ]]  # fmt: skip
             bold_rows: list[int] = []
             for tag, row in rows_of(book, block, lang):
                 data.append([_pdf_cell(v, c, lang, cell_style)
@@ -277,6 +284,8 @@ def to_pdf(book: Book, lang: Lang = "en", *, generated: datetime) -> bytes:
                 ("LINEBELOW", (0, 0), (-1, 0), RULE, colors.black),
                 ("TOPPADDING", (0, 0), (-1, -1), 1),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
+                ("LEFTPADDING", (0, 0), (-1, 0), 3),
+                ("RIGHTPADDING", (0, 0), (-1, 0), 3),
                 *[("ALIGN", (i, 0), (i, -1), "RIGHT") for i in right],
                 *[("FONT", (0, r), (-1, r), bold, BODY) for r in bold_rows],
             ]

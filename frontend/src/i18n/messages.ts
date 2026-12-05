@@ -784,6 +784,13 @@ export const en = {
   "pay.figures": "Monthly figures",
   "pay.figuresIntro":
     "The month's figures for the Social Insurance and income tax returns, from its pay run: gross and insurable earnings, social insurance and GHS of the employee and of the employer, the employer's funds and PAYE. They are shown and exported only; nothing is submitted. The rates are pending verification by a professional.",
+  "pay.yearEnd": "Year end",
+  "pay.yearEndIntro":
+    "The year's totals from its pay runs (not cancelled, reversed or rejected): per employee and per month, the figures for the employer's annual return (TD7), and an annual certificate per employee with the figures for the TD63. They are shown and exported only; nothing is submitted, and they are not the official forms. The rates are pending verification by a professional.",
+  "pay.year": "Year",
+  "pay.certificates": "Certificates (PDF)",
+  "pay.certificateFor": "Certificate of",
+  "pay.everyone": "All employees",
   "pay.rulesUsed": "Rule set {id}",
   "pay.c.SI": "Social insurance",
   "pay.c.GHS": "General Healthcare System (GHS)",
@@ -3521,6 +3528,13 @@ export const el: Record<MessageKey, string> = {
   "pay.figures": "Μηνιαία στοιχεία",
   "pay.figuresIntro":
     "Τα στοιχεία του μήνα για τις δηλώσεις Κοινωνικών Ασφαλίσεων και φόρου εισοδήματος, από τη μισθοδοσία του: ακαθάριστες και ασφαλιστέες αποδοχές, κοινωνικές ασφαλίσεις και ΓεΣΥ εργαζομένου και εργοδότη, τα ταμεία του εργοδότη και ο φόρος (PAYE). Εμφανίζονται και εξάγονται μόνο· τίποτα δεν υποβάλλεται. Οι συντελεστές εκκρεμούν επαλήθευσης από επαγγελματία.",
+  "pay.yearEnd": "Τέλος έτους",
+  "pay.yearEndIntro":
+    "Τα σύνολα του έτους από τις μισθοδοσίες του (που δεν έχουν ακυρωθεί, αντιλογιστεί ή απορριφθεί): ανά εργαζόμενο και ανά μήνα, τα στοιχεία για την ετήσια δήλωση εργοδότη (TD7), και ετήσιο πιστοποιητικό για κάθε εργαζόμενο με τα στοιχεία για το TD63. Εμφανίζονται και εξάγονται μόνο· τίποτα δεν υποβάλλεται και δεν είναι τα επίσημα έντυπα. Οι συντελεστές εκκρεμούν επαλήθευσης από επαγγελματία.",
+  "pay.year": "Έτος",
+  "pay.certificates": "Πιστοποιητικά (PDF)",
+  "pay.certificateFor": "Πιστοποιητικό για",
+  "pay.everyone": "Όλους τους εργαζομένους",
   "pay.rulesUsed": "Κανόνες {id}",
   "pay.c.SI": "Κοινωνικές ασφαλίσεις",
   "pay.c.GHS": "Γενικό Σύστημα Υγείας (ΓεΣΥ)",
