@@ -1582,3 +1582,18 @@ input[readonly] {
   grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
   gap: 1rem;
 }
+
+/* The account's name under its number in the journal line (#291). */
+.picker-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.picker-name {
+  font-size: 0.75rem;
+  color: var(--muted, #5f6b7a);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding-inline: 0.25rem;
+}

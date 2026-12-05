@@ -14,6 +14,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
+from django.apps import apps
 from django.db.models import Prefetch
 
 from fcp.core.errors import NotFoundError
@@ -38,10 +39,67 @@ class Row:
     posted: int = 0
     waiting: int = 0
     sent_back: int = 0
+    source_code: str = ""
     first_entry: str = ""
     last_entry: str = ""
+    first_entry_id: UUID | None = None
+    last_entry_id: UUID | None = None
     total: Decimal = Decimal(0)
     members: list[JournalEntry] = field(default_factory=list)
+
+
+# Where a row's entries came from (#291), as source codes like the owner's accounting system.
+JOURNAL_SOURCE = {"PJ": "PURCHASES", "SJ": "SALES", "BJ": "BANK", "GJ": "GENJNL"}
+Type = JournalEntry.EntryType
+Source = JournalEntry.Source
+
+
+# Entries made from another module's document, found by the entry id it keeps: (model, field,
+# source code). Read through the app registry, like the bank accounts, so the ledger imports no
+# other module; row-level security keeps each tenant to its own rows.
+DOCUMENTS = (
+    ("invoicing.Invoice", "entry_id", "SALES"),
+    ("invoicing.Invoice", "credit_entry_id", "SALES"),
+    ("assets.DepreciationRun", "entry_id", "FIXEDASSET"),
+    ("tax.VatReport", "settlement_entry_id", "VATSETTLE"),
+    ("tax.VatImport", "entry_id", "VATIMPORT"),
+)
+
+
+def documents(entry_ids: set[UUID]) -> dict[UUID, str]:
+    """The source code of each entry that a document of another module made."""
+    found: dict[UUID, str] = {}
+    if not entry_ids:
+        return found
+    for label, column, code in DOCUMENTS:
+        try:
+            model = apps.get_model(label)
+        except LookupError:  # a module not installed
+            continue
+        for value in model.objects.filter(**{f"{column}__in": entry_ids}).values_list(
+            column, flat=True
+        ):
+            found[value] = code
+    return found
+
+
+def source_code(head: JournalEntry, batched: bool, made_by: dict[UUID, str]) -> str:
+    """A journal tab's send: its journal (PURCHASES, SALES, BANK, GENJNL, or a journal added by
+    hand). Otherwise what made the entry: a document (an invoice: SALES; depreciation, a VAT
+    settlement or import VAT), an opening or closing entry, a bank statement line (IMPORT), another
+    entry the platform prepared (SYSTEM), or the split-entry form (SPLIT)."""
+    code = head.journal.code
+    if batched:
+        return JOURNAL_SOURCE.get(code, code)
+    if head.id in made_by:
+        return made_by[head.id]
+    if head.entry_type in (Type.OPENING, Type.CLOSING):
+        return str(head.entry_type)
+    if head.source == Source.IMPORT:
+        return "IMPORT"
+    if head.source == Source.SYSTEM:
+        return "SYSTEM"
+    return "SPLIT"
 
 
 def name(user: object) -> str:
@@ -78,6 +136,7 @@ def _rows(ctx: WorkspaceContext, entity_id: UUID) -> list[Row]:
         root = _root(entry, by_id)
         key = f"b-{root.batch_id}" if root.batch_id else f"e-{root.id}"
         groups[key].append(entry)
+    made_by = documents({m[0].id for k, m in groups.items() if k.startswith("e-")})
     rows: list[Row] = []
     for key, members in groups.items():
         batch = batches.get(UUID(key[2:])) if key.startswith("b-") else None
@@ -92,9 +151,11 @@ def _rows(ctx: WorkspaceContext, entity_id: UUID) -> list[Row]:
             row.waiting += entry.status in WAITING
             row.sent_back += entry.status == Status.REJECTED
             row.total += sum((ln.debit for ln in entry.lines.all()), Decimal(0))
+        row.source_code = source_code(head, batch is not None, made_by)
         numbered = sorted((e for e in members if e.entry_no), key=lambda e: e.posting_seq or 0)
         if numbered:
             row.first_entry, row.last_entry = ref(numbered[0]), ref(numbered[-1])
+            row.first_entry_id, row.last_entry_id = numbered[0].id, numbered[-1].id
         rows.append(row)
     rows.sort(key=lambda r: r.created_at)
     for i, row in enumerate(rows, start=1):

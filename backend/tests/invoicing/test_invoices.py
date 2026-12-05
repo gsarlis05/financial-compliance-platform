@@ -289,3 +289,14 @@ def test_company_details_logo_and_pdf(books: dict[str, Any]) -> None:
     listed = c.get(f"{base}/invoices?status=ISSUED").json()
     assert [i["number"] for i in listed] == ["INV-2026-0001"]
     assert listed[0]["customer_name"] == "Customer C01 Ltd"
+
+
+def test_an_invoice_is_a_sales_row_of_posted_journals(books: dict[str, Any]) -> None:
+    """#291: an invoice's entry is a row of its own with source code SALES."""
+    party = customer(books)
+    one_person(books)
+    made = create(books, body(books, party, payment="CASH", cash_account_id=acc(books, "1350")))
+    issued = act(books, made["id"], "approve")
+    rows = books["client"].get(f"{books['base']}/posted-journals").json()
+    [row] = [r for r in rows if r["first_entry_id"] == issued["entry_id"]]
+    assert (row["source_code"], row["entries"], row["posted"]) == ("SALES", 1, 1)

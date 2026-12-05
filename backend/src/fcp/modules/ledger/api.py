@@ -1287,8 +1287,11 @@ class PostedJournalOut(Schema):
     posted: int
     waiting: int
     sent_back: int
+    source_code: str = Field(description="PURCHASES, SALES, BANK, GENJNL, SPLIT, IMPORT, SYSTEM…")
     first_entry: str
     last_entry: str
+    first_entry_id: UUID | None
+    last_entry_id: UUID | None
     total: str
 
 
@@ -1300,8 +1303,10 @@ def _posted_out(row: posted_journals.Row) -> PostedJournalOut:
     return PostedJournalOut(
         key=row.key, no=row.no, created_at=row.created_at, user=row.user, journal=row.journal,
         journal_name=row.journal_name, entries=row.entries, posted=row.posted,
-        waiting=row.waiting, sent_back=row.sent_back, first_entry=row.first_entry,
-        last_entry=row.last_entry, total=f"{row.total:.2f}",
+        waiting=row.waiting, sent_back=row.sent_back, source_code=row.source_code,
+        first_entry=row.first_entry, last_entry=row.last_entry,
+        first_entry_id=row.first_entry_id, last_entry_id=row.last_entry_id,
+        total=f"{row.total:.2f}",
     )  # fmt: skip
 
 
