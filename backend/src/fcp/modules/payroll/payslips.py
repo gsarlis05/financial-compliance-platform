@@ -81,7 +81,6 @@ def to_pdf(  # noqa: PLR0915 (one page laid out top to bottom)
     small = ParagraphStyle("small", fontName=regular, fontSize=7.5, leading=10,
                            textColor=colors.HexColor("#555555"))  # fmt: skip
     title_style = ParagraphStyle("title", fontName=bold, fontSize=15, leading=19)
-    head = ParagraphStyle("head", fontName=bold, fontSize=10, leading=13, spaceBefore=6)
 
     def money(value: Decimal) -> str:
         return amount_text(value, lang)
@@ -126,8 +125,7 @@ def to_pdf(  # noqa: PLR0915 (one page laid out top to bottom)
             if value or key == "salary":
                 earnings.append([t[key], money(value)])
         earnings.append([t["gross"], money(ln.gross)])
-        story += [Paragraph(escape(t["earnings"]), head),
-                  table(earnings, [110, 60], (len(earnings) - 1,))]  # fmt: skip
+        story += [Spacer(1, 4 * mm), table(earnings, [110, 60], (len(earnings) - 1,))]
         mine = [c for c in ln.contributions if c["payer"] == "EMPLOYEE"]
         deductions = [[t["deductions"], t["base"], t["rate"], t["amount"]]]
         deductions += [[t["c"].get(c["code"], c["code"]), money(Decimal(c["base"])),
@@ -135,7 +133,7 @@ def to_pdf(  # noqa: PLR0915 (one page laid out top to bottom)
         deductions.append([t["paye"], "", "", money(ln.paye)])
         deductions.append([t["total_deductions"], "", "",
                            money(ln.employee_contributions + ln.paye)])  # fmt: skip
-        story += [Paragraph(escape(t["deductions"]), head),
+        story += [Spacer(1, 4 * mm),
                   table(deductions, [80, 35, 20, 35], (len(deductions) - 1,)),
                   Spacer(1, 2 * mm),
                   table([[t["net"], money(ln.net)]], [110, 60], (0,))]  # fmt: skip
@@ -145,12 +143,13 @@ def to_pdf(  # noqa: PLR0915 (one page laid out top to bottom)
                      for c in ln.contributions if c["payer"] == "EMPLOYER"]  # fmt: skip
         employer.append([t["total_employer"], "", "", money(ln.employer_contributions)])
         employer.append([t["cost"], "", "", money(ln.gross + ln.employer_contributions)])
-        story += [Paragraph(escape(t["employer"]), head),
+        story += [Spacer(1, 4 * mm),
                   table(employer, [80, 35, 20, 35],
                         (len(employer) - 2, len(employer) - 1))]  # fmt: skip
         y = ytd.get(ln.employee_id, YearToDate())
-        story += [Paragraph(escape(f"{t['ytd']} {run.run.month.year}"), head),
-                  table([[t["ytd"], t["amount"]], [t["ytd_gross"], money(y.gross)],
+        story += [Spacer(1, 4 * mm),
+                  table([[f"{t['ytd']} {run.run.month.year}", t["amount"]],
+                         [t["ytd_gross"], money(y.gross)],
                          [t["ytd_contributions"], money(y.contributions)],
                          [t["ytd_paye"], money(y.paye)], [t["ytd_net"], money(y.net)]],
                         [110, 60]),

@@ -33,7 +33,7 @@
       "figures_note": "From the pay run of {month} (entry {entry}, {status}). Figures for the monthly Social Insurance and income tax returns: shown, never submitted. {verified}",
       "pending": "The rates are pending verification by a professional.",
       "verified": "Rule set {rules}.",
-      "draft": "draft entry"
+      "draft": "not yet numbered"
     },
     "el": {
       "ledger": "Καθολικό εργαζομένων",
@@ -68,7 +68,7 @@
       "figures_note": "Από τη μισθοδοσία {month} (εγγραφή {entry}, {status}). Στοιχεία για τις μηνιαίες δηλώσεις Κοινωνικών Ασφαλίσεων και φόρου εισοδήματος: εμφανίζονται, δεν υποβάλλονται ποτέ. {verified}",
       "pending": "Οι συντελεστές εκκρεμούν επαλήθευσης από επαγγελματία.",
       "verified": "Κανόνες {rules}.",
-      "draft": "πρόχειρη εγγραφή"
+      "draft": "χωρίς αριθμό ακόμη"
     }
   },
   "status": {
