@@ -66,9 +66,29 @@ The **13th salary** is for the months worked in the year: the monthly salary × 
 leaver's last month. Someone who joined on 1 February at 8,000 a month gets 7,333.33. For a
 leaver, PAYE is worked out on the year up to the month of leaving.
 
+### Provident fund, benefits in kind and personal deductions
+On the employee, **Provident fund, employee rate** and **employer rate** are fractions of the
+basic salary as the fund's rules set them (0.05 is 5%; leave 0 when there is no fund). The fund
+is worked out on the salary and the 13th salary, not on overtime or bonuses. The employee's part
+comes off net pay, and the employer's part is a cost. For tax, the employee's fund contributions
+count up to 10% of the month's income, and all deductible contributions together up to 20%. These
+limits are part of the rule set and pending verification.
+
+**Benefits in kind a month** (a company car, for example) is a value you enter. It is taxed with
+the pay but not paid in cash. It is not in gross or net pay or in the entry, and no contributions
+are charged on it until a professional confirms otherwise. Payslips and certificates show it below
+gross.
+
+**Personal deductions** for a year (children, housing loan interest, rent, energy-saving
+upgrades, home insurance, other) are declared under the employee's month view. Their total comes
+off the year's income before the tax bands, so PAYE is lower from the next run. Whether each is
+allowed and its limit is for you to check: the app records what you enter and does not decide
+it.
+
 ## Payments
-Once the run's entry is posted, open the run. **Contributions** (employee and employer, all
-funds) and **PAYE** are each paid once. **Net pay** can be paid in parts: under **Whose**, choose
+Once the run's entry is posted, open the run. **Contributions** (employee and employer, except
+the provident fund), **Provident fund** (when anyone in the run has one) and **PAYE** are each
+paid once. **Net pay** can be paid in parts: under **Whose**, choose
 one employee to pay their net pay alone (a leaver's final pay, for example), or everyone not yet
 paid. Each net-pay payment says whose net pay it is, and the employee ledger shows each
 employee's own payment. Choose the bank account and the date and

@@ -48,6 +48,9 @@ const eleni = {
   tax_id: "",
   thirteenth_salary: false,
   holiday_fund_exempt: false,
+  provident_employee_rate: "0.05",
+  provident_employer_rate: "0.06",
+  benefits_in_kind: "500.00",
 };
 
 const l = (
@@ -90,16 +93,36 @@ const month = {
   rules,
   assumption: "",
   assumed_months: [],
+  days: null,
+  month_days: 31,
+  benefits: "500.00",
+  annual_deductions: "2000.00",
 };
 
 let posted: unknown = null;
+let declared: unknown = null;
 
 function show() {
   posted = null;
+  declared = null;
   vi.stubGlobal(
     "fetch",
     vi.fn((url: string, init?: RequestInit) => {
       if (url.includes("/month?")) return Promise.resolve(respond(month));
+      if (url.includes("/deductions") && init?.method === "PUT") {
+        declared = JSON.parse(init.body as string);
+        return Promise.resolve(
+          respond({ year: 2026, items: [], total: "1000.00" }),
+        );
+      }
+      if (url.includes("/deductions"))
+        return Promise.resolve(
+          respond({
+            year: 2026,
+            items: [{ kind: "RENT", amount: "2000.00", note: "" }],
+            total: "2000.00",
+          }),
+        );
       if (url.includes("/payroll/employees") && init?.method === "POST") {
         posted = JSON.parse(init.body as string);
         return Promise.resolve(
@@ -162,6 +185,13 @@ describe("Payroll (#297)", () => {
     expect(
       screen.getByText(/estimated at 31,878.00 and its tax at 1,975.60/),
     ).toBeInTheDocument();
+    // Benefits in kind are shown, taxed but not paid; the year's deductions are used.
+    expect(
+      within(table).getByText("Benefits in kind (taxed, not paid in cash)"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Personal deductions of 2,000.00 come off/),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ceiling 2026" })).toHaveAttribute(
       "href",
       "https://example.test/k",
@@ -197,5 +227,40 @@ describe("Payroll (#297)", () => {
       thirteenth_salary: true,
       left_on: null,
     });
+  });
+
+  it("declares the year's personal deductions (#305)", async () => {
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "E01" }));
+    const box = await screen.findByRole("region", {
+      name: /Personal deductions 20/,
+    });
+    const rent = await within(box).findByLabelText("Rent Amount");
+    expect(rent).toHaveValue("2000.00");
+    fireEvent.change(within(box).getByLabelText("Children Amount"), {
+      target: { value: "1000.00" },
+    });
+    fireEvent.change(rent, { target: { value: "" } });
+    fireEvent.click(
+      within(box).getByRole("button", { name: "Save deductions" }),
+    );
+    await vi.waitFor(() =>
+      expect(declared).toEqual({
+        items: [{ kind: "CHILDREN", amount: "1000.00", note: "" }],
+      }),
+    );
+  });
+
+  it("keeps the provident fund rates and benefits in kind", async () => {
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "E01" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Correct" }));
+    const form = screen.getByRole("region", { name: "Correct" });
+    expect(
+      within(form).getByLabelText("Provident fund, employee rate"),
+    ).toHaveValue("0.05");
+    expect(within(form).getByLabelText("Benefits in kind a month")).toHaveValue(
+      "500.00",
+    );
   });
 });

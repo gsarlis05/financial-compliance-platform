@@ -16,6 +16,11 @@ export interface EmployeeInput {
   tax_id: string;
   thirteenth_salary: boolean;
   holiday_fund_exempt: boolean;
+  /** Provident fund rates as fractions of the basic salary, e.g. "0.05" (#305). */
+  provident_employee_rate: string;
+  provident_employer_rate: string;
+  /** Monthly benefits in kind: taxable, not paid in cash. */
+  benefits_in_kind: string;
 }
 
 export interface Employee extends EmployeeInput {
@@ -82,6 +87,9 @@ export interface MonthPay {
   /** Calendar days employed in a part month (#304); null for the whole month. */
   days: number | null;
   month_days: number;
+  benefits: string;
+  /** The year's personal deductions taken off the PAYE estimate (#305). */
+  annual_deductions: string;
 }
 
 export interface MonthAsk {
@@ -145,6 +153,48 @@ export function useEmployeeMutations() {
   };
 }
 
+export type DeductionKind =
+  | "CHILDREN"
+  | "HOUSING_INTEREST"
+  | "RENT"
+  | "GREEN"
+  | "HOME_INSURANCE"
+  | "OTHER";
+
+export interface Deduction {
+  kind: DeductionKind;
+  amount: string;
+  note: string;
+}
+
+export interface Deductions {
+  year: number;
+  items: Deduction[];
+  total: string;
+}
+
+/** An employee's personal tax deductions for a year, as declared (#305). */
+export function useDeductions(employeeId: string, year: number) {
+  const { base, entityId } = useScope();
+  const client = useQueryClient();
+  const url = `${base}/payroll/employees/${employeeId}/deductions`;
+  const query = useQuery({
+    queryKey: ["payroll", entityId, "deductions", employeeId, year],
+    queryFn: () => api<Deductions>(url, { query: { year: String(year) } }),
+  });
+  const save = useMutation({
+    mutationFn: (items: Deduction[]) =>
+      api<Deductions>(url, {
+        method: "PUT",
+        query: { year: String(year) },
+        body: { items },
+      }),
+    onSuccess: () =>
+      client.invalidateQueries({ queryKey: ["payroll", entityId] }),
+  });
+  return { query, save };
+}
+
 export interface RunLineAsk {
   employee_id: string;
   salary?: string | null;
@@ -181,6 +231,8 @@ export interface RunLine {
   month_days: number;
   /** A live net-pay payment covers this employee. */
   net_paid: boolean;
+  /** Benefits in kind: taxable, not paid in cash (#305). */
+  benefits: string;
 }
 
 export interface RunTotals {
@@ -214,7 +266,7 @@ export interface RunPreview {
   rules: PayrollRules;
 }
 
-export type PaymentKind = "NET" | "CONTRIBUTIONS" | "PAYE";
+export type PaymentKind = "NET" | "CONTRIBUTIONS" | "PROVIDENT" | "PAYE";
 
 export interface RunPayment {
   id: string;

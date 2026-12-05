@@ -21,7 +21,11 @@ const totals = {
   paye: "164.63",
   net: "2491.87",
   cost: "3702.00",
-  by_code: [],
+  by_code: [
+    { code: "SI", employee: "264.00", employer: "264.00", total: "528.00" },
+    { code: "GHS", employee: "79.50", employer: "438.00", total: "517.50" },
+    { code: "PF", employee: "150.00", employer: "180.00", total: "330.00" },
+  ],
 };
 
 const line = {
@@ -255,6 +259,17 @@ describe("Pay runs (#298)", () => {
       "href",
       "/api/w/ws/entities/e1/payroll/runs/r1/payslips?lang=en&employee_id=e1",
     );
+    // The provident fund is paid on its own; contributions leave it out (#305).
+    expect(
+      within(screen.getByRole("group", { name: "Contributions" })).getByText(
+        "1,045.50",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("group", { name: "Provident fund" })).getByText(
+        "330.00",
+      ),
+    ).toBeInTheDocument();
     const net = screen.getByRole("group", { name: "Net pay" });
     await within(net).findByRole("option", { name: "Current account" });
     fireEvent.click(
