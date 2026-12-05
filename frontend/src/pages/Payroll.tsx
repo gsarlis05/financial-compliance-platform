@@ -488,6 +488,11 @@ export function MonthView({ pay }: { pay: MonthPay }) {
                 .join(", "),
             )
           : t("pay.fromRuns")}
+        {pay.days !== null
+          ? ` ${t("pay.partMonthSalary")
+              .replace("{days}", String(pay.days))
+              .replace("{of}", String(pay.month_days))}`
+          : null}
       </p>
       <details>
         <summary>

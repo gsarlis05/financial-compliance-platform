@@ -8,8 +8,9 @@ month. It names the rule set used and, until a professional verifies the rates, 
 
 import io
 import json
+from calendar import monthrange
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from importlib import resources
 from typing import Any
@@ -52,6 +53,14 @@ def year_to_date(views: list[RunView], run: RunView) -> dict[Any, YearToDate]:
                                                 t.contributions + ln.employee_contributions,
                                                 t.paye + ln.paye, t.net + ln.net)  # fmt: skip
     return totals
+
+
+def _earning(t: dict[str, Any], key: str, line: PayRunLine, month: date) -> str:
+    """The earning's label; a part month's salary says the days employed."""
+    if key != "salary" or not line.days:
+        return str(t[key])
+    of = monthrange(month.year, month.month)[1]
+    return f"{t[key]} ({t['days'].format(days=line.days, of=of)})"
 
 
 def rate_text(value: str) -> str:
@@ -132,7 +141,7 @@ def to_pdf(
         for key in ("salary", "overtime", "bonus", "thirteenth"):
             value = getattr(ln, key)
             if value or key == "salary":
-                earnings.append([t[key], money(value)])
+                earnings.append([_earning(t, key, ln, run.run.month), money(value)])
         earnings.append([t["gross"], money(ln.gross)])
         story += [Spacer(1, 4 * mm), table(earnings, [110, 60], (len(earnings) - 1,))]
         mine = [c for c in ln.contributions if c["payer"] == "EMPLOYEE"]

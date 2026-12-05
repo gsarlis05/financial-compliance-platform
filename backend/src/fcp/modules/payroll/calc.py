@@ -16,11 +16,19 @@ For one employee and one month, from the payroll rule set in force (``taxrules``
   less what was withheld before, never below zero. Taxable income is gross less the employee's
   contributions the rule set makes deductible (social insurance and GHS).
 - **Net** = gross - the employee's contributions - PAYE.
+- **Part months** (#304): an employee who joins or leaves during the month is paid the monthly
+  salary for the calendar days employed: salary x days employed / days in the month, rounded
+  half up to the cent. For a leaver, the PAYE estimate stops at the month of leaving.
+- **13th salary** (#304): the monthly salary x the months worked in the year / 12, where a part
+  month counts as its share of the month's calendar days. It is paid in December, or with a
+  leaver's last month; the PAYE estimate expects it until it is paid.
 
 The method and the rates are pending a professional's verification; nothing here is submitted.
 """
 
+import calendar
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from fcp.modules.taxrules.api import PayrollRules
@@ -67,6 +75,51 @@ class Employment:
     monthly_salary: Decimal
     thirteenth_salary: bool
     holiday_fund_exempt: bool
+    last_month: int = MONTHS  # the last month (1 to 12) employed in the tax year
+    thirteenth: Decimal | None = None  # the year's 13th salary; None: the monthly salary
+
+
+@dataclass(frozen=True)
+class Days:
+    """The calendar days employed in a month, of the month's days."""
+
+    employed: int
+    of: int
+
+    @property
+    def full(self) -> bool:
+        return self.employed == self.of
+
+
+def days_employed(first: date, started_on: date, left_on: date | None) -> Days:
+    """The calendar days of the month starting ``first`` from ``started_on`` to ``left_on``."""
+    of = calendar.monthrange(first.year, first.month)[1]
+    start = max(started_on, first)
+    end = min(left_on, first.replace(day=of)) if left_on else first.replace(day=of)
+    return Days(max(0, (end - start).days + 1), of)
+
+
+def months_worked(year: int, started_on: date, left_on: date | None) -> Decimal:
+    """The months employed in the year, a part month as its share of the calendar days."""
+    total = Decimal(0)
+    for month in range(1, MONTHS + 1):
+        days = days_employed(date(year, month, 1), started_on, left_on)
+        total += Decimal(days.employed) / Decimal(days.of)
+    return total
+
+
+def thirteenth_salary(monthly_salary: Decimal, months: Decimal) -> Decimal:
+    """The 13th salary for ``months`` worked in the year: a full year earns a monthly salary."""
+    if months == MONTHS:
+        return monthly_salary
+    return cents(monthly_salary * months / MONTHS)
+
+
+def month_salary(monthly_salary: Decimal, days: Days) -> Decimal:
+    """The salary for the days employed: the whole monthly salary for a full month."""
+    if days.full:
+        return monthly_salary
+    return cents(monthly_salary * days.employed / days.of)
 
 
 @dataclass(frozen=True)
@@ -177,12 +230,14 @@ def payslip(
     exempt = employment.holiday_fund_exempt
     lines = contributions(rules, pay, ytd, exempt)
     taxable = _taxable(rules, pay, lines)
-    # The rest of the year at the regular salary, and a 13th salary still to be paid.
+    # The rest of the year employed at the regular salary, and a 13th salary still to be paid.
     regular = Pay(employment.monthly_salary)
     regular_taxable = _taxable(rules, regular, contributions(rules, regular, ytd, exempt))
-    estimate = ytd.taxable + taxable + regular_taxable * (MONTHS - month)
+    remaining = max(0, employment.last_month - month)
+    estimate = ytd.taxable + taxable + regular_taxable * remaining
     if employment.thirteenth_salary and not ytd.thirteenth_paid and pay.thirteenth == 0:
-        extra = Pay(ZERO, thirteenth=employment.monthly_salary)
+        due = employment.monthly_salary if employment.thirteenth is None else employment.thirteenth
+        extra = Pay(ZERO, thirteenth=due)
         estimate += _taxable(rules, extra, contributions(rules, extra, ytd, exempt))
     annual_tax = income_tax(rules, estimate)
     paid_so_far = ytd.taxable + taxable

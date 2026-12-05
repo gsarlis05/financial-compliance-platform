@@ -14619,7 +14619,7 @@
                 "type": "null"
               }
             ],
-            "description": "Instead of the monthly salary (a part month)",
+            "description": "Instead of the salary for the days employed (default: the monthly salary, or its share of the calendar days in a part month)",
             "title": "Salary"
           },
           "thirteenth": {
@@ -14756,6 +14756,18 @@
             "title": "Cost",
             "type": "string"
           },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Calendar days employed in a part month",
+            "title": "Days"
+          },
           "employee_code": {
             "title": "Employee Code",
             "type": "string"
@@ -14781,9 +14793,21 @@
             "title": "Gross",
             "type": "string"
           },
+          "month_days": {
+            "default": 0,
+            "description": "The month's calendar days",
+            "title": "Month Days",
+            "type": "integer"
+          },
           "net": {
             "title": "Net",
             "type": "string"
+          },
+          "net_paid": {
+            "default": false,
+            "description": "A live net-pay payment covers it",
+            "title": "Net Paid",
+            "type": "boolean"
           },
           "overtime": {
             "title": "Overtime",
@@ -14918,6 +14942,19 @@
             "title": "Bank Account Id",
             "type": "string"
           },
+          "employee_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Net pay of one employee (e.g. a leaver); default: everyone's net pay not yet paid",
+            "title": "Employee Id"
+          },
           "kind": {
             "pattern": "^(NET|CONTRIBUTIONS|PAYE)$",
             "title": "Kind",
@@ -14947,6 +14984,29 @@
             "format": "uuid",
             "title": "Bank Account Id",
             "type": "string"
+          },
+          "covers": {
+            "default": [],
+            "description": "Net pay: the employees it pays",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Covers",
+            "type": "array"
+          },
+          "employee_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Net pay of this employee alone",
+            "title": "Employee Id"
           },
           "entry_id": {
             "format": "uuid",
@@ -15352,6 +15412,18 @@
             "title": "Cost",
             "type": "string"
           },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Calendar days employed in a part month",
+            "title": "Days"
+          },
           "employee_contributions": {
             "title": "Employee Contributions",
             "type": "string"
@@ -15380,6 +15452,12 @@
             "format": "date",
             "title": "Month",
             "type": "string"
+          },
+          "month_days": {
+            "default": 0,
+            "description": "The month's calendar days",
+            "title": "Month Days",
+            "type": "integer"
           },
           "net": {
             "title": "Net",
@@ -38484,7 +38562,7 @@
             }
           },
           {
-            "description": "Instead of the monthly salary (a part month)",
+            "description": "Instead of the salary for the days employed (default: the monthly salary, or its share of the calendar days in a part month)",
             "in": "query",
             "name": "salary",
             "required": false,
@@ -38498,7 +38576,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Instead of the monthly salary (a part month)",
+              "description": "Instead of the salary for the days employed (default: the monthly salary, or its share of the calendar days in a part month)",
               "title": "Salary"
             }
           }
@@ -39184,7 +39262,7 @@
     },
     "/api/w/{slug}/entities/{entity_id}/payroll/runs/{run_id}/payments": {
       "post": {
-        "description": "Prepare the payment of a posted run's net pay, contributions or PAYE from a bank account,\nas a draft journal entry.",
+        "description": "Prepare the payment of a posted run's net pay (everyone's not yet paid, or one employee's),\ncontributions or PAYE from a bank account, as a draft journal entry.",
         "operationId": "fcp_modules_payroll_api_prepare_payment",
         "parameters": [
           {

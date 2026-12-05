@@ -9,6 +9,7 @@ import {
   type PayRun,
   type PaymentKind,
   type RunAsk,
+  type RunLine,
   type RunLineAsk,
   type RunPreview,
   usePayRunMutations,
@@ -292,6 +293,7 @@ function PreviewView({
               <tr key={ln.employee_id}>
                 <th scope="row">
                   {ln.employee_code} · {ln.employee_name}
+                  <PartMonth line={ln} />
                 </th>
                 {EDITABLE.map((f) => (
                   <td key={f} className="amount">
@@ -440,6 +442,7 @@ function RunView({ run }: { run: PayRun }) {
               <tr key={ln.employee_id}>
                 <th scope="row">
                   {ln.employee_code} · {ln.employee_name}
+                  <PartMonth line={ln} />
                 </th>
                 <td className="amount">{money(ln.gross)}</td>
                 <td className="amount">{money(ln.employee_contributions)}</td>
@@ -487,6 +490,21 @@ function RunView({ run }: { run: PayRun }) {
   );
 }
 
+/** A part month's calendar days employed (#304). */
+function PartMonth({ line }: { line: RunLine }) {
+  const { t } = useI18n();
+  if (line.days === null) return null;
+  return (
+    <span className="muted">
+      {" "}
+      ·{" "}
+      {t("pay.partMonth")
+        .replace("{days}", String(line.days))
+        .replace("{of}", String(line.month_days))}
+    </span>
+  );
+}
+
 function amountOf(run: PayRun, kind: PaymentKind): string {
   if (kind === "NET") return run.totals.net;
   if (kind === "PAYE") return run.totals.paye;
@@ -497,6 +515,11 @@ function amountOf(run: PayRun, kind: PaymentKind): string {
 }
 
 function PaymentRow({ run, kind }: { run: PayRun; kind: PaymentKind }) {
+  if (kind === "NET") return <NetPaymentRow run={run} />;
+  return <OnePaymentRow run={run} kind={kind} />;
+}
+
+function OnePaymentRow({ run, kind }: { run: PayRun; kind: PaymentKind }) {
   const { t } = useI18n();
   const money = useMoney();
   const status = useStatus();
@@ -552,6 +575,106 @@ function PaymentRow({ run, kind }: { run: PayRun; kind: PaymentKind }) {
                 bank_account_id: chosenBank,
                 paid_on: paidOn,
               })
+            }
+          >
+            {t("pay.preparePayment")}
+          </button>
+          {active.length === 0 && !banks.isPending ? (
+            <span className="muted">{t("pay.noBank")}</span>
+          ) : null}
+          <ProblemMessage error={m.pay.error} />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/** Net pay (#304): everyone's not yet paid in one payment, or one employee's alone (a leaver's
+ *  final pay, say). Each live payment says whose net pay it is. */
+function NetPaymentRow({ run }: { run: PayRun }) {
+  const { t } = useI18n();
+  const money = useMoney();
+  const status = useStatus();
+  const banks = useBankAccounts();
+  const m = usePayRunMutations();
+  const active = (banks.data ?? []).filter((b) => b.status === "ACTIVE");
+  const [bank, setBank] = useState("");
+  const [paidOn, setPaidOn] = useState(run.pay_date);
+  const [whose, setWhose] = useState("");
+  const label = t("pay.kind.NET");
+  const made = run.payments.filter((p) => p.kind === "NET" && p.live);
+  const unpaid = run.lines.filter((ln) => !ln.net_paid);
+  const one = unpaid.find((ln) => ln.employee_id === whose);
+  const amount = one
+    ? one.net
+    : unpaid.reduce((sum, ln) => sum + Number(ln.net), 0).toFixed(2);
+  const ready = run.live && run.entry_status === "POSTED";
+  const chosenBank = bank || active[0]?.id || "";
+  const code = (id: string | null) =>
+    run.lines.find((ln) => ln.employee_id === id)?.employee_code ?? "";
+  return (
+    <div className="form inline" aria-label={label} role="group">
+      <strong>{label}</strong>{" "}
+      {made.length === 0 ? <span>{money(run.totals.net)}</span> : null}
+      {made.map((p) => (
+        <span key={p.id}>
+          {p.employee_id ? `${code(p.employee_id)} · ` : null}
+          {money(p.amount)} · {p.paid_on} ·{" "}
+          <EntryLink id={p.entry_id} entryRef={p.entry_ref} /> ·{" "}
+          {status(p.entry_status)}
+        </span>
+      ))}
+      {ready && unpaid.length > 0 && Number(amount) > 0 ? (
+        <>
+          <label>
+            {t("pay.whose")}
+            <select value={whose} onChange={(e) => setWhose(e.target.value)}>
+              <option value="">
+                {made.length === 0 ? t("pay.everyone") : t("pay.everyoneElse")}
+              </option>
+              {unpaid.map((ln) => (
+                <option key={ln.employee_id} value={ln.employee_id}>
+                  {ln.employee_code} · {ln.employee_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span>{money(amount)}</span>
+          <label>
+            {t("pay.bank")}
+            <select
+              value={chosenBank}
+              onChange={(e) => setBank(e.target.value)}
+            >
+              {active.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t("pay.paidOn")}
+            <input
+              type="date"
+              value={paidOn}
+              onChange={(e) => setPaidOn(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={!chosenBank || !paidOn || m.pay.isPending}
+            onClick={() =>
+              m.pay.mutate(
+                {
+                  runId: run.id,
+                  kind: "NET",
+                  bank_account_id: chosenBank,
+                  paid_on: paidOn,
+                  employee_id: whose || null,
+                },
+                { onSuccess: () => setWhose("") },
+              )
             }
           >
             {t("pay.preparePayment")}

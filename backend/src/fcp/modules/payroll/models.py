@@ -92,6 +92,8 @@ class PayRunLine(TenantOwned):
     ghs_base = models.DecimalField(max_digits=12, decimal_places=2)
     paye = models.DecimalField(max_digits=12, decimal_places=2)
     net = models.DecimalField(max_digits=12, decimal_places=2)
+    # The calendar days employed in the month when not all of it (#304); null: the whole month.
+    days = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         db_table = "payroll_pay_run_line"
@@ -115,14 +117,24 @@ class PayRunPayment(TenantOwned):
     prepared_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
                                     related_name="+")  # fmt: skip
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    # Net pay (#304): one employee's alone, or everyone's not yet paid; ``covers`` lists the
+    # employees (ids as text) whose net pay it is.
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="+", null=True,
+                                 blank=True)  # fmt: skip
+    covers = models.JSONField(default=list, blank=True)
 
     class Meta:
         db_table = "payroll_pay_run_payment"
         constraints = [
+            # Contributions and PAYE are paid once per run; net pay may be paid in parts.
             models.UniqueConstraint(
                 fields=["run", "kind"],
-                condition=models.Q(cancelled_at__isnull=True),
+                condition=models.Q(cancelled_at__isnull=True) & ~models.Q(kind="NET"),
                 name="payroll_paid_once",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(employee__isnull=True) | models.Q(kind="NET"),
+                name="payroll_payment_employee_net",
             ),
             models.CheckConstraint(
                 condition=models.Q(amount__gt=0), name="payroll_payment_positive"

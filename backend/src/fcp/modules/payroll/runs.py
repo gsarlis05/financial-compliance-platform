@@ -44,13 +44,12 @@ from fcp.modules.ledger.api import (
 from fcp.modules.taxrules.api import PayrollRules
 from fcp.modules.tenancy.api import WorkspaceContext, get_entity
 
-from .calc import ZERO, Pay, Payslip, YearToDate, payslip
+from .calc import ZERO, Days, Pay, Payslip, YearToDate, days_employed, month_salary, payslip
 from .models import Employee, PayRun, PayRunLine, PayRunPayment
 from .services import MANAGE, READ, employee, employment, rules_for_month
 
 SALARIES, EMPLOYER, LIABILITIES = "6000", "6010", "2140"
 ENDED = (JournalEntry.Status.VOID, JournalEntry.Status.REJECTED)
-DECEMBER = 12
 
 
 def _invalid(name: str, message: str) -> ValidationFailedError:
@@ -74,6 +73,10 @@ def _employed(e: Employee, first: date) -> bool:
     return e.started_on <= month_end(first) and (e.left_on is None or e.left_on >= first)
 
 
+def _days(e: Employee, first: date) -> Days:
+    return days_employed(first, e.started_on, e.left_on)
+
+
 # --- the year to date -----------------------------------------------------------------------
 
 
@@ -92,7 +95,7 @@ def _year_to_date(
 ) -> tuple[YearToDate, list[int]]:
     """The employee's year before ``first``, and the months assumed paid at the salary."""
     ytd, assumed = YearToDate(), []
-    work = employment(e)
+    work = employment(e, first.year)
     start = e.started_on.month if e.started_on.year == first.year else 1
     for month in range(start, first.month):
         run = runs.get(month)
@@ -103,7 +106,8 @@ def _year_to_date(
                                  ytd.ghs_base + line.ghs_base,
                                  ytd.thirteenth_paid or line.thirteenth > 0)  # fmt: skip
         elif e.left_on is None or date(first.year, month, 1) <= e.left_on:
-            ytd = payslip(rules, work, month, Pay(e.monthly_salary), ytd).after()
+            salary = month_salary(e.monthly_salary, _days(e, date(first.year, month, 1)))
+            ytd = payslip(rules, work, month, Pay(salary), ytd).after()
             assumed.append(month)
     return ytd, assumed
 
@@ -118,7 +122,7 @@ def employee_month(
         raise _invalid("month", "The employee is not employed in this month.")
     rules = rules_for_month(ctx, entity_id, first)
     ytd, assumed = _year_to_date(rules, e, first, _live_runs(e.legal_entity_id, first.year, first))
-    return payslip(rules, employment(e), first.month, pay, ytd), assumed
+    return payslip(rules, employment(e, first.year), first.month, pay, ytd), assumed
 
 
 # --- preview and prepare ----------------------------------------------------------------------
@@ -138,6 +142,7 @@ class RunLine:
     employee: Employee
     slip: Payslip
     assumed_months: list[int]
+    days: Days | None = None  # the calendar days employed, when not the whole month
 
     @property
     def ghs_base(self) -> Decimal:
@@ -268,14 +273,19 @@ def preview_run(
     runs = _live_runs(entity.id, first.year, first)
     result: list[RunLine] = []
     for e, req in requests:
+        work = employment(e, first.year)
         thirteenth = req.thirteenth
         if thirteenth is None:
-            paid = e.thirteenth_salary and first.month == DECEMBER
-            thirteenth = e.monthly_salary if paid else ZERO
-        pay = Pay(e.monthly_salary if req.salary is None else req.salary, req.overtime, req.bonus,
-                  thirteenth)  # fmt: skip
+            # December, or a leaver's last month: the 13th salary for the months worked.
+            due = first.month == work.last_month
+            paid = e.thirteenth_salary and due and work.thirteenth is not None
+            thirteenth = work.thirteenth if paid and work.thirteenth else ZERO
+        days = _days(e, first)
+        salary = month_salary(e.monthly_salary, days) if req.salary is None else req.salary
+        pay = Pay(salary, req.overtime, req.bonus, thirteenth)
         ytd, assumed = _year_to_date(rules, e, first, runs)
-        result.append(RunLine(e, payslip(rules, employment(e), first.month, pay, ytd), assumed))
+        slip = payslip(rules, work, first.month, pay, ytd)
+        result.append(RunLine(e, slip, assumed, None if days.full else days))
     preview = RunPreview(first, pay_date or month_end(first), rules, result)
     if preview.gross <= 0:
         raise _invalid("lines", "The run pays nothing.")
@@ -288,6 +298,7 @@ class PaymentView:
     payment: PayRunPayment
     entry_status: str
     entry_ref: str
+    covers: frozenset[UUID] = frozenset()  # net pay: the employees whose net pay it is
 
     @property
     def live(self) -> bool:
@@ -315,6 +326,17 @@ class RunView:
             for ln in self.lines for c in ln.contributions
         )  # fmt: skip
 
+    @property
+    def net_paid(self) -> frozenset[UUID]:
+        """The employees whose net pay a live net-pay payment covers."""
+        return frozenset().union(
+            *(
+                p.covers
+                for p in self.payments
+                if p.live and p.payment.kind == PayRunPayment.Kind.NET
+            )
+        )
+
 
 def _status(entry: JournalEntry | None) -> str:
     if entry is None:
@@ -322,13 +344,21 @@ def _status(entry: JournalEntry | None) -> str:
     return "REVERSED" if entry.reversed_by_entry_id is not None else str(entry.status)
 
 
+def _covers(p: PayRunPayment, staff: dict[UUID, frozenset[UUID]]) -> frozenset[UUID]:
+    if p.kind != PayRunPayment.Kind.NET:
+        return frozenset()
+    # A net-pay payment made before #304 recorded no ``covers``: it paid the whole run.
+    return frozenset(UUID(i) for i in p.covers) if p.covers else staff.get(p.run_id, frozenset())
+
+
 def run_views(found: list[PayRun]) -> list[RunView]:
     payments = list(PayRunPayment.objects.filter(run__in=found).order_by("created_at"))
     entries = _entries([r.entry_id for r in found] + [p.entry_id for p in payments])
     by_run: dict[UUID, list[PaymentView]] = defaultdict(list)
+    staff = {r.id: frozenset(ln.employee_id for ln in r.lines.all()) for r in found}
     for p in payments:
         entry = entries.get(p.entry_id)
-        by_run[p.run_id].append(PaymentView(p, _status(entry), _ref(entry)))
+        by_run[p.run_id].append(PaymentView(p, _status(entry), _ref(entry), _covers(p, staff)))
     return [
         RunView(r, _status(entries.get(r.entry_id)), _ref(entries.get(r.entry_id)),
                 sorted(r.lines.all(), key=lambda ln: ln.employee.code), by_run[r.id])
@@ -446,6 +476,7 @@ def prepare_run(
             employee_contributions=ln.slip.employee_contributions,
             employer_contributions=ln.slip.employer_contributions, taxable=ln.slip.taxable,
             ghs_base=ln.ghs_base, paye=ln.slip.paye, net=ln.slip.net,
+            days=ln.days.employed if ln.days else None,
         )
         for ln in preview.lines
     )  # fmt: skip
@@ -464,11 +495,15 @@ KIND_LABELS: dict[str, str] = {
 }
 
 
-def _payment_postings(view: RunView, kind: str) -> list[tuple[Decimal, str, str]]:
+def _payment_postings(
+    view: RunView, kind: str, paying: list[PayRunLine]
+) -> list[tuple[Decimal, str, str]]:
     """(amount, memo, reference) of each line debited to payroll liabilities."""
     label = f"{view.run.month:%m/%Y}"
     if kind == PayRunPayment.Kind.NET:
-        rows = [(view.run.net, f"Net pay {label}", "PAYROLL-NET")]
+        who = f" {paying[0].employee.code}" if len(paying) == 1 else ""
+        net = sum((ln.net for ln in paying), ZERO)
+        rows = [(net, f"Net pay {label}{who}", "PAYROLL-NET")]
     elif kind == PayRunPayment.Kind.PAYE:
         rows = [(view.run.paye, f"PAYE {label}", "PAYROLL-PAYE")]
     else:
@@ -476,47 +511,74 @@ def _payment_postings(view: RunView, kind: str) -> list[tuple[Decimal, str, str]
     return [r for r in rows if r[0] > 0]
 
 
+def _paying(view: RunView, employee_id: UUID | None) -> list[PayRunLine]:
+    """The lines whose net pay a new payment pays: one employee's, or everyone's not yet paid."""
+    paid = view.net_paid
+    if employee_id is None:
+        return [ln for ln in view.lines if ln.employee_id not in paid]
+    line = next((ln for ln in view.lines if ln.employee_id == employee_id), None)
+    if line is None:
+        raise _invalid("employee_id", "The employee is not in this pay run.")
+    if employee_id in paid:
+        raise ConflictError(f"The net pay of {line.employee.code} {line.employee.name} is "
+                            "already prepared or paid.")  # fmt: skip
+    return [line]
+
+
 @transaction.atomic
-def prepare_payment(
+def prepare_payment(  # noqa: PLR0913 (keyword-only details of the payment)
     ctx: WorkspaceContext, entity_id: UUID, run_id: UUID, *, kind: str, bank_account_id: UUID,
-    paid_on: date,
+    paid_on: date, employee_id: UUID | None = None,
 ) -> RunView:  # fmt: skip
-    """Prepare the payment of a posted run's net pay, contributions or PAYE as a draft entry."""
+    """Prepare the payment of a posted run's net pay (everyone's not yet paid, or one
+    employee's), contributions or PAYE as a draft entry."""
     entity = get_entity(ctx, entity_id, MANAGE)
     if kind not in PayRunPayment.Kind.values:
         raise _invalid("kind", "Choose NET, CONTRIBUTIONS or PAYE.")
+    if employee_id is not None and kind != PayRunPayment.Kind.NET:
+        raise _invalid("employee_id", "Only net pay is paid to one employee.")
     locked = PayRun.objects.select_for_update().filter(legal_entity_id=entity.id, id=run_id).first()
     if locked is None:
         raise NotFoundError("Pay run not found.")
     view = run(ctx, entity.id, run_id)
     if not view.live or view.entry_status != JournalEntry.Status.POSTED:
         raise ConflictError("The pay run's entry must be posted before its payments.")
+    net = kind == PayRunPayment.Kind.NET
     for p in view.payments:
         if p.payment.kind != kind or p.payment.cancelled_at is not None:
             continue
-        if p.live:
+        if p.live and not net:
             where = f" as {p.entry_ref}" if p.entry_ref else ""
             raise ConflictError(f"The {KIND_LABELS[kind]} of this run is already prepared{where}.")
-        _cancel(p.payment)
-    rows = _payment_postings(view, kind)
+        if not p.live:
+            _cancel(p.payment)
+    paying = _paying(view, employee_id) if net else []
+    if net and not paying:
+        raise ConflictError("The net pay of everyone in this run is already prepared or paid.")
+    rows = _payment_postings(view, kind, paying)
     if not rows:
         raise _invalid("kind", f"There is no {KIND_LABELS[kind]} to pay in this run.")
     bank = active_bank_account(ctx, entity.id, bank_account_id)
     liabilities = _accounts(ctx, entity.id)[LIABILITIES]
     amount = sum((r[0] for r in rows), ZERO)
     label = f"{view.run.month:%m/%Y}"
+    what = KIND_LABELS[kind]
+    if employee_id is not None:
+        what += f" of {paying[0].employee.code} {paying[0].employee.name}"
     entry = create_entry_draft(ctx, entity.id, EntryInput(
         accounting_date=paid_on,
-        description=f"Payroll {label}: {KIND_LABELS[kind]} paid from {bank.name}"[:200],
+        description=f"Payroll {label}: {what} paid from {bank.name}"[:200],
         lines=[*[LineInput(liabilities.id, debit=f"{a:.2f}", memo=m, reference=r)
                  for a, m, r in rows],
                LineInput(bank.ledger_account_id, credit=f"{amount:.2f}",
-                         memo=f"Payroll {label}: {KIND_LABELS[kind]}")],
+                         memo=f"Payroll {label}: {what}"[:200])],
     ))  # fmt: skip
     payment = PayRunPayment.objects.create(
         tenant=ctx.tenant, run=locked, kind=kind, bank_account_id=bank_account_id,
         paid_on=paid_on, amount=amount, entry_id=entry.id, prepared_by=ctx.user,
+        employee_id=employee_id, covers=[str(ln.employee_id) for ln in paying],
     )  # fmt: skip
     _audit(ctx, "payment.prepared", "pay_run_payment", payment.id, entity.id, run=locked.id,
-           kind=kind, amount=f"{amount:.2f}", entry=entry.id)  # fmt: skip
+           kind=kind, amount=f"{amount:.2f}", entry=entry.id,
+           employees=len(paying) if net else "")  # fmt: skip
     return run(ctx, entity.id, run_id)

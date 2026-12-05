@@ -152,7 +152,8 @@
         "HRDF": "Human Resource Development (HRDF)",
         "HOLIDAY": "Holiday Fund"
       },
-      "name": "Name"
+      "name": "Name",
+      "days": "{days} of {of} days"
     },
     "el": {
       "title": "Μισθοδοτική κατάσταση",
@@ -194,7 +195,8 @@
         "HRDF": "Ανάπτυξη Ανθρώπινου Δυναμικού (ΑνΑΔ)",
         "HOLIDAY": "Ταμείο Αδειών"
       },
-      "name": "Όνομα"
+      "name": "Όνομα",
+      "days": "{days} από {of} ημέρες"
     }
   },
   "certificate": {

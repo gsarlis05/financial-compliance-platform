@@ -18,7 +18,7 @@ from fcp.modules.audit_log.api import record as audit
 from fcp.modules.taxrules.api import PayrollRules, payroll_rules_for
 from fcp.modules.tenancy.api import WorkspaceContext, get_entity
 
-from .calc import Employment
+from .calc import MONTHS, Employment, months_worked, thirteenth_salary
 from .models import Employee
 
 READ, MANAGE = "payroll.read", "payroll.manage"
@@ -132,5 +132,9 @@ def rules_for_month(ctx: WorkspaceContext, entity_id: UUID, month: date) -> Payr
     return payroll_rules_for(entity.jurisdiction, month.replace(day=1))
 
 
-def employment(e: Employee) -> Employment:
-    return Employment(e.monthly_salary, e.thirteenth_salary, e.holiday_fund_exempt)
+def employment(e: Employee, year: int) -> Employment:
+    """The employee's terms for the tax year: a leaver's last month ends the year's estimate."""
+    last = e.left_on.month if e.left_on and e.left_on.year == year else MONTHS
+    thirteenth = thirteenth_salary(e.monthly_salary, months_worked(year, e.started_on, e.left_on))
+    return Employment(e.monthly_salary, e.thirteenth_salary, e.holiday_fund_exempt, last,
+                      thirteenth)  # fmt: skip

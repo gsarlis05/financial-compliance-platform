@@ -9,6 +9,14 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Payroll 5: joiners, leavers and paying one employee** (2026-12-05, #304; ADR-0084;
+[guide](user-guide/payroll.md)): a part month is paid for its calendar days employed (salary x
+days / days in the month), shown on the line, the month view and the payslip. The 13th salary is
+prorated by months worked and paid in December or with a leaver's last month. A leaver's PAYE
+estimate stops at the month of leaving. Net pay can be paid for one employee alone or for everyone
+not yet paid; each payment records whose net pay it covers, and the employee ledger follows it.
+Migration 0005 (new columns, constraint change; not applied anywhere deployed).
+
 **Payroll 4: year end** (2026-12-05, #303; ADR-0083; [guide](user-guide/payroll.md)): a Year end
 tab with the year's payroll figures per employee and per month (for the employer's return TD7),
 and annual certificates per employee as PDF in English or Greek (the TD63 figures; not the
