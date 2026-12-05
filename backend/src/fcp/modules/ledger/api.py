@@ -18,6 +18,8 @@ from ninja import Field, Query, Router, Schema, Status
 
 from fcp.core import reviews
 from fcp.core.api.permissions import requires
+from fcp.core.errors import NotFoundError, ValidationFailedError
+from fcp.core.export import book as export_book
 from fcp.modules.audit_log.api import record as audit
 from fcp.modules.identity.api import require_recent_auth
 from fcp.modules.tenancy.api import LegalEntity, get_entity, workspace_ctx
@@ -37,6 +39,7 @@ from . import (
     periods,
     posted_journals,
     reports,
+    subledgers,
     suggestions,
     vat_corrections,
 )
@@ -1804,6 +1807,9 @@ class FullLedgerQuery(Schema):
     code_from: str = Field(default="", max_length=20)
     code_to: str = Field(default="", max_length=20)
     account_id: UUID | None = None
+    posting: str = Field(
+        default="", max_length=60, description="One row of Posted journals: only its entries"
+    )
 
 
 class FullLedgerExportQuery(FullLedgerQuery):
@@ -1844,16 +1850,30 @@ class FullLedgerOut(Schema):
     agrees_with_trial_balance: bool
 
 
+def _posting(ctx: Any, entity_id: UUID, key: str) -> tuple[frozenset[UUID], date, date, str] | None:
+    """The posted entries of one row of Posted journals, the dates they span and the row's no."""
+    if not key:
+        return None
+    row, found = posted_journals.register(ctx, entity_id, key)
+    posted = [e for e in found if e.status == JournalEntry.Status.POSTED]
+    if not posted:
+        raise ValidationFailedError("Nothing of this posted journal is posted yet.")
+    days = [e.accounting_date for e in posted]
+    return frozenset(e.id for e in posted), min(days), max(days), str(row.no)
+
+
 def _full(request: HttpRequest, slug: str, entity_id: UUID, q: FullLedgerQuery) -> Any:
     ctx = workspace_ctx(request, slug, entity_id)
+    posting = _posting(ctx, entity_id, q.posting)
     return ctx, full_ledger.build(
         ctx,
         entity_id,
-        date_from=q.date_from,
-        date_to=q.date_to,
+        date_from=posting[1] if posting else q.date_from,
+        date_to=posting[2] if posting else q.date_to,
         code_from=q.code_from.strip(),
         code_to=q.code_to.strip(),
         account_id=q.account_id,
+        entry_ids=posting[0] if posting else None,
     )
 
 
@@ -1908,6 +1928,133 @@ def export_full_ledger(
     audit(tenant_id=ctx.tenant.id, actor_user_id=ctx.user.id, action="reports.exported",
           subject_type="report", subject_id="general_ledger_all", entity_id=entity_id,
           changes={"format": q.format, "filename": filename, "lines": gl.line_count})  # fmt: skip
+    response = HttpResponse(content, content_type=_FULL_TYPES[q.format])
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+# --- ledgers: customer, vendor, bank account, VAT entries, fixed asset (#292) -------------------
+
+
+class SubLedgerQuery(Schema):
+    date_from: date | None = Field(default=None, description="Required unless a posting is given")
+    date_to: date | None = None
+    subject_id: str = Field(
+        default="", max_length=60,
+        description="One customer, vendor, bank account, VAT code or asset; empty: all",
+    )  # fmt: skip
+    posting: str = Field(
+        default="", max_length=60, description="One row of Posted journals: only its entries"
+    )
+    lang: Literal["en", "el"] = "en"
+
+
+class SubLedgerExportQuery(SubLedgerQuery):
+    format: Literal["pdf", "xlsx", "csv"] = "pdf"
+
+
+class BookColumnOut(Schema):
+    header: str
+    kind: str = Field(description="text, date, amount or balance")
+
+
+class BookBlockOut(Schema):
+    heading: str
+    opening: str | None
+    closing: str | None
+    rows: list[list[str | None]] = Field(description="Cells as text: dates ISO, amounts 0.00")
+    totals: dict[str, str] = Field(description="Column index -> total")
+
+
+class BookSectionOut(Schema):
+    title: str
+    note: str
+    blocks: list[BookBlockOut]
+
+
+class BookOut(Schema):
+    entity_name: str
+    title: str
+    scope: str
+    date_from: date
+    date_to: date
+    columns: list[BookColumnOut]
+    sections: list[BookSectionOut]
+
+
+def _cell(value: object) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, Decimal):
+        return f"{value:.2f}"
+    if isinstance(value, date):
+        return value.isoformat()
+    return str(value)
+
+
+def _ledger(
+    request: HttpRequest, slug: str, entity_id: UUID, kind: str, q: SubLedgerQuery
+) -> tuple[Any, Any]:
+    if kind not in subledgers.KINDS:
+        raise NotFoundError(f"There is no {kind} ledger.")
+    ctx = workspace_ctx(request, slug, entity_id)
+    posting = _posting(ctx, entity_id, q.posting)
+    if posting:
+        date_from, date_to = posting[1], posting[2]
+    elif q.date_from is None or q.date_to is None:
+        raise ValidationFailedError("Choose the period: a from date and a to date.",
+                                    field_errors={"date_from": ["required"]})  # fmt: skip
+    else:
+        date_from, date_to = q.date_from, q.date_to
+    scope = subledgers.Scope(
+        date_from=date_from,
+        date_to=date_to,
+        subject_id=q.subject_id.strip() or None,
+        entry_ids=posting[0] if posting else None,
+        posting_label=posting[3] if posting else "",
+    )
+    return ctx, subledgers.build(ctx, entity_id, kind, scope, q.lang)
+
+
+@router.get(f"{BASE}/ledgers/{{kind}}", response=BookOut)
+@requires("reports.read")
+def get_ledger(
+    request: HttpRequest, slug: str, entity_id: UUID, kind: str, q: Query[SubLedgerQuery]
+) -> BookOut:
+    """A ledger (customer, vendor, bank, vat, fixed-asset) for a period, or for one posting."""
+    _, book = _ledger(request, slug, entity_id, kind, q)
+    return BookOut(
+        entity_name=book.entity_name, title=book.title, scope=book.scope,
+        date_from=book.date_from, date_to=book.date_to,
+        columns=[BookColumnOut(header=c.header, kind=c.kind) for c in book.columns],
+        sections=[BookSectionOut(title=s.title, note=s.note, blocks=[BookBlockOut(
+            heading=b.heading, opening=_cell(b.opening), closing=_cell(b.closing),
+            rows=[[_cell(v) for v in row] for row in b.rows],
+            totals={str(i): f"{v:.2f}" for i, v in b.totals.items()},
+        ) for b in s.blocks]) for s in book.sections],
+    )  # fmt: skip
+
+
+@router.get(f"{BASE}/ledgers/{{kind}}/export")
+@requires("reports.read")
+def export_ledger(
+    request: HttpRequest, slug: str, entity_id: UUID, kind: str, q: Query[SubLedgerExportQuery]
+) -> HttpResponse:
+    """A ledger as a PDF to print (landscape, page numbers), XLSX or CSV; audited."""
+    ctx, book = _ledger(request, slug, entity_id, kind, q)
+    generated = timezone.localtime()
+    content: str | bytes
+    if q.format == "csv":
+        content = export_book.to_csv(book, q.lang)
+    elif q.format == "xlsx":
+        content = export_book.to_xlsx(book, q.lang, generated=generated)
+    else:
+        content = export_book.to_pdf(book, q.lang, generated=generated)
+    filename = f"{kind}-ledger-{book.date_from.isoformat()}-{book.date_to.isoformat()}.{q.format}"
+    audit(tenant_id=ctx.tenant.id, actor_user_id=ctx.user.id, action="reports.exported",
+          subject_type="report", subject_id=f"{kind}_ledger", entity_id=entity_id,
+          changes={"format": q.format, "filename": filename, "subject": q.subject_id,
+                   "posting": q.posting})  # fmt: skip
     response = HttpResponse(content, content_type=_FULL_TYPES[q.format])
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response

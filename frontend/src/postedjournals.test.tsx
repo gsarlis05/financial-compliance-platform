@@ -175,6 +175,14 @@ describe("Posted journals (#289)", () => {
     expect(
       await screen.findByRole("heading", { name: "Posted journal 7" }),
     ).toBeInTheDocument();
+    // The ledgers of this posting only (#292).
+    const ledgers = screen.getByRole("navigation", {
+      name: "Ledgers of this posting",
+    });
+    expect(
+      within(ledgers).getByRole("link", { name: "Bank account ledger" }),
+    ).toHaveAttribute("href", "/w/ws/e/e1/ledgers?kind=bank&posting=b-1&no=7");
+    expect(within(ledgers).getAllByRole("link")).toHaveLength(6);
     const first = screen.getByRole("article", { name: "GJ-1" });
     expect(await within(first).findByText(/6100 · Rent/)).toBeInTheDocument();
     expect(within(first).getByText("MGC-1")).toBeInTheDocument();
