@@ -159,6 +159,7 @@ class PayslipOut(Schema):
     cost: str = Field(description="Gross plus the employer's contributions")
     rules: PayrollRulesOut
     assumption: str = Field(description="What the calculation assumed about earlier months")
+    assumed_months: list[int] = Field(description="Earlier months without a pay run (1 to 12)")
 
 
 def _assumption(months: list[int]) -> str:
@@ -238,7 +239,7 @@ def month_preview(
         annual_taxable_estimate=f"{slip.annual_taxable_estimate:.2f}",
         annual_tax_estimate=f"{slip.annual_tax_estimate:.2f}", paye=f"{slip.paye:.2f}",
         net=f"{slip.net:.2f}", cost=f"{slip.cost:.2f}", rules=_rules_out(rules),
-        assumption=_assumption(assumed),
+        assumption=_assumption(assumed), assumed_months=assumed,
     )  # fmt: skip
 
 

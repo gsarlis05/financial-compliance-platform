@@ -15083,6 +15083,14 @@
             "title": "Annual Taxable Estimate",
             "type": "string"
           },
+          "assumed_months": {
+            "description": "Earlier months without a pay run (1 to 12)",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Assumed Months",
+            "type": "array"
+          },
           "assumption": {
             "description": "What the calculation assumed about earlier months",
             "title": "Assumption",
@@ -15172,7 +15180,8 @@
           "net",
           "cost",
           "rules",
-          "assumption"
+          "assumption",
+          "assumed_months"
         ],
         "title": "PayslipOut",
         "type": "object"

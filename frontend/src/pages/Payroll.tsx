@@ -1,7 +1,8 @@
 // Payroll (#297): the employees and, for one of them, a month's pay: gross, each contribution of
 // the employee and of the employer with its base and rate, PAYE, net pay and what the month costs.
 // The rates are a dated rule set with its sources, pending a professional's verification; the
-// page says so. Nothing is submitted anywhere. Pay runs, posting and payslips follow (#298, #299).
+// page says so. Nothing is submitted anywhere. Pay runs and their payments are a second tab (#298);
+// payslips and the monthly return figures follow (#299).
 import { useState } from "react";
 import {
   type Employee,
@@ -22,6 +23,7 @@ import { ListView } from "../components/ListView";
 import { useI18n } from "../i18n/I18n";
 import type { MessageKey } from "../i18n/messages";
 import { formatAmount } from "../money";
+import { PayRunsTab } from "./PayRuns";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -49,6 +51,7 @@ export function PayrollPage() {
   const rules = usePayrollRules(today());
   const [chosen, setChosen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [tab, setTab] = useState<"employees" | "runs">("employees");
   const current = (employees.data ?? []).find((e) => e.id === chosen) ?? null;
   return (
     <Page
@@ -72,66 +75,92 @@ export function PayrollPage() {
           {t("pay.pending")} {rules.data.review_note}
         </p>
       ) : null}
-      {employees.isPending ? <Loading /> : null}
+      <div role="tablist" aria-label={t("pay.title")} className="segmented">
+        {(
+          [
+            ["employees", "pay.employees"],
+            ["runs", "pay.runs"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            className={tab === key ? "active" : ""}
+            onClick={() => setTab(key)}
+          >
+            {t(label)}
+          </button>
+        ))}
+      </div>
+      {tab === "runs" ? <PayRunsTab /> : null}
+      {tab === "employees" && employees.isPending ? <Loading /> : null}
       <ProblemMessage error={employees.error} />
-      {adding ? (
-        <EmployeeForm
-          initial={EMPTY}
-          onDone={(e) => {
-            setAdding(false);
-            if (e) setChosen(e.id);
-          }}
-        />
+      {tab === "employees" ? (
+        <>
+          {adding ? (
+            <EmployeeForm
+              initial={EMPTY}
+              onDone={(e) => {
+                setAdding(false);
+                if (e) setChosen(e.id);
+              }}
+            />
+          ) : null}
+          <ListView
+            label={t("pay.employees")}
+            rows={employees.data ?? []}
+            rowKey={(e) => e.id}
+            searchText={(e) => `${e.code} ${e.name}`}
+            emptyText={t("pay.none")}
+            onOpen={(e) => {
+              setChosen(e.id);
+              setAdding(false);
+            }}
+            columns={[
+              {
+                key: "code",
+                header: t("pay.code"),
+                cell: (e) => (
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => setChosen(e.id)}
+                  >
+                    {e.code}
+                  </button>
+                ),
+              },
+              { key: "name", header: t("pay.name"), cell: (e) => e.name },
+              {
+                key: "started",
+                header: t("pay.startedOn"),
+                cell: (e) => e.started_on,
+              },
+              {
+                key: "left",
+                header: t("pay.leftOn"),
+                cell: (e) => e.left_on ?? "",
+              },
+              {
+                key: "salary",
+                header: t("pay.salary"),
+                amount: true,
+                cell: (e) => <Money value={e.monthly_salary} />,
+              },
+              {
+                key: "13th",
+                header: t("pay.thirteenth"),
+                cell: (e) => (e.thirteenth_salary ? t("pay.yes") : ""),
+              },
+            ]}
+          />
+          {current ? (
+            <EmployeeView key={current.id} employee={current} />
+          ) : null}
+        </>
       ) : null}
-      <ListView
-        label={t("pay.employees")}
-        rows={employees.data ?? []}
-        rowKey={(e) => e.id}
-        searchText={(e) => `${e.code} ${e.name}`}
-        emptyText={t("pay.none")}
-        onOpen={(e) => {
-          setChosen(e.id);
-          setAdding(false);
-        }}
-        columns={[
-          {
-            key: "code",
-            header: t("pay.code"),
-            cell: (e) => (
-              <button
-                type="button"
-                className="link"
-                onClick={() => setChosen(e.id)}
-              >
-                {e.code}
-              </button>
-            ),
-          },
-          { key: "name", header: t("pay.name"), cell: (e) => e.name },
-          {
-            key: "started",
-            header: t("pay.startedOn"),
-            cell: (e) => e.started_on,
-          },
-          {
-            key: "left",
-            header: t("pay.leftOn"),
-            cell: (e) => e.left_on ?? "",
-          },
-          {
-            key: "salary",
-            header: t("pay.salary"),
-            amount: true,
-            cell: (e) => <Money value={e.monthly_salary} />,
-          },
-          {
-            key: "13th",
-            header: t("pay.thirteenth"),
-            cell: (e) => (e.thirteenth_salary ? t("pay.yes") : ""),
-          },
-        ]}
-      />
-      {current ? <EmployeeView key={current.id} employee={current} /> : null}
     </Page>
   );
 }
@@ -371,7 +400,7 @@ export function MonthView({ pay }: { pay: MonthPay }) {
               const any = ee ?? er;
               return (
                 <tr key={code}>
-                  <td>{t(NAMES[code] ?? ("pay.item"))}</td>
+                  <td>{t(NAMES[code] ?? "pay.item")}</td>
                   <td className="amount">
                     {any ? <Money value={any.base} /> : null}
                   </td>
@@ -441,7 +470,14 @@ export function MonthView({ pay }: { pay: MonthPay }) {
             formatAmount(pay.annual_taxable_estimate, locale),
           )
           .replace("{tax}", formatAmount(pay.annual_tax_estimate, locale))}{" "}
-        {t("pay.assumption")}
+        {pay.assumed_months.length > 0
+          ? t("pay.assumption").replace(
+              "{months}",
+              pay.assumed_months
+                .map((n) => String(n).padStart(2, "0"))
+                .join(", "),
+            )
+          : t("pay.fromRuns")}
       </p>
       <details>
         <summary>

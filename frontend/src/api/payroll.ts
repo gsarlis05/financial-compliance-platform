@@ -1,5 +1,6 @@
-// Payroll (#297): employees, the payroll rule set in force (pending verification until a
-// professional confirms it) and one month's pay of one employee. Nothing is submitted anywhere.
+// Payroll (#297, #298): employees, the payroll rule set in force (pending verification until a
+// professional confirms it), one month's pay of one employee, and pay runs: a month of the entity
+// prepared as a draft journal entry, then its payments from a bank account. Nothing is submitted.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { useScope } from "./hooks";
@@ -76,6 +77,7 @@ export interface MonthPay {
   cost: string;
   rules: PayrollRules;
   assumption: string;
+  assumed_months: number[];
 }
 
 export interface MonthAsk {
@@ -131,6 +133,145 @@ export function useEmployeeMutations() {
       mutationFn: ({ id, ...body }: EmployeeInput & { id: string }) =>
         api<Employee>(`${base}/payroll/employees/${id}`, {
           method: "PUT",
+          body,
+        }),
+      onSuccess: refresh,
+    }),
+  };
+}
+
+export interface RunLineAsk {
+  employee_id: string;
+  salary?: string | null;
+  overtime: string;
+  bonus: string;
+  thirteenth?: string | null;
+}
+
+export interface RunAsk {
+  month: string;
+  pay_date?: string | null;
+  lines?: RunLineAsk[] | null;
+}
+
+export interface RunLine {
+  employee_id: string;
+  employee_code: string;
+  employee_name: string;
+  salary: string;
+  overtime: string;
+  bonus: string;
+  thirteenth: string;
+  gross: string;
+  contributions: PayLine[];
+  employee_contributions: string;
+  employer_contributions: string;
+  taxable: string;
+  paye: string;
+  net: string;
+  cost: string;
+  assumed_months: number[];
+}
+
+export interface RunTotals {
+  gross: string;
+  employee_contributions: string;
+  employer_contributions: string;
+  paye: string;
+  net: string;
+  cost: string;
+  by_code: {
+    code: string;
+    employee: string;
+    employer: string;
+    total: string;
+  }[];
+}
+
+export interface RunPreview {
+  month: string;
+  pay_date: string;
+  lines: RunLine[];
+  totals: RunTotals;
+  postings: {
+    account_code: string;
+    account_name: string;
+    debit: string;
+    credit: string;
+    memo: string;
+    reference: string;
+  }[];
+  rules: PayrollRules;
+}
+
+export type PaymentKind = "NET" | "CONTRIBUTIONS" | "PAYE";
+
+export interface RunPayment {
+  id: string;
+  kind: PaymentKind;
+  bank_account_id: string;
+  paid_on: string;
+  amount: string;
+  entry_id: string;
+  entry_status: string;
+  entry_ref: string;
+  live: boolean;
+}
+
+export interface PayRun {
+  id: string;
+  month: string;
+  pay_date: string;
+  rules_id: string;
+  rules_verified: boolean;
+  entry_id: string;
+  entry_status: string;
+  entry_ref: string;
+  live: boolean;
+  employees: number;
+  totals: RunTotals;
+  lines: RunLine[];
+  payments: RunPayment[];
+}
+
+export function usePayRuns() {
+  const { base, entityId } = useScope();
+  return useQuery({
+    queryKey: ["payroll", entityId, "runs"],
+    queryFn: () => api<PayRun[]>(`${base}/payroll/runs`),
+  });
+}
+
+export function usePayRunMutations() {
+  const { base, entityId } = useScope();
+  const client = useQueryClient();
+  const refresh = () =>
+    client.invalidateQueries({ queryKey: ["payroll", entityId] });
+  return {
+    preview: useMutation({
+      mutationFn: (body: RunAsk) =>
+        api<RunPreview>(`${base}/payroll/runs/preview`, {
+          method: "POST",
+          body,
+        }),
+    }),
+    prepare: useMutation({
+      mutationFn: (body: RunAsk) =>
+        api<PayRun>(`${base}/payroll/runs`, { method: "POST", body }),
+      onSuccess: refresh,
+    }),
+    pay: useMutation({
+      mutationFn: ({
+        runId,
+        ...body
+      }: {
+        runId: string;
+        kind: PaymentKind;
+        bank_account_id: string;
+        paid_on: string;
+      }) =>
+        api<PayRun>(`${base}/payroll/runs/${runId}/payments`, {
+          method: "POST",
           body,
         }),
       onSuccess: refresh,

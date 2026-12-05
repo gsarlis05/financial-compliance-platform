@@ -89,6 +89,7 @@ const month = {
   cost: "3411.00",
   rules,
   assumption: "",
+  assumed_months: [],
 };
 
 let posted: unknown = null;

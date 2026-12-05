@@ -1,0 +1,201 @@
+// Pay runs (#298): a month previewed with the entry it prepares, prepared as a draft, and, once
+// posted, paid once per kind from a bank account.
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import axe from "axe-core";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { I18nProvider } from "./i18n/I18n";
+import { PayrollPage } from "./pages/Payroll";
+
+function respond(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+const totals = {
+  gross: "3000.00",
+  employee_contributions: "343.50",
+  employer_contributions: "702.00",
+  paye: "164.63",
+  net: "2491.87",
+  cost: "3702.00",
+  by_code: [],
+};
+
+const line = {
+  employee_id: "e1",
+  employee_code: "E01",
+  employee_name: "Eleni Demo",
+  salary: "3000.00",
+  overtime: "0.00",
+  bonus: "0.00",
+  thirteenth: "0.00",
+  gross: "3000.00",
+  contributions: [],
+  employee_contributions: "343.50",
+  employer_contributions: "702.00",
+  taxable: "2656.50",
+  paye: "164.63",
+  net: "2491.87",
+  cost: "3702.00",
+  assumed_months: [],
+};
+
+const preview = {
+  month: "2026-01-01",
+  pay_date: "2026-01-31",
+  lines: [line],
+  totals,
+  postings: [
+    {
+      account_code: "6000",
+      account_name: "Salaries and wages",
+      debit: "3000.00",
+      credit: "0.00",
+      memo: "Gross pay 01/2026",
+      reference: "",
+    },
+    {
+      account_code: "2140",
+      account_name: "Payroll liabilities",
+      debit: "0.00",
+      credit: "2491.87",
+      memo: "Net pay 01/2026",
+      reference: "PAYROLL-NET",
+    },
+  ],
+  rules: { id: "CY:PAY:2026", verified: false, review_note: "Pending." },
+};
+
+const run = {
+  id: "r1",
+  month: "2026-01-01",
+  pay_date: "2026-01-31",
+  rules_id: "CY:PAY:2026",
+  rules_verified: false,
+  entry_id: "j1",
+  entry_status: "POSTED",
+  entry_ref: "GJ-7",
+  live: true,
+  employees: 1,
+  totals,
+  lines: [line],
+  payments: [] as unknown[],
+};
+
+let bodies: Record<string, unknown> = {};
+
+function show(runs: unknown[] = [run]) {
+  bodies = {};
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string, init?: RequestInit) => {
+      const body: unknown = init?.body ? JSON.parse(init.body as string) : null;
+      if (url.includes("/payroll/runs/preview")) {
+        bodies.preview = body;
+        return Promise.resolve(respond(preview));
+      }
+      if (url.includes("/payments")) {
+        bodies.payment = body;
+        return Promise.resolve(respond(run, 201));
+      }
+      if (url.includes("/payroll/runs") && init?.method === "POST") {
+        bodies.prepare = body;
+        return Promise.resolve(respond({ ...run, entry_status: "DRAFT" }, 201));
+      }
+      if (url.includes("/payroll/runs"))
+        return Promise.resolve(respond(bodies.prepare ? [run] : runs));
+      if (url.includes("/bank-accounts"))
+        return Promise.resolve(
+          respond([{ id: "b1", name: "Current account", status: "ACTIVE" }]),
+        );
+      if (url.includes("/payroll/rules"))
+        return Promise.resolve(respond({ verified: true }));
+      return Promise.resolve(respond([]));
+    }),
+  );
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <I18nProvider locale="en">
+        <MemoryRouter initialEntries={["/w/ws/e/e1/payroll"]}>
+          <Routes>
+            <Route
+              path="/w/:slug/e/:entityId/payroll"
+              element={<PayrollPage />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+}
+
+describe("Pay runs (#298)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("previews a month with its entry and prepares it", async () => {
+    show([]);
+    fireEvent.click(await screen.findByRole("tab", { name: "Pay runs" }));
+    expect(await screen.findByText("No pay runs yet.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "New pay run" }));
+    fireEvent.change(screen.getByLabelText("Month"), {
+      target: { value: "2026-01" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    expect(await screen.findByTestId("run-net")).toHaveTextContent("2,491.87");
+    expect(bodies.preview).toEqual({ month: "2026-01-01", pay_date: null });
+    const entry = screen.getByRole("table", {
+      name: "The journal entry it prepares",
+    });
+    expect(within(entry).getByText("Net pay 01/2026")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Bonus E01"), {
+      target: { value: "500" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Prepare the draft entry" }),
+    );
+    await screen.findByRole("heading", { name: "Pay run 2026-01" });
+    expect(bodies.prepare).toEqual({
+      month: "2026-01-01",
+      pay_date: null,
+      lines: [
+        {
+          employee_id: "e1",
+          salary: "3000.00",
+          overtime: "0.00",
+          bonus: "500",
+          thirteenth: "0.00",
+        },
+      ],
+    });
+  });
+
+  it("pays a posted run from a bank account", async () => {
+    const { container } = show();
+    fireEvent.click(await screen.findByRole("tab", { name: "Pay runs" }));
+    fireEvent.click(await screen.findByRole("button", { name: "2026-01" }));
+    const view = screen.getByRole("region", { name: "Pay run 2026-01" });
+    expect(within(view).getByRole("link", { name: "GJ-7" })).toHaveAttribute(
+      "href",
+      "/w/ws/e/e1/entries/j1",
+    );
+    const net = screen.getByRole("group", { name: "Net pay" });
+    await within(net).findByRole("option", { name: "Current account" });
+    fireEvent.click(
+      within(net).getByRole("button", { name: "Prepare the payment" }),
+    );
+    await vi.waitFor(() =>
+      expect(bodies.payment).toEqual({
+        kind: "NET",
+        bank_account_id: "b1",
+        paid_on: "2026-01-31",
+      }),
+    );
+    const results = await axe.run(container, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+});

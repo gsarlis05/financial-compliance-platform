@@ -97,9 +97,11 @@ def test_the_year_to_date_carries_from_the_runs(staff: dict[str, Any]) -> None:
     alone = c.get(f"{base}/payroll/employees/{e}/month?month=2026-02-01").json()
     assert alone["paye"] == eleni["paye"]
     assert alone["assumption"] == "The year to date is taken from the pay runs."
+    assert alone["assumed_months"] == []
     # March previewed without a February run: February is assumed paid at the salary.
     mar = c.get(f"{base}/payroll/employees/{e}/month?month=2026-03-01").json()
     assert "(02)" in mar["assumption"]
+    assert mar["assumed_months"] == [2]
     # Nikos started in February: no month before it is assumed.
     feb_nikos = next(ln for ln in feb["lines"] if ln["employee_code"] == "E02")
     assert feb_nikos["assumed_months"] == []
@@ -183,9 +185,7 @@ def test_payments_follow_a_posted_run_once_each(staff: dict[str, Any]) -> None:
     assert closed.status_code in (404, 409)
 
 
-def test_validation_and_permissions(
-    staff: dict[str, Any], make_user: Any, api_client: Any
-) -> None:
+def test_validation_and_permissions(staff: dict[str, Any], make_user: Any, api_client: Any) -> None:
     c, base = staff["client"], staff["base"]
     lines = [{"employee_id": staff["gone"]["id"]}]
     gone = c.post_json(f"{base}/payroll/runs/preview", {"month": "2026-01-01", "lines": lines})
