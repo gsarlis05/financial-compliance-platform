@@ -9,6 +9,7 @@ month. It names the rule set used and, until a professional verifies the rates, 
 import io
 import json
 from calendar import monthrange
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -88,6 +89,23 @@ def pdf_table(rows: list[list[str]], widths: list[int], bold_rows: tuple[int, ..
     return tbl
 
 
+def _earnings(
+    t: dict[str, Any], ln: PayRunLine, month: date, money: Callable[[Decimal], str]
+) -> tuple[list[list[str]], int]:
+    """The earnings rows and the index of the gross row; benefits in kind come below gross:
+    taxable, but not paid in cash (#305)."""
+    rows = [[t["earnings"], t["amount"]]]
+    for key in ("salary", "overtime", "bonus", "thirteenth"):
+        value = getattr(ln, key)
+        if value or key == "salary":
+            rows.append([_earning(t, key, ln, month), money(value)])
+    rows.append([t["gross"], money(ln.gross)])
+    total = len(rows) - 1
+    if ln.benefits:
+        rows.append([t["benefits"], money(ln.benefits)])
+    return rows, total
+
+
 def to_pdf(
     entity_name: str, run: RunView, lines: list[PayRunLine], ytd: dict[Any, YearToDate],
     lang: Lang = "en", *, generated: datetime,
@@ -137,13 +155,8 @@ def to_pdf(
                    [t["month"], month], [t["pay_date"], f"{run.run.pay_date:%d/%m/%Y}"]],
                   [60, 110]),
         ]  # fmt: skip
-        earnings = [[t["earnings"], t["amount"]]]
-        for key in ("salary", "overtime", "bonus", "thirteenth"):
-            value = getattr(ln, key)
-            if value or key == "salary":
-                earnings.append([_earning(t, key, ln, run.run.month), money(value)])
-        earnings.append([t["gross"], money(ln.gross)])
-        story += [Spacer(1, 4 * mm), table(earnings, [110, 60], (len(earnings) - 1,))]
+        earnings, total = _earnings(t, ln, run.run.month, money)
+        story += [Spacer(1, 4 * mm), table(earnings, [110, 60], (total,))]
         mine = [c for c in ln.contributions if c["payer"] == "EMPLOYEE"]
         deductions = [[t["deductions"], t["base"], t["rate"], t["amount"]]]
         deductions += [[t["c"].get(c["code"], c["code"]), money(Decimal(c["base"])),

@@ -34,6 +34,7 @@ __all__ = ["Pay", "Payslip", "income_tax", "router"]
 
 router = Router(tags=["payroll"])
 BASE = "/w/{slug}/entities/{uuid:entity_id}/payroll"
+RATE = r"^0(\.\d{1,4})?$"
 AMOUNT = r"^\d{1,9}(\.\d{1,2})?$"
 
 
@@ -49,6 +50,15 @@ class EmployeeIn(Schema):
     holiday_fund_exempt: bool = Field(
         default=False, description="The employer is exempted from the Holiday Fund for them"
     )
+    provident_employee_rate: str = Field(
+        default="0", pattern=RATE, description="Provident fund, employee: e.g. 0.05 for 5%"
+    )
+    provident_employer_rate: str = Field(
+        default="0", pattern=RATE, description="Provident fund, employer: e.g. 0.05 for 5%"
+    )
+    benefits_in_kind: str = Field(
+        default="0.00", pattern=AMOUNT, description="Benefits in kind a month, as valued"
+    )
 
 
 class EmployeeOut(Schema):
@@ -62,6 +72,9 @@ class EmployeeOut(Schema):
     tax_id: str
     thirteenth_salary: bool
     holiday_fund_exempt: bool
+    provident_employee_rate: str
+    provident_employer_rate: str
+    benefits_in_kind: str
 
 
 def _employee_out(e: Employee) -> EmployeeOut:
@@ -69,7 +82,10 @@ def _employee_out(e: Employee) -> EmployeeOut:
                        left_on=e.left_on, monthly_salary=f"{e.monthly_salary:.2f}",
                        social_insurance_no=e.social_insurance_no, tax_id=e.tax_id,
                        thirteenth_salary=e.thirteenth_salary,
-                       holiday_fund_exempt=e.holiday_fund_exempt)  # fmt: skip
+                       holiday_fund_exempt=e.holiday_fund_exempt,
+                       provident_employee_rate=str(e.provident_employee_rate.normalize()),
+                       provident_employer_rate=str(e.provident_employer_rate.normalize()),
+                       benefits_in_kind=f"{e.benefits_in_kind:.2f}")  # fmt: skip
 
 
 def _input(p: EmployeeIn) -> EmployeeInput:
@@ -160,6 +176,7 @@ class PayslipOut(Schema):
     taxable: str
     annual_taxable_estimate: str
     annual_tax_estimate: str
+    annual_deductions: str = Field(default="0.00", description="Personal deductions of the year")
     paye: str
     net: str
     cost: str = Field(description="Gross plus the employer's contributions")
@@ -168,6 +185,7 @@ class PayslipOut(Schema):
     assumed_months: list[int] = Field(description="Earlier months without a pay run (1 to 12)")
     days: int | None = Field(default=None, description="Calendar days employed in a part month")
     month_days: int = Field(default=0, description="The month's calendar days")
+    benefits: str = Field(default="0.00", description="Benefits in kind: taxable, not cash")
 
 
 def _assumption(months: list[int]) -> str:
@@ -182,6 +200,9 @@ class PayMonthQuery(Schema):
     overtime: str = Field(default="0", pattern=AMOUNT)
     bonus: str = Field(default="0", pattern=AMOUNT)
     thirteenth: str = Field(default="0", pattern=AMOUNT, description="13th salary paid")
+    benefits: str | None = Field(
+        default=None, pattern=AMOUNT, description="Benefits in kind; default: the employee's"
+    )
     salary: str | None = Field(
         default=None,
         pattern=AMOUNT,
@@ -224,6 +245,69 @@ def correct_employee(
     return _employee_out(services.correct_employee(ctx, entity_id, employee_id, _input(payload)))
 
 
+# --- personal deductions (#305) ---------------------------------------------------------------
+
+DEDUCTION_KINDS = r"^(CHILDREN|HOUSING_INTEREST|RENT|GREEN|HOME_INSURANCE|OTHER)$"
+
+
+class DeductionIn(Schema):
+    kind: str = Field(pattern=DEDUCTION_KINDS)
+    amount: str = Field(pattern=AMOUNT, description="The year's amount, e.g. 1000.00")
+    note: str = Field(default="", max_length=200)
+
+
+class DeductionsIn(Schema):
+    items: list[DeductionIn] = Field(max_length=6)
+
+
+class DeductionOut(Schema):
+    kind: str
+    amount: str
+    note: str
+
+
+class DeductionsOut(Schema):
+    year: int
+    items: list[DeductionOut]
+    total: str
+
+
+class YearQuery(Schema):
+    year: int = Field(ge=2000, le=2100)
+
+
+def _deductions_out(year: int, found: list[Any]) -> DeductionsOut:
+    total = sum((d.amount for d in found), Decimal(0))
+    return DeductionsOut(year=year, items=[DeductionOut(kind=d.kind, amount=_m(d.amount),
+                                                        note=d.note) for d in found],
+                         total=_m(total))  # fmt: skip
+
+
+@router.get(f"{BASE}/employees/{{uuid:employee_id}}/deductions", response=DeductionsOut)
+@requires("payroll.read")
+def employee_deductions(
+    request: HttpRequest, slug: str, entity_id: UUID, employee_id: UUID, q: Query[YearQuery]
+) -> DeductionsOut:
+    """The employee's personal tax deductions for a year, as declared: they lower the income PAYE
+    is worked out on in the pay runs prepared afterwards."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return _deductions_out(q.year, services.deductions(ctx, entity_id, employee_id, q.year))
+
+
+@router.put(f"{BASE}/employees/{{uuid:employee_id}}/deductions", response=DeductionsOut)
+@requires("payroll.manage")
+def set_employee_deductions(
+    request: HttpRequest, slug: str, entity_id: UUID, employee_id: UUID, q: Query[YearQuery],
+    payload: DeductionsIn,
+) -> DeductionsOut:  # fmt: skip
+    """Replace the employee's personal deductions for the year; audited. Eligibility and limits
+    are for the employer or adviser to check: they are not worked out here."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    items = [(i.kind, i.amount, i.note) for i in payload.items]
+    found = services.set_deductions(ctx, entity_id, employee_id, q.year, items)
+    return _deductions_out(q.year, found)
+
+
 @router.get(f"{BASE}/employees/{{uuid:employee_id}}/month", response=PayslipOut)
 @requires("payroll.read")
 def month_preview(
@@ -236,8 +320,10 @@ def month_preview(
     days = days_employed(q.month.replace(day=1), e.started_on, e.left_on)
     salary = (money(q.salary, "salary") if q.salary is not None
               else month_salary(e.monthly_salary, days))  # fmt: skip
+    benefits = (money(q.benefits, "benefits") if q.benefits is not None
+                else month_salary(e.benefits_in_kind, days))  # fmt: skip
     pay = Pay(salary, money(q.overtime, "overtime"), money(q.bonus, "bonus"),
-              money(q.thirteenth, "thirteenth"))  # fmt: skip
+              money(q.thirteenth, "thirteenth"), benefits)  # fmt: skip
     slip, assumed = runs.employee_month(ctx, entity_id, employee_id, q.month, pay)
     rules = services.rules_for_month(ctx, entity_id, q.month)
     return PayslipOut(
@@ -254,6 +340,7 @@ def month_preview(
         net=f"{slip.net:.2f}", cost=f"{slip.cost:.2f}", rules=_rules_out(rules),
         assumption=_assumption(assumed), assumed_months=assumed,
         days=None if days.full else days.employed, month_days=days.of,
+        benefits=f"{pay.benefits:.2f}", annual_deductions=f"{slip.annual_deductions:.2f}",
     )  # fmt: skip
 
 
@@ -281,6 +368,9 @@ class PayRunLineIn(Schema):
     bonus: str = Field(default="0", pattern=AMOUNT)
     thirteenth: str | None = Field(
         default=None, pattern=AMOUNT, description="Default: the monthly salary in December"
+    )
+    benefits: str | None = Field(
+        default=None, pattern=AMOUNT, description="Benefits in kind; default: the employee's"
     )
 
 
@@ -327,6 +417,7 @@ class PayRunLineOut(Schema):
     assumed_months: list[int] = Field(description="Earlier months assumed paid at the salary")
     days: int | None = Field(default=None, description="Calendar days employed in a part month")
     month_days: int = Field(default=0, description="The month's calendar days")
+    benefits: str = Field(default="0.00", description="Benefits in kind: taxable, not cash")
     net_paid: bool = Field(default=False, description="A live net-pay payment covers it")
 
 
@@ -409,6 +500,7 @@ def _preview_out(p: RunPreview) -> PayRunPreviewOut:
             cost=_m(ln.slip.cost), assumed_months=ln.assumed_months,
             days=ln.days.employed if ln.days else None,
             month_days=monthrange(p.month.year, p.month.month)[1],
+            benefits=_m(ln.slip.pay.benefits),
         ) for ln in p.lines],
         totals=_totals(p.gross, p.employee_contributions, p.employer_contributions, p.paye, p.net,
                        p.by_code),
@@ -432,7 +524,7 @@ def _line_out(ln: PayRunLine, paid: frozenset[UUID] = frozenset()) -> PayRunLine
         paye=_m(ln.paye), net=_m(ln.net), cost=_m(ln.gross + ln.employer_contributions),
         assumed_months=[], days=ln.days,
         month_days=monthrange(ln.run.month.year, ln.run.month.month)[1],
-        net_paid=ln.employee_id in paid,
+        net_paid=ln.employee_id in paid, benefits=_m(ln.benefits),
     )  # fmt: skip
 
 
@@ -462,6 +554,7 @@ def _requests(payload: PayRunIn) -> list[LineRequest] | None:
         salary=None if ln.salary is None else money(ln.salary, "salary"),
         overtime=money(ln.overtime, "overtime"), bonus=money(ln.bonus, "bonus"),
         thirteenth=None if ln.thirteenth is None else money(ln.thirteenth, "thirteenth"),
+        benefits=None if ln.benefits is None else money(ln.benefits, "benefits"),
     ) for ln in payload.lines]  # fmt: skip
 
 
@@ -504,7 +597,7 @@ def get_run(request: HttpRequest, slug: str, entity_id: UUID, run_id: UUID) -> P
 
 
 class PayRunPaymentIn(Schema):
-    kind: str = Field(pattern=r"^(NET|CONTRIBUTIONS|PAYE)$")
+    kind: str = Field(pattern=r"^(NET|CONTRIBUTIONS|PROVIDENT|PAYE)$")
     bank_account_id: UUID
     paid_on: date
     employee_id: UUID | None = Field(

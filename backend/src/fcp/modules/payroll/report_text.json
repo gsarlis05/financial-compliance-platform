@@ -150,10 +150,12 @@
         "COHESION": "Social Cohesion Fund",
         "REDUNDANCY": "Redundancy Fund",
         "HRDF": "Human Resource Development (HRDF)",
-        "HOLIDAY": "Holiday Fund"
+        "HOLIDAY": "Holiday Fund",
+        "PF": "Provident fund"
       },
       "name": "Name",
-      "days": "{days} of {of} days"
+      "days": "{days} of {of} days",
+      "benefits": "Benefits in kind (not paid in cash)"
     },
     "el": {
       "title": "Μισθοδοτική κατάσταση",
@@ -193,10 +195,12 @@
         "COHESION": "Ταμείο Κοινωνικής Συνοχής",
         "REDUNDANCY": "Ταμείο Πλεονάζοντος Προσωπικού",
         "HRDF": "Ανάπτυξη Ανθρώπινου Δυναμικού (ΑνΑΔ)",
-        "HOLIDAY": "Ταμείο Αδειών"
+        "HOLIDAY": "Ταμείο Αδειών",
+        "PF": "Ταμείο προνοίας"
       },
       "name": "Όνομα",
-      "days": "{days} από {of} ημέρες"
+      "days": "{days} από {of} ημέρες",
+      "benefits": "Ωφελήματα σε είδος (δεν καταβάλλονται σε μετρητά)"
     }
   },
   "certificate": {
@@ -231,7 +235,8 @@
       "unposted": "Includes months not yet posted: {months}.",
       "rules": "Rule sets used: {rules}.",
       "pending": "The rates are pending verification by a professional.",
-      "footer": "Prepared from the pay runs recorded in the books."
+      "footer": "Prepared from the pay runs recorded in the books.",
+      "benefits": "Benefits in kind"
     },
     "el": {
       "title": "Ετήσιο πιστοποιητικό απολαβών {year}",
@@ -264,7 +269,8 @@
       "unposted": "Περιλαμβάνει μήνες που δεν έχουν ακόμη καταχωρηθεί: {months}.",
       "rules": "Κανόνες που χρησιμοποιήθηκαν: {rules}.",
       "pending": "Οι συντελεστές εκκρεμούν επαλήθευσης από επαγγελματία.",
-      "footer": "Συντάχθηκε από τις μισθοδοσίες που είναι καταχωρημένες στα βιβλία."
+      "footer": "Συντάχθηκε από τις μισθοδοσίες που είναι καταχωρημένες στα βιβλία.",
+      "benefits": "Ωφελήματα σε είδος"
     }
   }
 }

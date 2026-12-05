@@ -52,6 +52,12 @@ class PayrollRules:
     verified: bool
     verification_note: str
     sources: tuple[dict[str, str], ...]
+    # #305: deductible contributions are capped at this share of income (None: no cap), the
+    # provident fund's at this share of remuneration; benefits in kind count in these bases
+    # (always in taxable income).
+    deduction_cap: Decimal | None = None
+    provident_fund_cap: Decimal | None = None
+    benefits_in_kind_bases: tuple[str, ...] = ()
 
     def covers(self, day: date) -> bool:
         return self.effective_from <= day and (self.effective_to is None
@@ -64,7 +70,11 @@ class PayrollRules:
                 "contributions": [[c.code, c.payer, str(c.rate), c.base, c.unless_exempt]
                                   for c in self.contributions],
                 "bands": [[None if b.up_to is None else str(b.up_to), str(b.rate)]
-                          for b in self.bands]}  # fmt: skip
+                          for b in self.bands],
+                "deduction_cap": None if self.deduction_cap is None else str(self.deduction_cap),
+                "provident_fund_cap": (None if self.provident_fund_cap is None
+                                       else str(self.provident_fund_cap)),
+                "benefits_in_kind_bases": list(self.benefits_in_kind_bases)}  # fmt: skip
 
 
 def _fraction(value: str, what: str) -> Decimal:
@@ -99,11 +109,23 @@ def parse(set_id: str, p: dict[str, Any]) -> tuple[Any, ...]:
             bool(p["thirteenth_salary_own_ceiling"]))  # fmt: skip
 
 
+def parse_extras(set_id: str, p: dict[str, Any]) -> tuple[Decimal | None, Decimal | None,
+                                                          tuple[str, ...]]:  # fmt: skip
+    """The optional values added by #305: the deduction caps and the benefits in kind bases."""
+    caps = [None if p.get(k) is None else _fraction(p[k], set_id)
+            for k in ("contribution_deduction_cap", "provident_fund_deduction_cap")]  # fmt: skip
+    bases = tuple(p.get("benefits_in_kind_bases", ()))
+    if any(b not in ("INSURABLE", "GHS", "TOTAL") for b in bases):
+        raise ValueError(f"{set_id}: unknown benefits in kind base in {bases}")
+    return caps[0], caps[1], bases
+
+
 def _view(r: PayrollRuleSet) -> PayrollRules:
     monthly, annual, ghs, contributions, bands, deductible, own = parse(r.id, r.parameters)
+    cap, pf_cap, bik = parse_extras(r.id, r.parameters)
     return PayrollRules(r.id, r.jurisdiction, r.effective_from, r.effective_to, monthly, annual,
                         ghs, contributions, bands, deductible, own, r.verified,
-                        r.verification_note, tuple(r.sources))  # fmt: skip
+                        r.verification_note, tuple(r.sources), cap, pf_cap, bik)  # fmt: skip
 
 
 def payroll_rule_sets(jurisdiction: str) -> list[PayrollRules]:
@@ -132,8 +154,11 @@ def seed_payroll(model: Any) -> int:
                 raise ValueError(f"{rule['id']}: every rule set needs at least one source")
             parameters = {k: rule[k] for k in (
                 "insurable_ceiling", "ghs_annual_cap", "contributions", "income_tax_bands",
-                "tax_deductible_contributions", "thirteenth_salary_own_ceiling")}  # fmt: skip
+                "tax_deductible_contributions", "thirteenth_salary_own_ceiling",
+                "contribution_deduction_cap", "provident_fund_deduction_cap",
+                "benefits_in_kind_bases") if k in rule}  # fmt: skip
             parse(rule["id"], parameters)
+            parse_extras(rule["id"], parameters)
             model.objects.update_or_create(id=rule["id"], defaults={
                 "jurisdiction": data["jurisdiction"],
                 "effective_from": date.fromisoformat(rule["effective_from"]),

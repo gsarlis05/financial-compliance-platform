@@ -44,7 +44,17 @@ from fcp.modules.ledger.api import (
 from fcp.modules.taxrules.api import PayrollRules
 from fcp.modules.tenancy.api import WorkspaceContext, get_entity
 
-from .calc import ZERO, Days, Pay, Payslip, YearToDate, days_employed, month_salary, payslip
+from .calc import (
+    PROVIDENT,
+    ZERO,
+    Days,
+    Pay,
+    Payslip,
+    YearToDate,
+    days_employed,
+    month_salary,
+    payslip,
+)
 from .models import Employee, PayRun, PayRunLine, PayRunPayment
 from .services import MANAGE, READ, employee, employment, rules_for_month
 
@@ -106,8 +116,10 @@ def _year_to_date(
                                  ytd.ghs_base + line.ghs_base,
                                  ytd.thirteenth_paid or line.thirteenth > 0)  # fmt: skip
         elif e.left_on is None or date(first.year, month, 1) <= e.left_on:
-            salary = month_salary(e.monthly_salary, _days(e, date(first.year, month, 1)))
-            ytd = payslip(rules, work, month, Pay(salary), ytd).after()
+            days = _days(e, date(first.year, month, 1))
+            pay = Pay(month_salary(e.monthly_salary, days),
+                      benefits=month_salary(e.benefits_in_kind, days))  # fmt: skip
+            ytd = payslip(rules, work, month, pay, ytd).after()
             assumed.append(month)
     return ytd, assumed
 
@@ -135,6 +147,7 @@ class LineRequest:
     overtime: Decimal = ZERO
     bonus: Decimal = ZERO
     thirteenth: Decimal | None = None  # None: the default (December, if paid one)
+    benefits: Decimal | None = None  # None: the employee's monthly benefits in kind
 
 
 @dataclass(frozen=True)
@@ -282,7 +295,9 @@ def preview_run(
             thirteenth = work.thirteenth if paid and work.thirteenth else ZERO
         days = _days(e, first)
         salary = month_salary(e.monthly_salary, days) if req.salary is None else req.salary
-        pay = Pay(salary, req.overtime, req.bonus, thirteenth)
+        benefits = (month_salary(e.benefits_in_kind, days) if req.benefits is None
+                    else req.benefits)  # fmt: skip
+        pay = Pay(salary, req.overtime, req.bonus, thirteenth, benefits)
         ytd, assumed = _year_to_date(rules, e, first, runs)
         slip = payslip(rules, work, first.month, pay, ytd)
         result.append(RunLine(e, slip, assumed, None if days.full else days))
@@ -476,7 +491,7 @@ def prepare_run(
             employee_contributions=ln.slip.employee_contributions,
             employer_contributions=ln.slip.employer_contributions, taxable=ln.slip.taxable,
             ghs_base=ln.ghs_base, paye=ln.slip.paye, net=ln.slip.net,
-            days=ln.days.employed if ln.days else None,
+            days=ln.days.employed if ln.days else None, benefits=ln.slip.pay.benefits,
         )
         for ln in preview.lines
     )  # fmt: skip
@@ -491,6 +506,7 @@ def prepare_run(
 KIND_LABELS: dict[str, str] = {
     PayRunPayment.Kind.NET: "net pay",
     PayRunPayment.Kind.CONTRIBUTIONS: "contributions",
+    PayRunPayment.Kind.PROVIDENT: "provident fund contributions",
     PayRunPayment.Kind.PAYE: "PAYE",
 }
 
@@ -507,7 +523,10 @@ def _payment_postings(
     elif kind == PayRunPayment.Kind.PAYE:
         rows = [(view.run.paye, f"PAYE {label}", "PAYROLL-PAYE")]
     else:
-        rows = [(t.total, f"{t.code} {label}", f"PAYROLL-{t.code}") for t in view.by_code]
+        # The provident fund is paid to the fund, the other contributions to the authorities.
+        fund = kind == PayRunPayment.Kind.PROVIDENT
+        rows = [(t.total, f"{t.code} {label}", f"PAYROLL-{t.code}") for t in view.by_code
+                if (t.code == PROVIDENT) == fund]  # fmt: skip
     return [r for r in rows if r[0] > 0]
 
 
@@ -534,7 +553,7 @@ def prepare_payment(  # noqa: PLR0913 (keyword-only details of the payment)
     employee's), contributions or PAYE as a draft entry."""
     entity = get_entity(ctx, entity_id, MANAGE)
     if kind not in PayRunPayment.Kind.values:
-        raise _invalid("kind", "Choose NET, CONTRIBUTIONS or PAYE.")
+        raise _invalid("kind", "Choose NET, CONTRIBUTIONS, PROVIDENT or PAYE.")
     if employee_id is not None and kind != PayRunPayment.Kind.NET:
         raise _invalid("employee_id", "Only net pay is paid to one employee.")
     locked = PayRun.objects.select_for_update().filter(legal_entity_id=entity.id, id=run_id).first()

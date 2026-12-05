@@ -6,8 +6,10 @@
   and PAYE, worked out with the rule set it pins (``rules``), and the draft journal entry it
   prepared. Runs and lines never change; a run whose entry was voided, rejected or reversed is
   cancelled (``cancelled_at``) and the month can be run again.
-- A payment (net pay, contributions or PAYE) prepares a draft entry from a bank account. It is
-  cancelled the same way when its entry ends.
+- A payment (net pay, contributions, provident fund or PAYE) prepares a draft entry from a bank
+  account. It is cancelled the same way when its entry ends.
+- Benefits in kind, a provident fund and the employee's personal tax deductions (#305) are
+  recorded per employee: the values come from the employer or adviser, never invented here.
 """
 
 from django.conf import settings
@@ -29,6 +31,11 @@ class Employee(TenantOwned):
     thirteenth_salary = models.BooleanField(default=False)  # paid a 13th salary in December
     # The employer pays the Holiday Fund contribution unless exempted for this employee.
     holiday_fund_exempt = models.BooleanField(default=False)
+    # #305: a provident fund's contribution rates (fractions of the basic salary, by contract),
+    # and the monthly value of benefits in kind (as valued by the employer or adviser).
+    provident_employee_rate = models.DecimalField(max_digits=5, decimal_places=4, default=0)
+    provident_employer_rate = models.DecimalField(max_digits=5, decimal_places=4, default=0)
+    benefits_in_kind = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
                                    related_name="+")  # fmt: skip
 
@@ -46,7 +53,45 @@ class Employee(TenantOwned):
                 | models.Q(left_on__gte=models.F("started_on")),
                 name="payroll_employee_dates_ordered",
             ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    provident_employee_rate__gte=0,
+                    provident_employee_rate__lt=1,
+                    provident_employer_rate__gte=0,
+                    provident_employer_rate__lt=1,
+                    benefits_in_kind__gte=0,
+                ),
+                name="payroll_employee_provident_benefits",
+            ),
         ]
+
+
+class PersonalDeduction(TenantOwned):
+    """An employee's personal tax deduction for a tax year (#305), as declared by the employee
+    and checked by the employer or adviser: it lowers the income PAYE is worked out on."""
+
+    class Kind(models.TextChoices):
+        CHILDREN = "CHILDREN"
+        HOUSING_INTEREST = "HOUSING_INTEREST"
+        RENT = "RENT"
+        GREEN = "GREEN"
+        HOME_INSURANCE = "HOME_INSURANCE"
+        OTHER = "OTHER"
+
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="deductions")
+    year = models.PositiveSmallIntegerField()
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        db_table = "payroll_personal_deduction"
+        constraints = [
+            models.UniqueConstraint(fields=["employee", "year", "kind"],
+                                    name="payroll_deduction_once"),
+            models.CheckConstraint(condition=models.Q(amount__gt=0),
+                                   name="payroll_deduction_positive"),
+        ]  # fmt: skip
 
 
 class PayRun(TenantOwned):
@@ -84,6 +129,8 @@ class PayRunLine(TenantOwned):
     bonus = models.DecimalField(max_digits=12, decimal_places=2)
     thirteenth = models.DecimalField(max_digits=12, decimal_places=2)
     gross = models.DecimalField(max_digits=12, decimal_places=2)
+    # Benefits in kind (#305): taxable, not paid in cash, so not part of gross or net.
+    benefits = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     # [{"code", "payer", "base", "rate", "amount"}] as worked out
     contributions = models.JSONField()
     employee_contributions = models.DecimalField(max_digits=12, decimal_places=2)
@@ -105,7 +152,8 @@ class PayRunLine(TenantOwned):
 class PayRunPayment(TenantOwned):
     class Kind(models.TextChoices):
         NET = "NET"  # net pay to the employees
-        CONTRIBUTIONS = "CONTRIBUTIONS"  # employee and employer contributions
+        CONTRIBUTIONS = "CONTRIBUTIONS"  # employee and employer contributions (not the fund)
+        PROVIDENT = "PROVIDENT"  # provident fund contributions (#305)
         PAYE = "PAYE"  # income tax withheld
 
     run = models.ForeignKey(PayRun, on_delete=models.PROTECT, related_name="payments")
