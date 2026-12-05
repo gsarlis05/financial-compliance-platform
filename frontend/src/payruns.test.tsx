@@ -140,6 +140,36 @@ function show(runs: unknown[] = [run]) {
             ],
           }),
         );
+      if (url.includes("/payroll/annual"))
+        return Promise.resolve(
+          respond({
+            entity_name: "Olive Coast",
+            title: "Payroll annual figures",
+            scope: "",
+            date_from: "2026-01-01",
+            date_to: "2026-12-31",
+            columns: [
+              { header: "No.", kind: "text" },
+              { header: "Months", kind: "text" },
+              { header: "Gross", kind: "amount" },
+            ],
+            sections: [
+              {
+                title: "Employees, year 2026",
+                note: "Totals of the year, never submitted.",
+                blocks: [
+                  {
+                    heading: "Employees",
+                    opening: null,
+                    closing: null,
+                    rows: [["E01", "12", "36000.00"]],
+                    totals: { "2": "36000.00" },
+                  },
+                ],
+              },
+            ],
+          }),
+        );
       if (url.includes("/payroll/rules"))
         return Promise.resolve(respond({ verified: true }));
       return Promise.resolve(respond([]));
@@ -262,5 +292,33 @@ describe("Pay runs (#298)", () => {
     ).toBe(
       "/api/w/ws/entities/e1/payroll/figures/export?month=2026-01-01&lang=en&format=pdf",
     );
+  });
+
+  it("shows the year end figures and the certificates (#303)", async () => {
+    show();
+    fireEvent.click(await screen.findByRole("tab", { name: "Year end" }));
+    expect(
+      screen.getByText(/they are not the official forms/i),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Year"), {
+      target: { value: "2026" },
+    });
+    expect(
+      await screen.findByText("Totals of the year, never submitted."),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("36,000.00").length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("link", { name: "Print (PDF)" }).getAttribute("href"),
+    ).toBe(
+      "/api/w/ws/entities/e1/payroll/annual/export?year=2026&lang=en&format=pdf",
+    );
+    expect(
+      screen
+        .getByRole("link", { name: "Certificates (PDF)" })
+        .getAttribute("href"),
+    ).toBe("/api/w/ws/entities/e1/payroll/certificates?year=2026&lang=en");
+    expect(
+      screen.getByRole("combobox", { name: "Certificate of" }),
+    ).toHaveValue("");
   });
 });

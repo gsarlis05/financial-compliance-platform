@@ -153,6 +153,26 @@ def _amount(line: PayRunLine, code: str, payer: str, field: str = "amount") -> D
     return Decimal(found[field]) if found else ZERO
 
 
+# The columns of the return figures: key, kind, width and the value of a pay run line.
+FIGURES: list[tuple[str, Kind, int, Callable[[PayRunLine], Cell]]] = [
+    ("code", "text", 14, lambda ln: ln.employee.code),
+    ("name", "text", 26, lambda ln: ln.employee.name),
+    ("si_no", "text", 20, lambda ln: ln.employee.social_insurance_no),
+    ("tic", "text", 22, lambda ln: ln.employee.tax_id),
+    ("gross", "amount", 20, lambda ln: ln.gross),
+    ("insurable", "amount", 20, lambda ln: _amount(ln, "SI", "EMPLOYEE", "base")),
+    ("si_ee", "amount", 18, lambda ln: _amount(ln, "SI", "EMPLOYEE")),
+    ("si_er", "amount", 18, lambda ln: _amount(ln, "SI", "EMPLOYER")),
+    ("ghs_ee", "amount", 18, lambda ln: _amount(ln, "GHS", "EMPLOYEE")),
+    ("ghs_er", "amount", 18, lambda ln: _amount(ln, "GHS", "EMPLOYER")),
+    ("cohesion", "amount", 18, lambda ln: _amount(ln, "COHESION", "EMPLOYER")),
+    ("redundancy", "amount", 22, lambda ln: _amount(ln, "REDUNDANCY", "EMPLOYER")),
+    ("hrdf", "amount", 16, lambda ln: _amount(ln, "HRDF", "EMPLOYER")),
+    ("holiday", "amount", 18, lambda ln: _amount(ln, "HOLIDAY", "EMPLOYER")),
+    ("paye", "amount", 18, lambda ln: ln.paye),
+]  # fmt: skip
+
+
 def monthly_figures(ctx: WorkspaceContext, entity_id: UUID, month: date, lang: Lang = "en") -> Book:
     """The month's figures for the Social Insurance and income tax returns (never submitted)."""
     entity = get_entity(ctx, entity_id, READ)
@@ -166,23 +186,7 @@ def monthly_figures(ctx: WorkspaceContext, entity_id: UUID, month: date, lang: L
         raise NotFoundError(f"There is no pay run for {_label(first)}.")
     view = live[0]
     t = TEXT[lang]
-    fields: list[tuple[str, Kind, int, Callable[[PayRunLine], Cell]]] = [
-        ("code", "text", 14, lambda ln: ln.employee.code),
-        ("name", "text", 34, lambda ln: ln.employee.name),
-        ("si_no", "text", 20, lambda ln: ln.employee.social_insurance_no),
-        ("tic", "text", 20, lambda ln: ln.employee.tax_id),
-        ("gross", "amount", 20, lambda ln: ln.gross),
-        ("insurable", "amount", 20, lambda ln: _amount(ln, "SI", "EMPLOYEE", "base")),
-        ("si_ee", "amount", 18, lambda ln: _amount(ln, "SI", "EMPLOYEE")),
-        ("si_er", "amount", 18, lambda ln: _amount(ln, "SI", "EMPLOYER")),
-        ("ghs_ee", "amount", 18, lambda ln: _amount(ln, "GHS", "EMPLOYEE")),
-        ("ghs_er", "amount", 18, lambda ln: _amount(ln, "GHS", "EMPLOYER")),
-        ("cohesion", "amount", 18, lambda ln: _amount(ln, "COHESION", "EMPLOYER")),
-        ("redundancy", "amount", 18, lambda ln: _amount(ln, "REDUNDANCY", "EMPLOYER")),
-        ("hrdf", "amount", 16, lambda ln: _amount(ln, "HRDF", "EMPLOYER")),
-        ("holiday", "amount", 18, lambda ln: _amount(ln, "HOLIDAY", "EMPLOYER")),
-        ("paye", "amount", 18, lambda ln: ln.paye),
-    ]  # fmt: skip
+    fields = FIGURES
     columns = [Column(t[key], kind, width) for key, kind, width, _ in fields]
     rows: list[list[Cell]] = [[get(ln) for *_, get in fields] for ln in view.lines]
     totals = _totals(rows, [i for i, (_, kind, _, _) in enumerate(fields) if kind == "amount"])

@@ -3,7 +3,7 @@
 // The rates are a dated rule set with its sources, pending a professional's verification; the
 // page says so. Nothing is submitted anywhere. Pay runs and their payments are a second tab (#298);
 // payslips, the monthly return figures (a third tab) and the employee ledger (Reports → Ledgers)
-// are #299.
+// are #299; the year end (annual figures and certificates, a fourth tab) is #303.
 import { useState } from "react";
 import {
   type Employee,
@@ -25,6 +25,7 @@ import { useI18n } from "../i18n/I18n";
 import type { MessageKey } from "../i18n/messages";
 import { formatAmount } from "../money";
 import { PayrollFiguresTab } from "./PayrollFigures";
+import { PayrollYearEndTab } from "./PayrollYearEnd";
 import { PayRunsTab } from "./PayRuns";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -53,7 +54,9 @@ export function PayrollPage() {
   const rules = usePayrollRules(today());
   const [chosen, setChosen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [tab, setTab] = useState<"employees" | "runs" | "figures">("employees");
+  const [tab, setTab] = useState<"employees" | "runs" | "figures" | "yearEnd">(
+    "employees",
+  );
   const current = (employees.data ?? []).find((e) => e.id === chosen) ?? null;
   return (
     <Page
@@ -84,6 +87,7 @@ export function PayrollPage() {
             ["employees", "pay.employees"],
             ["runs", "pay.runs"],
             ["figures", "pay.figures"],
+            ["yearEnd", "pay.yearEnd"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -100,6 +104,7 @@ export function PayrollPage() {
       </div>
       {tab === "runs" ? <PayRunsTab /> : null}
       {tab === "figures" ? <PayrollFiguresTab /> : null}
+      {tab === "yearEnd" ? <PayrollYearEndTab /> : null}
       {tab === "employees" && employees.isPending ? <Loading /> : null}
       <ProblemMessage error={employees.error} />
       {tab === "employees" ? (

@@ -76,6 +76,24 @@ income tax returns ask for. **Print (PDF)**, **Excel** and **CSV** export them. 
 submitted: you or your adviser enter them in the authorities' systems. The page says whether the
 run's entry is posted.
 
+## Year end
+The **Year end** tab adds up a year's pay runs (those not cancelled, reversed or rejected):
+- **per employee**, the year's gross and insurable earnings, contributions, funds and PAYE, and
+  the number of months paid;
+- **per month**, each pay run's totals with its entry and status.
+
+Both have the same totals. These are the figures for the employer's annual return (TD7). **Print
+(PDF)**, **Excel** and **CSV** export them.
+
+**Certificates (PDF)** gives an annual certificate for each employee, one page each, or for the
+employee chosen under **Certificate of**. A certificate shows the employer, the employee and their
+months paid, emoluments by kind, contributions, PAYE and net pay, and the employer's contributions
+for information. It has the figures for the employee's certificate of emoluments (TD63), but it
+is not the official form.
+
+Nothing is submitted. If a month's pay run is not yet posted, the figures and the certificates
+say so.
+
 ## Employee ledger
 **Reports → Ledgers → Employee ledger** lists, for any period, each employee's net pay owed (by a
 posted pay run) and paid (by a posted net-pay payment), with the running balance still owed (Cr).
