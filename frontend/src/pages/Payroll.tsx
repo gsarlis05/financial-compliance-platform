@@ -2,7 +2,8 @@
 // the employee and of the employer with its base and rate, PAYE, net pay and what the month costs.
 // The rates are a dated rule set with its sources, pending a professional's verification; the
 // page says so. Nothing is submitted anywhere. Pay runs and their payments are a second tab (#298);
-// payslips and the monthly return figures follow (#299).
+// payslips, the monthly return figures (a third tab) and the employee ledger (Reports → Ledgers)
+// are #299.
 import { useState } from "react";
 import {
   type Employee,
@@ -23,6 +24,7 @@ import { ListView } from "../components/ListView";
 import { useI18n } from "../i18n/I18n";
 import type { MessageKey } from "../i18n/messages";
 import { formatAmount } from "../money";
+import { PayrollFiguresTab } from "./PayrollFigures";
 import { PayRunsTab } from "./PayRuns";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -51,7 +53,7 @@ export function PayrollPage() {
   const rules = usePayrollRules(today());
   const [chosen, setChosen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [tab, setTab] = useState<"employees" | "runs">("employees");
+  const [tab, setTab] = useState<"employees" | "runs" | "figures">("employees");
   const current = (employees.data ?? []).find((e) => e.id === chosen) ?? null;
   return (
     <Page
@@ -81,6 +83,7 @@ export function PayrollPage() {
           [
             ["employees", "pay.employees"],
             ["runs", "pay.runs"],
+            ["figures", "pay.figures"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -96,6 +99,7 @@ export function PayrollPage() {
         ))}
       </div>
       {tab === "runs" ? <PayRunsTab /> : null}
+      {tab === "figures" ? <PayrollFiguresTab /> : null}
       {tab === "employees" && employees.isPending ? <Loading /> : null}
       <ProblemMessage error={employees.error} />
       {tab === "employees" ? (

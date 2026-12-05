@@ -2,7 +2,8 @@
 // professional confirms it), one month's pay of one employee, and pay runs: a month of the entity
 // prepared as a draft journal entry, then its payments from a bank account. Nothing is submitted.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "./client";
+import { api, apiUrl } from "./client";
+import type { Book } from "./ledgers";
 import { useScope } from "./hooks";
 
 export interface EmployeeInput {
@@ -87,11 +88,12 @@ export interface MonthAsk {
   thirteenth: string;
 }
 
-export function useEmployees() {
+export function useEmployees(enabled = true) {
   const { base, entityId } = useScope();
   return useQuery({
     queryKey: ["payroll", entityId, "employees"],
     queryFn: () => api<Employee[]>(`${base}/payroll/employees`),
+    enabled,
   });
 }
 
@@ -276,5 +278,30 @@ export function usePayRunMutations() {
         }),
       onSuccess: refresh,
     }),
+  };
+}
+
+/** The month's figures for the Social Insurance and income tax returns (#299): never submitted. */
+export function usePayrollFigures(month: string, lang: string) {
+  const { base, entityId } = useScope();
+  return useQuery({
+    queryKey: ["payroll", entityId, "figures", month, lang],
+    queryFn: () =>
+      api<Book>(`${base}/payroll/figures`, { query: { month, lang } }),
+    enabled: !!month,
+    retry: false,
+  });
+}
+
+export function usePayrollUrls() {
+  const { base } = useScope();
+  return {
+    figures: (month: string, lang: string, format: string) =>
+      apiUrl(`${base}/payroll/figures/export`, { month, lang, format }),
+    payslips: (runId: string, lang: string, employeeId?: string) =>
+      apiUrl(`${base}/payroll/runs/${runId}/payslips`, {
+        lang,
+        employee_id: employeeId,
+      }),
   };
 }

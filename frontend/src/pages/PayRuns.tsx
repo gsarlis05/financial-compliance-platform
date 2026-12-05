@@ -13,6 +13,7 @@ import {
   type RunPreview,
   usePayRunMutations,
   usePayRuns,
+  usePayrollUrls,
 } from "../api/payroll";
 import { FieldError, Loading, ProblemMessage } from "../components/common";
 import { useI18n } from "../i18n/I18n";
@@ -387,7 +388,8 @@ function PreviewView({
 }
 
 function RunView({ run }: { run: PayRun }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const urls = usePayrollUrls();
   const money = useMoney();
   const status = useStatus();
   return (
@@ -399,7 +401,8 @@ function RunView({ run }: { run: PayRun }) {
         {t("pay.entry")}:{" "}
         <EntryLink id={run.entry_id} entryRef={run.entry_ref} /> ·{" "}
         {status(run.entry_status)} · {t("pay.payDate")} {run.pay_date} ·{" "}
-        {t("pay.rulesUsed").replace("{id}", run.rules_id)}
+        {t("pay.rulesUsed").replace("{id}", run.rules_id)} ·{" "}
+        <a href={urls.payslips(run.id, locale)}>{t("pay.payslips")}</a>
       </p>
       {!run.live ? (
         <p className="notice" role="note">
@@ -429,6 +432,7 @@ function RunView({ run }: { run: PayRun }) {
               <th scope="col" className="amount">
                 {t("pay.cost")}
               </th>
+              <th scope="col">{t("pay.payslip")}</th>
             </tr>
           </thead>
           <tbody>
@@ -443,6 +447,14 @@ function RunView({ run }: { run: PayRun }) {
                 <td className="amount">{money(ln.net)}</td>
                 <td className="amount">{money(ln.employer_contributions)}</td>
                 <td className="amount">{money(ln.cost)}</td>
+                <td>
+                  <a
+                    href={urls.payslips(run.id, locale, ln.employee_id)}
+                    aria-label={`${t("pay.payslip")} ${ln.employee_code}`}
+                  >
+                    PDF
+                  </a>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -459,6 +471,7 @@ function RunView({ run }: { run: PayRun }) {
                 {money(run.totals.employer_contributions)}
               </td>
               <td className="amount">{money(run.totals.cost)}</td>
+              <td />
             </tr>
           </tfoot>
         </table>

@@ -111,6 +111,35 @@ function show(runs: unknown[] = [run]) {
         return Promise.resolve(
           respond([{ id: "b1", name: "Current account", status: "ACTIVE" }]),
         );
+      if (url.includes("/payroll/figures"))
+        return Promise.resolve(
+          respond({
+            entity_name: "Olive Coast",
+            title: "Payroll return figures",
+            scope: "CY:PAY:2026",
+            date_from: "2026-01-01",
+            date_to: "2026-01-31",
+            columns: [
+              { header: "No.", kind: "text" },
+              { header: "SI employee", kind: "amount" },
+            ],
+            sections: [
+              {
+                title: "Pay run 01/2026",
+                note: "Shown, never submitted.",
+                blocks: [
+                  {
+                    heading: "Employees",
+                    opening: null,
+                    closing: null,
+                    rows: [["E01", "264.00"]],
+                    totals: { "1": "264.00" },
+                  },
+                ],
+              },
+            ],
+          }),
+        );
       if (url.includes("/payroll/rules"))
         return Promise.resolve(respond({ verified: true }));
       return Promise.resolve(respond([]));
@@ -181,6 +210,18 @@ describe("Pay runs (#298)", () => {
       "href",
       "/w/ws/e/e1/entries/j1",
     );
+    expect(
+      within(view).getByRole("link", { name: "Payslips (PDF)" }),
+    ).toHaveAttribute(
+      "href",
+      "/api/w/ws/entities/e1/payroll/runs/r1/payslips?lang=en",
+    );
+    expect(
+      within(view).getByRole("link", { name: "Payslip E01" }),
+    ).toHaveAttribute(
+      "href",
+      "/api/w/ws/entities/e1/payroll/runs/r1/payslips?lang=en&employee_id=e1",
+    );
     const net = screen.getByRole("group", { name: "Net pay" });
     await within(net).findByRole("option", { name: "Current account" });
     fireEvent.click(
@@ -197,5 +238,29 @@ describe("Pay runs (#298)", () => {
       rules: { "color-contrast": { enabled: false } },
     });
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+
+  it("shows the monthly return figures, never submitted (#299)", async () => {
+    show();
+    fireEvent.click(
+      await screen.findByRole("tab", { name: "Monthly figures" }),
+    );
+    expect(
+      screen.getByText(
+        /they are shown and exported only; nothing is submitted/i,
+      ),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Month"), {
+      target: { value: "2026-01" },
+    });
+    expect(
+      await screen.findByText("Shown, never submitted."),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("264.00").length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("link", { name: "Print (PDF)" }).getAttribute("href"),
+    ).toBe(
+      "/api/w/ws/entities/e1/payroll/figures/export?month=2026-01-01&lang=en&format=pdf",
+    );
   });
 });
