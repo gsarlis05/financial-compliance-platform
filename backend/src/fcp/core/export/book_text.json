@@ -1,0 +1,24 @@
+{
+ "en": {
+  "opening": "Opening balance",
+  "closing": "Closing balance",
+  "totals": "Totals",
+  "generated": "Generated",
+  "page": "Page",
+  "none": "Nothing in this period.",
+  "dr": "Dr",
+  "cr": "Cr",
+  "to": " – "
+ },
+ "el": {
+  "opening": "Υπόλοιπο έναρξης",
+  "closing": "Υπόλοιπο λήξης",
+  "totals": "Σύνολα",
+  "generated": "Δημιουργήθηκε",
+  "page": "Σελίδα",
+  "none": "Τίποτα σε αυτή την περίοδο.",
+  "dr": "Χ",
+  "cr": "Π",
+  "to": " – "
+ }
+}

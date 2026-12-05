@@ -93,7 +93,10 @@ def build(  # noqa: PLR0913 - the period and three optional filters
     code_from: str = "",
     code_to: str = "",
     account_id: UUID | None = None,
+    entry_ids: frozenset[UUID] | None = None,
 ) -> FullLedger:
+    """``entry_ids``: only these entries' lines (one posting of Posted journals, #292), without
+    opening balances or the check against the trial balance."""
     entity = get_entity(ctx, entity_id, "reports.read")
     if date_to < date_from:
         raise ValidationFailedError(
@@ -116,6 +119,8 @@ def build(  # noqa: PLR0913 - the period and three optional filters
         under = _with_descendants(chosen.id, everything)
         accounts = accounts.filter(id__in=under)
     chart = {a.id: a for a in accounts}
+    only = "AND e.id = ANY(%s) " if entry_ids is not None else ""
+    args: list[Any] = [entity.id, date_from, date_to, *([list(entry_ids)] if entry_ids else [])]
     with connection.cursor() as cursor:
         cursor.execute(
             "SELECT l.account_id, coalesce(sum(l.debit - l.credit), 0) "
@@ -124,7 +129,7 @@ def build(  # noqa: PLR0913 - the period and three optional filters
             "GROUP BY l.account_id",
             [entity.id, date_from],
         )
-        openings = {row[0]: row[1] for row in cursor.fetchall()}
+        openings = {row[0]: row[1] for row in cursor.fetchall()} if entry_ids is None else {}
         cursor.execute(
             "SELECT count(*) FROM ledger_journal_line l "
             "JOIN ledger_journal_entry e ON e.id = l.entry_id WHERE e.legal_entity_id = %s "
@@ -144,8 +149,9 @@ def build(  # noqa: PLR0913 - the period and three optional filters
             "JOIN ledger_journal j ON j.id = e.journal_id "
             "WHERE e.legal_entity_id = %s AND e.status = 'POSTED' "
             "AND e.accounting_date BETWEEN %s AND %s "
-            "ORDER BY e.accounting_date, e.posting_seq, l.line_no",
-            [entity.id, date_from, date_to],
+            + only
+            + "ORDER BY e.accounting_date, e.posting_seq, l.line_no",
+            args,
         )
         rows = cursor.fetchall()
     moved: dict[UUID, list[Any]] = {}
@@ -198,6 +204,8 @@ def build(  # noqa: PLR0913 - the period and three optional filters
     total_credit = sum((b.total_credit for b in blocks), ZERO)
     if not code_from and not code_to and chosen is None:
         agrees = agrees and total_debit == total_credit
+    # One posting: its own debits and credits must agree.
+    agrees = total_debit == total_credit if entry_ids is not None else agrees
     return FullLedger(
         entity.legal_name,
         date_from,

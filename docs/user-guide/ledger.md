@@ -220,8 +220,9 @@ See the [period unlock runbook](../runbooks/period-unlock.md).
 ## 8. Reports
 - **Trial balance** as of a date (or for a date range), with a CSV export. Debit and credit totals
   must always match; the page says so if unposted entries exist in the range.
-- **General ledger** per account with opening balance, lines and closing balance (API and CSV in
-  M1; a screen comes later).
+- **General ledger** per account with opening balance, lines and closing balance, and the
+  customer, vendor, bank account, VAT entries and fixed asset ledgers, for any period, to view,
+  print or export: see [Ledgers](ledgers.md).
 
 CSV exports neutralise cells that spreadsheet programs would run as formulas.
 

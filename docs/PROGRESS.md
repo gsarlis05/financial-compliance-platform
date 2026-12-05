@@ -9,6 +9,13 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Ledgers for any period** (2026-12-05, #292; ADR-0079; [guide](user-guide/ledgers.md)):
+Reports → Ledgers shows the general, customer, vendor, bank account, VAT entries and fixed asset
+ledgers from any date to any date (or one customer, bank account... only), with opening balance,
+running balance, totals and closing balance; Print (PDF), Excel and CSV give the same figures. The
+bank account ledger also lists statement lines not yet in the books. An opened row of Posted
+journals opens each ledger for that posting only.
+
 **Posted journals like G/L registers** (2026-12-05, #291): the list shows No., creation date and
 time, user, source code (PURCHASES, SALES, BANK, GENJNL, SPLIT, IMPORT, SYSTEM), journal, and
 from/to entry no. as links; the journal line shows the account's name under its number.

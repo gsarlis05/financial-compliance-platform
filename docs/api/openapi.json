@@ -2271,6 +2271,167 @@
         "title": "BehaviourQuery",
         "type": "object"
       },
+      "BookBlockOut": {
+        "properties": {
+          "closing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing"
+          },
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "opening": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening"
+          },
+          "rows": {
+            "description": "Cells as text: dates ISO, amounts 0.00",
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "totals": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Column index -> total",
+            "title": "Totals",
+            "type": "object"
+          }
+        },
+        "required": [
+          "heading",
+          "opening",
+          "closing",
+          "rows",
+          "totals"
+        ],
+        "title": "BookBlockOut",
+        "type": "object"
+      },
+      "BookColumnOut": {
+        "properties": {
+          "header": {
+            "title": "Header",
+            "type": "string"
+          },
+          "kind": {
+            "description": "text, date, amount or balance",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "header",
+          "kind"
+        ],
+        "title": "BookColumnOut",
+        "type": "object"
+      },
+      "BookOut": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/BookColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "date_from": {
+            "format": "date",
+            "title": "Date From",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "title": "Date To",
+            "type": "string"
+          },
+          "entity_name": {
+            "title": "Entity Name",
+            "type": "string"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/BookSectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entity_name",
+          "title",
+          "scope",
+          "date_from",
+          "date_to",
+          "columns",
+          "sections"
+        ],
+        "title": "BookOut",
+        "type": "object"
+      },
+      "BookSectionOut": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/BookBlockOut"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "note",
+          "blocks"
+        ],
+        "title": "BookSectionOut",
+        "type": "object"
+      },
       "BoxRuleCorrectionIn": {
         "properties": {
           "boxes": {
@@ -8216,6 +8377,13 @@
             ],
             "title": "Lang",
             "type": "string"
+          },
+          "posting": {
+            "default": "",
+            "description": "One row of Posted journals: only its entries",
+            "maxLength": 60,
+            "title": "Posting",
+            "type": "string"
           }
         },
         "required": [
@@ -8358,6 +8526,13 @@
           "date_to": {
             "format": "date",
             "title": "Date To",
+            "type": "string"
+          },
+          "posting": {
+            "default": "",
+            "description": "One row of Posted journals: only its entries",
+            "maxLength": 60,
+            "title": "Posting",
             "type": "string"
           }
         },
@@ -18835,6 +19010,124 @@
         ],
         "title": "Status",
         "type": "string"
+      },
+      "SubLedgerExportQuery": {
+        "properties": {
+          "date_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required unless a posting is given",
+            "title": "Date From"
+          },
+          "date_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date To"
+          },
+          "format": {
+            "default": "pdf",
+            "enum": [
+              "pdf",
+              "xlsx",
+              "csv"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "lang": {
+            "default": "en",
+            "enum": [
+              "en",
+              "el"
+            ],
+            "title": "Lang",
+            "type": "string"
+          },
+          "posting": {
+            "default": "",
+            "description": "One row of Posted journals: only its entries",
+            "maxLength": 60,
+            "title": "Posting",
+            "type": "string"
+          },
+          "subject_id": {
+            "default": "",
+            "description": "One customer, vendor, bank account, VAT code or asset; empty: all",
+            "maxLength": 60,
+            "title": "Subject Id",
+            "type": "string"
+          }
+        },
+        "title": "SubLedgerExportQuery",
+        "type": "object"
+      },
+      "SubLedgerQuery": {
+        "properties": {
+          "date_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required unless a posting is given",
+            "title": "Date From"
+          },
+          "date_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date To"
+          },
+          "lang": {
+            "default": "en",
+            "enum": [
+              "en",
+              "el"
+            ],
+            "title": "Lang",
+            "type": "string"
+          },
+          "posting": {
+            "default": "",
+            "description": "One row of Posted journals: only its entries",
+            "maxLength": 60,
+            "title": "Posting",
+            "type": "string"
+          },
+          "subject_id": {
+            "default": "",
+            "description": "One customer, vendor, bank account, VAT code or asset; empty: all",
+            "maxLength": 60,
+            "title": "Subject Id",
+            "type": "string"
+          }
+        },
+        "title": "SubLedgerQuery",
+        "type": "object"
       },
       "SuggestedRateOut": {
         "properties": {
@@ -35152,6 +35445,280 @@
         ]
       }
     },
+    "/api/w/{slug}/entities/{entity_id}/ledgers/{kind}": {
+      "get": {
+        "description": "A ledger (customer, vendor, bank, vat, fixed-asset) for a period, or for one posting.",
+        "operationId": "fcp_modules_ledger_api_get_ledger",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required unless a posting is given",
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Required unless a posting is given",
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "description": "One customer, vendor, bank account, VAT code or asset; empty: all",
+            "in": "query",
+            "name": "subject_id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "One customer, vendor, bank account, VAT code or asset; empty: all",
+              "maxLength": 60,
+              "title": "Subject Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One row of Posted journals: only its entries",
+            "in": "query",
+            "name": "posting",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "One row of Posted journals: only its entries",
+              "maxLength": 60,
+              "title": "Posting",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "el"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Ledger",
+        "tags": [
+          "ledger"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/ledgers/{kind}/export": {
+      "get": {
+        "description": "A ledger as a PDF to print (landscape, page numbers), XLSX or CSV; audited.",
+        "operationId": "fcp_modules_ledger_api_export_ledger",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required unless a posting is given",
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Required unless a posting is given",
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "description": "One customer, vendor, bank account, VAT code or asset; empty: all",
+            "in": "query",
+            "name": "subject_id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "One customer, vendor, bank account, VAT code or asset; empty: all",
+              "maxLength": 60,
+              "title": "Subject Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One row of Posted journals: only its entries",
+            "in": "query",
+            "name": "posting",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "One row of Posted journals: only its entries",
+              "maxLength": 60,
+              "title": "Posting",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "el"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "pdf",
+              "enum": [
+                "pdf",
+                "xlsx",
+                "csv"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Export Ledger",
+        "tags": [
+          "ledger"
+        ]
+      }
+    },
     "/api/w/{slug}/entities/{entity_id}/obligations": {
       "get": {
         "operationId": "fcp_modules_registers_api_list_obligations",
@@ -39361,6 +39928,19 @@
               ],
               "title": "Account Id"
             }
+          },
+          {
+            "description": "One row of Posted journals: only its entries",
+            "in": "query",
+            "name": "posting",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "One row of Posted journals: only its entries",
+              "maxLength": 60,
+              "title": "Posting",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -39467,6 +40047,19 @@
                 }
               ],
               "title": "Account Id"
+            }
+          },
+          {
+            "description": "One row of Posted journals: only its entries",
+            "in": "query",
+            "name": "posting",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "One row of Posted journals: only its entries",
+              "maxLength": 60,
+              "title": "Posting",
+              "type": "string"
             }
           },
           {
