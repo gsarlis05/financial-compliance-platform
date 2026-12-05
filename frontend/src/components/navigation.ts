@@ -31,6 +31,7 @@ export function useNavGroups(base: string): NavGroupSpec[] {
         [`${base}/approvals`, "nav.approvals"],
         [`${base}/bank`, "nav.bank"],
         [`${base}/fixed-assets`, "nav.fixedAssets"],
+        [`${base}/payroll`, "nav.payroll"],
         [`${base}/fx-differences`, "nav.fxDifferences"],
         [`${base}/import`, "nav.import"],
       ],

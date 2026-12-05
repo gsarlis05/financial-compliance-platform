@@ -56,6 +56,13 @@
       "on": "2026-11-27",
       "by": "The owner",
       "note": "Checked by the owner (brief 27, #254). Not an independent professional validation. Its inputs are corrected on their screens; a change to the engine itself sets this back to pending."
+    },
+    {
+      "subject": "CY:PAYROLL",
+      "status": "PENDING",
+      "on": null,
+      "by": "",
+      "note": "Contribution rates, ceilings, PAYE bands and the calculation method, seeded from the sources listed with each payroll rule set; to be verified (#297)."
     }
   ],
   "wording": {

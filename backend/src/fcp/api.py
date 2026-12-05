@@ -20,6 +20,7 @@ from fcp.modules.ledger.api import router as ledger_router
 from fcp.modules.metrics.api import router as metrics_router
 from fcp.modules.mgmt_reporting.api import router as mgmt_reporting_router
 from fcp.modules.onboarding.api import router as onboarding_router
+from fcp.modules.payroll.api import router as payroll_router
 from fcp.modules.personal.api import router as personal_router
 from fcp.modules.projections.api import router as projections_router
 from fcp.modules.registers.api import router as registers_router
@@ -52,6 +53,7 @@ api.add_router("/", goals_router)
 api.add_router("/", dashboards_router)
 api.add_router("/", personal_router)
 api.add_router("/", assets_router)
+api.add_router("/", payroll_router)
 api.add_router("/", projections_router)
 api.add_router("/", scenarios_router)
 api.add_router("/", mgmt_reporting_router)

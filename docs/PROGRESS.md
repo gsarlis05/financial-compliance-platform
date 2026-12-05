@@ -9,6 +9,13 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Payroll 1: employees and the monthly calculation** (2026-12-05, #297; ADR-0080;
+[guide](user-guide/payroll.md)): Bookkeeping -> Payroll keeps employees (salary, 13th salary,
+Holiday Fund exemption) and shows a month's pay: social insurance, GHS, Social Cohesion,
+Redundancy, HRDF and Holiday Fund with base and rate, cumulative PAYE, net and cost to the
+employer. Rates are dated rule sets in `taxrules` (2025, 2026) with sources, pending a
+professional's verification. Next: pay runs and posting (#298), payslips and employee ledger (#299).
+
 **Posted journals like G/L registers** (2026-12-05, #291): the list shows No., creation date and
 time, user, source code (PURCHASES, SALES, BANK, GENJNL, SPLIT, IMPORT, SYSTEM), journal, and
 from/to entry no. as links; the journal line shows the account's name under its number.

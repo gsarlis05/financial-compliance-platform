@@ -20,6 +20,8 @@ PERMISSIONS: dict[str, str] = {
     "ledger.account.read": "See the chart of accounts",
     "assets.read": "See the fixed-asset register and depreciation schedules",
     "assets.manage": "Add and correct fixed assets, record disposals, prepare depreciation",
+    "payroll.read": "See employees, their salaries and pay (not given to every reader)",
+    "payroll.manage": "Add and correct employees and prepare their pay",
     "ledger.account.manage": "Create and edit accounts",
     "ledger.period.read": "See fiscal years and periods",
     "ledger.period.manage": "Create fiscal years; open and soft-close periods",
@@ -115,6 +117,8 @@ _PREPARE = _READ | {
     "ledger.account.manage",
     "ledger.fx.manage",
     "assets.manage",
+    "payroll.read",
+    "payroll.manage",
     "ledger.period.manage",
     "ledger.entry.create",
     "ledger.period.unlock_request",
@@ -137,6 +141,7 @@ _PREPARE = _READ | {
     "tax.vat.prepare",
 }
 _REVIEW = _READ | {
+    "payroll.read",
     "ledger.entry.approve",
     "ledger.entry.post",
     "reports.export",

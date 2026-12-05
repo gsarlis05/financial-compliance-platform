@@ -6514,6 +6514,146 @@
         "title": "EditOut",
         "type": "object"
       },
+      "EmployeeIn": {
+        "properties": {
+          "code": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "holiday_fund_exempt": {
+            "default": false,
+            "description": "The employer is exempted from the Holiday Fund for them",
+            "title": "Holiday Fund Exempt",
+            "type": "boolean"
+          },
+          "left_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left On"
+          },
+          "monthly_salary": {
+            "description": "Gross a month, e.g. 2500.00",
+            "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+            "title": "Monthly Salary",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "social_insurance_no": {
+            "default": "",
+            "maxLength": 20,
+            "title": "Social Insurance No",
+            "type": "string"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "tax_id": {
+            "default": "",
+            "description": "Tax Identification Code",
+            "maxLength": 20,
+            "title": "Tax Id",
+            "type": "string"
+          },
+          "thirteenth_salary": {
+            "default": false,
+            "description": "Paid a 13th salary",
+            "title": "Thirteenth Salary",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "started_on",
+          "monthly_salary"
+        ],
+        "title": "EmployeeIn",
+        "type": "object"
+      },
+      "EmployeeOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "holiday_fund_exempt": {
+            "title": "Holiday Fund Exempt",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "left_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left On"
+          },
+          "monthly_salary": {
+            "title": "Monthly Salary",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "social_insurance_no": {
+            "title": "Social Insurance No",
+            "type": "string"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "tax_id": {
+            "title": "Tax Id",
+            "type": "string"
+          },
+          "thirteenth_salary": {
+            "title": "Thirteenth Salary",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "started_on",
+          "left_on",
+          "monthly_salary",
+          "social_insurance_no",
+          "tax_id",
+          "thirteenth_salary",
+          "holiday_fund_exempt"
+        ],
+        "title": "EmployeeOut",
+        "type": "object"
+      },
       "EngagementIn": {
         "properties": {
           "firm_slug": {
@@ -13964,6 +14104,388 @@
           "blocks"
         ],
         "title": "PackOut",
+        "type": "object"
+      },
+      "PayLineOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "base": {
+            "title": "Base",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "payer": {
+            "title": "Payer",
+            "type": "string"
+          },
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "payer",
+          "base",
+          "rate",
+          "amount"
+        ],
+        "title": "PayLineOut",
+        "type": "object"
+      },
+      "PayMonthQuery": {
+        "properties": {
+          "bonus": {
+            "default": "0",
+            "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+            "title": "Bonus",
+            "type": "string"
+          },
+          "month": {
+            "description": "Any day of the month",
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "overtime": {
+            "default": "0",
+            "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+            "title": "Overtime",
+            "type": "string"
+          },
+          "salary": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Instead of the monthly salary (a part month)",
+            "title": "Salary"
+          },
+          "thirteenth": {
+            "default": "0",
+            "description": "13th salary paid",
+            "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+            "title": "Thirteenth",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month"
+        ],
+        "title": "PayMonthQuery",
+        "type": "object"
+      },
+      "PayrollBandOut": {
+        "properties": {
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          },
+          "up_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Up To"
+          }
+        },
+        "required": [
+          "up_to",
+          "rate"
+        ],
+        "title": "PayrollBandOut",
+        "type": "object"
+      },
+      "PayrollContributionOut": {
+        "properties": {
+          "base": {
+            "description": "INSURABLE (up to the ceiling), GHS (up to its cap) or TOTAL",
+            "title": "Base",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "payer": {
+            "title": "Payer",
+            "type": "string"
+          },
+          "rate": {
+            "title": "Rate",
+            "type": "string"
+          },
+          "unless_exempt": {
+            "title": "Unless Exempt",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "payer",
+          "rate",
+          "base",
+          "unless_exempt"
+        ],
+        "title": "PayrollContributionOut",
+        "type": "object"
+      },
+      "PayrollRulesOut": {
+        "properties": {
+          "annual_ceiling": {
+            "title": "Annual Ceiling",
+            "type": "string"
+          },
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/PayrollBandOut"
+            },
+            "title": "Bands",
+            "type": "array"
+          },
+          "contributions": {
+            "items": {
+              "$ref": "#/components/schemas/PayrollContributionOut"
+            },
+            "title": "Contributions",
+            "type": "array"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "ghs_annual_cap": {
+            "title": "Ghs Annual Cap",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "monthly_ceiling": {
+            "title": "Monthly Ceiling",
+            "type": "string"
+          },
+          "review_note": {
+            "title": "Review Note",
+            "type": "string"
+          },
+          "review_status": {
+            "description": "PENDING, OWNER_CHECKED or PROFESSIONALLY_VERIFIED",
+            "title": "Review Status",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/PayrollSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "verification_note": {
+            "title": "Verification Note",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "effective_from",
+          "effective_to",
+          "monthly_ceiling",
+          "annual_ceiling",
+          "ghs_annual_cap",
+          "contributions",
+          "bands",
+          "verified",
+          "review_status",
+          "review_note",
+          "verification_note",
+          "sources"
+        ],
+        "title": "PayrollRulesOut",
+        "type": "object"
+      },
+      "PayrollRulesQuery": {
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default: today",
+            "title": "Day"
+          }
+        },
+        "title": "PayrollRulesQuery",
+        "type": "object"
+      },
+      "PayrollSourceOut": {
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "publisher": {
+            "title": "Publisher",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publisher",
+          "title",
+          "url",
+          "note"
+        ],
+        "title": "PayrollSourceOut",
+        "type": "object"
+      },
+      "PayslipOut": {
+        "properties": {
+          "annual_tax_estimate": {
+            "title": "Annual Tax Estimate",
+            "type": "string"
+          },
+          "annual_taxable_estimate": {
+            "title": "Annual Taxable Estimate",
+            "type": "string"
+          },
+          "assumption": {
+            "description": "What the calculation assumed about earlier months",
+            "title": "Assumption",
+            "type": "string"
+          },
+          "bonus": {
+            "title": "Bonus",
+            "type": "string"
+          },
+          "cost": {
+            "description": "Gross plus the employer's contributions",
+            "title": "Cost",
+            "type": "string"
+          },
+          "employee_contributions": {
+            "title": "Employee Contributions",
+            "type": "string"
+          },
+          "employee_id": {
+            "format": "uuid",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "employer_contributions": {
+            "title": "Employer Contributions",
+            "type": "string"
+          },
+          "gross": {
+            "title": "Gross",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PayLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "net": {
+            "title": "Net",
+            "type": "string"
+          },
+          "overtime": {
+            "title": "Overtime",
+            "type": "string"
+          },
+          "paye": {
+            "title": "Paye",
+            "type": "string"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/PayrollRulesOut"
+          },
+          "salary": {
+            "title": "Salary",
+            "type": "string"
+          },
+          "taxable": {
+            "title": "Taxable",
+            "type": "string"
+          },
+          "thirteenth": {
+            "title": "Thirteenth",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_id",
+          "month",
+          "salary",
+          "overtime",
+          "bonus",
+          "thirteenth",
+          "gross",
+          "lines",
+          "employee_contributions",
+          "employer_contributions",
+          "taxable",
+          "annual_taxable_estimate",
+          "annual_tax_estimate",
+          "paye",
+          "net",
+          "cost",
+          "rules",
+          "assumption"
+        ],
+        "title": "PayslipOut",
         "type": "object"
       },
       "PdfQuery": {
@@ -36045,6 +36567,425 @@
         "summary": "Get Payment Behaviour",
         "tags": [
           "registers"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/payroll/employees": {
+      "get": {
+        "operationId": "fcp_modules_payroll_api_list_employees",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EmployeeOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Employees",
+        "tags": [
+          "payroll"
+        ]
+      },
+      "post": {
+        "operationId": "fcp_modules_payroll_api_add_employee",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Add Employee",
+        "tags": [
+          "payroll"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/payroll/employees/{employee_id}": {
+      "get": {
+        "operationId": "fcp_modules_payroll_api_get_employee",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "employee_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Employee Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Get Employee",
+        "tags": [
+          "payroll"
+        ]
+      },
+      "put": {
+        "operationId": "fcp_modules_payroll_api_correct_employee",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "employee_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Employee Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Correct Employee",
+        "tags": [
+          "payroll"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/payroll/employees/{employee_id}/month": {
+      "get": {
+        "description": "One month's pay of one employee: contributions, PAYE and net. Earlier months of the year\nare assumed paid at the regular salary until pay runs exist. Nothing is saved.",
+        "operationId": "fcp_modules_payroll_api_month_preview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "employee_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Employee Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Any day of the month",
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "description": "Any day of the month",
+              "format": "date",
+              "title": "Month",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overtime",
+            "required": false,
+            "schema": {
+              "default": "0",
+              "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+              "title": "Overtime",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bonus",
+            "required": false,
+            "schema": {
+              "default": "0",
+              "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+              "title": "Bonus",
+              "type": "string"
+            }
+          },
+          {
+            "description": "13th salary paid",
+            "in": "query",
+            "name": "thirteenth",
+            "required": false,
+            "schema": {
+              "default": "0",
+              "description": "13th salary paid",
+              "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+              "title": "Thirteenth",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Instead of the monthly salary (a part month)",
+            "in": "query",
+            "name": "salary",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{1,9}(\\.\\d{1,2})?$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Instead of the monthly salary (a part month)",
+              "title": "Salary"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayslipOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Month Preview",
+        "tags": [
+          "payroll"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/payroll/rules": {
+      "get": {
+        "description": "The payroll rule set in force on a day, with its sources and review status.",
+        "operationId": "fcp_modules_payroll_api_payroll_rules",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Default: today",
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default: today",
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRulesOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Payroll Rules",
+        "tags": [
+          "payroll"
         ]
       }
     },

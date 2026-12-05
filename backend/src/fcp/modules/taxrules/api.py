@@ -19,18 +19,24 @@ from fcp.modules.tenancy.api import get_entity, workspace_ctx
 
 from . import corrections
 from .corrections import Correction, Kind, add, all_for, in_force, latest_by_target
+from .payroll_rules import Band, Contribution, PayrollRules, payroll_rule_sets, payroll_rules_for
 from .rules import CIT, Instalment, TaxRules, rule_sets, rules_for
 
 __all__ = [
     "CIT",
+    "Band",
+    "Contribution",
     "Correction",
     "Instalment",
     "Kind",
+    "PayrollRules",
     "TaxRules",
     "add_correction",
     "all_for",
     "in_force",
     "latest_by_target",
+    "payroll_rule_sets",
+    "payroll_rules_for",
     "router",
     "rule_sets",
     "rules_for",

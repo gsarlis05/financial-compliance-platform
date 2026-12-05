@@ -30,6 +30,10 @@ def corporate_tax(jurisdiction: str) -> str:
     return f"{jurisdiction}:CORPORATE_INCOME_TAX"
 
 
+def payroll(jurisdiction: str) -> str:
+    return f"{jurisdiction}:PAYROLL"
+
+
 @dataclass(frozen=True)
 class Review:
     subject: str
