@@ -16,6 +16,9 @@ Redundancy, HRDF and Holiday Fund with base and rate, cumulative PAYE, net and c
 employer. Rates are dated rule sets in `taxrules` (2025, 2026) with sources, pending a
 professional's verification. Next: pay runs and posting (#298), payslips and employee ledger (#299).
 
+**Posted entry notice** (2026-12-05, #295): an entry already edited or reversed says it was
+corrected, and a reversal says it cancels another entry, instead of offering an edit.
+
 **Ledgers for any period** (2026-12-05, #292; ADR-0079; [guide](user-guide/ledgers.md)):
 Reports → Ledgers shows the general, customer, vendor, bank account, VAT entries and fixed asset
 ledgers from any date to any date (or one customer, bank account... only), with opening balance,
