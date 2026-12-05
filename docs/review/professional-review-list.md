@@ -8,6 +8,7 @@ Current status:
 - CY:VAT_BOX_RULES: Checked by the owner on 27/11/2026 (not a professional verification).
 - CY:CORPORATE_INCOME_TAX: Checked by the owner on 27/11/2026 (not a professional verification).
 - PROJECTION_ENGINE: Checked by the owner on 27/11/2026 (not a professional verification).
+- CY:PAYROLL: Pending verification.
 
 This file is generated from the platform's data (`python -m fcp.devtools.review_list`); do not edit it by hand.
 

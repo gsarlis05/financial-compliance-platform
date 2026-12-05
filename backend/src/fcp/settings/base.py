@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "fcp.modules.dashboards",
     "fcp.modules.personal",
     "fcp.modules.assets",
+    "fcp.modules.payroll",
     "fcp.modules.projections",
     "fcp.modules.scenarios",
     "fcp.modules.mgmt_reporting",

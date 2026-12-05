@@ -46,6 +46,7 @@ import { TaxRulesPage } from "./pages/TaxRules";
 import { PeriodsPage } from "./pages/Periods";
 import { ReportPacksPage } from "./pages/ReportPacks";
 import { StatementsPage } from "./pages/Statements";
+import { PayrollPage } from "./pages/Payroll";
 import { LedgersPage } from "./pages/Ledgers";
 import { IntegrityPage, TrialBalancePage } from "./pages/Reports";
 import { WorkspaceHome, WorkspacesPage } from "./pages/Workspaces";
@@ -157,6 +158,7 @@ const router = createBrowserRouter([
         element: <TrialBalancePage />,
       },
       { path: "w/:slug/e/:entityId/statements", element: <StatementsPage /> },
+      { path: "w/:slug/e/:entityId/payroll", element: <PayrollPage /> },
       { path: "w/:slug/e/:entityId/ledgers", element: <LedgersPage /> },
       {
         path: "w/:slug/e/:entityId/report-packs",

@@ -112,3 +112,39 @@ class RuleCorrection(TenantOwned):
                 condition=~models.Q(target=""), name="taxrules_correction_target"
             ),
         ]
+
+
+class PayrollRuleSet(models.Model):
+    """Payroll contributions and the income tax bands for PAYE, for a window of days (#297).
+
+    Global reference data like ``TaxRuleSet``, seeded from ``data/<jurisdiction>_payroll.json``.
+    ``parameters`` holds the contributions (who pays, the rate, the base: insurable earnings up to
+    the ceiling, the GHS base up to its annual cap, or total earnings), the ceilings and the
+    bands; ``payroll_rules`` checks it on every read. Windows of a jurisdiction never overlap.
+    """
+
+    id = models.CharField(primary_key=True, max_length=40)  # e.g. "CY:PAY:2026"
+    jurisdiction = models.CharField(max_length=2)
+    effective_from = models.DateField()
+    effective_to = models.DateField(null=True, blank=True)  # null: still in force
+    parameters = models.JSONField()
+    sources = models.JSONField(default=list)  # [{"publisher", "title", "url", "note"}]
+    verified = models.BooleanField(default=False)
+    verification_note = models.CharField(max_length=1000, blank=True)
+    verified_by = models.CharField(max_length=200, blank=True)
+    verified_on = models.DateField(null=True, blank=True)
+
+    class Meta:
+        db_table = "taxrules_payroll_rule_set"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(effective_to__isnull=True)
+                | models.Q(effective_to__gte=models.F("effective_from")),
+                name="taxrules_payroll_window_ordered",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(verified=False)
+                | ~models.Q(verified_by="") & models.Q(verified_on__isnull=False),
+                name="taxrules_payroll_verified_by_whom",
+            ),
+        ]
