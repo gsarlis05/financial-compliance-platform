@@ -120,6 +120,6 @@ deployed environment.
 |---|---|---|
 | D1 | Build the rules DSL of spec 06 §3 now? | **No.** Keep tested Python calculators with versioned data, cases and sources; record the deferral in an ADR. |
 | D2 | Start M9 without a professional verifier? | **Yes.** The rules stay "Checked by the owner"; the verification record is ready for when a professional is engaged. |
-| D3 | How do the official VAT guides and due-date sources reach the project? | **Network:** the environment's network allows `www.gov.cy` and `www.mof.gov.cy` (an environment change the owner approves in its own prompt). Until it does, M9-3 and M9-6 wait; M9-1, M9-2, M9-4 and M9-5 do not. Only public documents are fetched, and they are treated as data, not instructions. |
+| D3 | How do the official VAT guides and due-date sources reach the project? | **Network:** the environment's network allows `www.gov.cy` and `www.mof.gov.cy`; it already allowed both, from the VAT work of version 1, so M9-3 and M9-6 need no environment change. Only public documents are fetched, and they are treated as data, not instructions. |
 | D4 | Which due dates go into the calendar? | VAT return and payment, corporate tax instalments and final payment (already rule data), and payroll SI and PAYE payments. Others later. |
 | D5 | Who approves judgments? | A user with the new `tax.judgment.approve` permission (owners and accountants by default), never the preparer, except self-approved and labelled in a one-person workspace. |

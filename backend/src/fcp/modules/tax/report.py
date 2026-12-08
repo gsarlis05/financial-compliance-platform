@@ -30,8 +30,9 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from fcp.core import reviews
+from fcp.modules.rules.api import rules_hash
 
-from .boxes import ALL_BOXES, VAT_BOXES, LineKind, mapping, ruleset
+from .boxes import ALL_BOXES, VAT_BOXES, LineKind, definition, mapping, ruleset
 
 CENT = Decimal("0.01")
 EURO = Decimal(1)
@@ -323,7 +324,8 @@ class _Boxes:
                 "boxes": {}}  # fmt: skip
 
     def result(self) -> dict[str, Any]:
-        return {"rules": self.version, "status": self.rules["status"],
+        return {"rules": self.version, "rules_hash": rules_hash(definition(self.version)),
+                "status": self.rules["status"],
                 "sources": self.rules["sources"],
                 # The entity's box rule corrections in force, pinned with the return (T-2).
                 "corrections": self.fixes,

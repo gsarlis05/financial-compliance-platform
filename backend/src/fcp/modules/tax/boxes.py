@@ -41,6 +41,39 @@ def ruleset(version: str = "CY-VAT-BOXES@1") -> dict[str, Any]:
     return data
 
 
+RULE_KEYS = ("boxes", "rules", "excluded", "unsupported")
+
+
+def definition(version: str = "CY-VAT-BOXES@1") -> dict[str, Any]:
+    """What decides the boxes: hashed by the rule registry and pinned with each return."""
+    data = ruleset(version)
+    return {"jurisdiction": data["jurisdiction"], **{k: data[k] for k in RULE_KEYS}}
+
+
+def registry_versions() -> list[Any]:
+    """Each box rules file as a version of the ``VAT_BOXES`` pack (M9-1, #314)."""
+    from datetime import date  # noqa: PLC0415
+
+    from fcp.core import reviews  # noqa: PLC0415
+    from fcp.modules.rules.api import RuleCitation, RuleVersion  # noqa: PLC0415
+
+    found = []
+    for path in sorted(DATA.glob("*_vat_boxes_v*.json")):
+        data = json.loads(path.read_text())
+        start = data.get("effective_from")
+        found.append(RuleVersion(
+            kind="VAT_BOXES", version=data["id"], jurisdiction=data["jurisdiction"],
+            effective_from=date.fromisoformat(start) if start else None, effective_to=None,
+            definition=definition(data["id"]), review_subject=reviews.vat_box_rules(
+                data["jurisdiction"]),
+            citations=tuple(RuleCitation(title=s["title"], publisher=s.get("publisher", ""),
+                                         url=s.get("url", ""), locator=s.get("section", ""),
+                                         note=s.get("note", ""))
+                            for s in data["sources"]),
+        ))  # fmt: skip
+    return found
+
+
 def key(category: str, kind: str) -> str:
     """How a box rule is named in a correction (brief 27, T-2): CATEGORY|LINE."""
     return f"{category}|{kind}"

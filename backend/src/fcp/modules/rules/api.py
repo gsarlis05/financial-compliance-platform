@@ -1,7 +1,169 @@
-"""Public interface of the ``rules`` module.
+"""Public interface of the ``rules`` module and its HTTP routes (M9-1, #314; brief 28).
 
-This is the only part of ``fcp.modules.rules`` that other modules may import.
-Nothing is exported yet; the module is implemented in a later milestone.
+The registry of every rule version with its content hash, sources and review status, the source
+library with its gaps, and the workspace's record of professional verifications. Modules that own
+rules register them here (``register_rules``); this module imports none of them.
 """
 
-__all__: list[str] = []
+from datetime import date
+from typing import Literal
+from uuid import UUID
+
+from django.http import HttpRequest
+from ninja import Field, Router, Schema, Status
+
+from fcp.core.api.permissions import requires
+from fcp.modules.identity.api import require_recent_auth
+from fcp.modules.tenancy.api import workspace_ctx
+
+from . import services
+from .models import ProfessionalVerification
+from .registry import Citation as RuleCitation
+from .registry import RuleVersionChangedError, matches, sync
+from .registry import Version as RuleVersion
+from .registry import content_hash as rules_hash
+from .registry import register as register_rules
+
+__all__ = [
+    "RuleCitation",
+    "RuleVersion",
+    "RuleVersionChangedError",
+    "matches",
+    "register_rules",
+    "router",
+    "rules_hash",
+    "sync",
+]
+
+router = Router(tags=["rules"])
+BASE = "/w/{slug}/entities/{uuid:entity_id}/rules"
+
+
+class RuleCitationOut(Schema):
+    source: str = Field(description="The source's id in the library")
+    title: str
+    locator: str = Field(description="Article, section, page or paragraph; blank is a gap")
+    note: str
+
+
+class RuleVersionOut(Schema):
+    pack: str
+    pack_title: str
+    pack_title_el: str
+    version: str
+    effective_from: date | None
+    effective_to: date | None
+    content_hash: str = Field(description="SHA-256 of the definition's canonical JSON")
+    review_status: str = Field(description="PENDING, OWNER_CHECKED or PROFESSIONALLY_VERIFIED")
+    review_note: str
+    verified_here: bool = Field(description="From this workspace's own verification record")
+    citations: list[RuleCitationOut]
+    gaps: list[str] = Field(description="NO_SOURCE, NO_LOCATOR")
+
+
+class RuleSourceOut(Schema):
+    id: str
+    publisher: str
+    title: str
+    language: str
+    url: str
+    retrieved_on: date | None
+    document_sha256: str
+    note: str
+    cited_by: list[str] = Field(description="The versions that cite it, as pack/version")
+    gaps: list[str] = Field(description="NO_LINK, NO_PUBLISHER, NO_RETRIEVAL_DATE")
+
+
+class RuleRegistryOut(Schema):
+    versions: list[RuleVersionOut]
+    sources: list[RuleSourceOut]
+
+
+@router.get(BASE, response=RuleRegistryOut)
+@requires("tenancy.workspace.read")
+def registry(request: HttpRequest, slug: str, entity_id: UUID) -> RuleRegistryOut:
+    """Every rule version of the entity's jurisdiction and the sources they cite, with gaps."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    found = services.versions(ctx, entity_id)
+    mine = services.latest_verifications(ctx)
+    library = services.sources_by_id({c["source"] for v in found for c in v.citations})
+    cited: dict[str, list[str]] = {}
+    out = []
+    for v in found:
+        state = services.status(v, mine)
+        for c in v.citations:
+            cited.setdefault(c["source"], []).append(f"{v.pack}/{v.version}")
+        out.append(RuleVersionOut(
+            pack=v.pack, pack_title=services.title(v.pack),
+            pack_title_el=services.title(v.pack, "el"), version=v.version,
+            effective_from=v.effective_from, effective_to=v.effective_to,
+            content_hash=v.content_hash, review_status=state.status, review_note=state.label,
+            verified_here=state.workspace,
+            citations=[RuleCitationOut(source=c["source"], title=library[c["source"]].title,
+                                   locator=c["locator"], note=c.get("note", ""))
+                       for c in v.citations],
+            gaps=services.gaps_of_version(v),
+        ))  # fmt: skip
+    sources = [RuleSourceOut(id=s.id, publisher=s.publisher, title=s.title, language=s.language,
+                         url=s.url, retrieved_on=s.retrieved_on,
+                         document_sha256=s.document_sha256, note=s.note, cited_by=cited[s.id],
+                         gaps=services.gaps_of_source(s))
+               for s in sorted(library.values(), key=lambda s: (s.publisher, s.title))]  # fmt: skip
+    return RuleRegistryOut(versions=out, sources=sources)
+
+
+class RuleVerificationIn(Schema):
+    pack: str = Field(min_length=1, max_length=40)
+    versions: list[str] = Field(default_factory=list, max_length=50)
+    outcome: Literal["VERIFIED", "WITHDRAWN"] = "VERIFIED"
+    professional: str = Field(min_length=1, max_length=200)
+    qualification: str = Field(min_length=1, max_length=200,
+                               description="Qualification or register number")  # fmt: skip
+    verified_on: date
+    scope: str = Field(min_length=1, max_length=2000, description="What was verified")
+    reference: str = Field(default="", max_length=500, description="e.g. the engagement letter")
+
+
+class RuleVerificationOut(Schema):
+    id: UUID
+    pack: str
+    versions: list[str]
+    outcome: str
+    professional: str
+    qualification: str
+    verified_on: date
+    scope: str
+    reference: str
+    recorded_by: str
+    recorded_at: str
+
+
+def _verification_out(r: ProfessionalVerification) -> RuleVerificationOut:
+    return RuleVerificationOut(id=r.id, pack=r.pack, versions=list(r.versions), outcome=r.outcome,
+                           professional=r.professional, qualification=r.qualification,
+                           verified_on=r.verified_on, scope=r.scope, reference=r.reference,
+                           recorded_by=r.recorded_by.email,
+                           recorded_at=r.created_at.isoformat())  # fmt: skip
+
+
+@router.get(f"{BASE}/verifications", response=list[RuleVerificationOut])
+@requires("tenancy.workspace.read")
+def verifications(request: HttpRequest, slug: str, entity_id: UUID) -> list[RuleVerificationOut]:
+    """This workspace's record of professional verifications, the most recent first."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return [_verification_out(r) for r in services.verification_history(ctx, entity_id)]
+
+
+@router.post(f"{BASE}/verifications", response={201: RuleVerificationOut})
+@requires(services.VERIFY)
+def record_verification(
+    request: HttpRequest, slug: str, entity_id: UUID, payload: RuleVerificationIn
+) -> Status[RuleVerificationOut]:
+    """Record that a professional this workspace engaged verified versions of a rule pack (or
+    withdrew that verification). Applies to this workspace only; needs a recent sign-in."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    require_recent_auth(request.session, request.path)
+    found = services.record_verification(
+        ctx, entity_id, services.VerificationInput(**payload.model_dump())
+    )
+    return Status(201, _verification_out(found))

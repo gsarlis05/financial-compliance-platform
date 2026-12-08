@@ -14,6 +14,7 @@ from typing import Any, Literal
 from fcp.core.errors import NotFoundError
 
 from .models import PayrollRuleSet
+from .registry import payroll_hash
 
 Payer = Literal["EMPLOYEE", "EMPLOYER"]
 Base = Literal["INSURABLE", "GHS", "TOTAL"]
@@ -58,6 +59,7 @@ class PayrollRules:
     deduction_cap: Decimal | None = None
     provident_fund_cap: Decimal | None = None
     benefits_in_kind_bases: tuple[str, ...] = ()
+    content_hash: str = ""  # the rule registry's hash of the set (M9-1)
 
     def covers(self, day: date) -> bool:
         return self.effective_from <= day and (self.effective_to is None
@@ -74,7 +76,8 @@ class PayrollRules:
                 "deduction_cap": None if self.deduction_cap is None else str(self.deduction_cap),
                 "provident_fund_cap": (None if self.provident_fund_cap is None
                                        else str(self.provident_fund_cap)),
-                "benefits_in_kind_bases": list(self.benefits_in_kind_bases)}  # fmt: skip
+                "benefits_in_kind_bases": list(self.benefits_in_kind_bases),
+                "hash": self.content_hash}  # fmt: skip
 
 
 def _fraction(value: str, what: str) -> Decimal:
@@ -125,7 +128,8 @@ def _view(r: PayrollRuleSet) -> PayrollRules:
     cap, pf_cap, bik = parse_extras(r.id, r.parameters)
     return PayrollRules(r.id, r.jurisdiction, r.effective_from, r.effective_to, monthly, annual,
                         ghs, contributions, bands, deductible, own, r.verified,
-                        r.verification_note, tuple(r.sources), cap, pf_cap, bik)  # fmt: skip
+                        r.verification_note, tuple(r.sources), cap, pf_cap, bik,
+                        payroll_hash(r))  # fmt: skip
 
 
 def payroll_rule_sets(jurisdiction: str) -> list[PayrollRules]:

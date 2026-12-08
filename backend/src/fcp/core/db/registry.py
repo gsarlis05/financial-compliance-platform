@@ -22,6 +22,8 @@ GLOBAL_TABLES: dict[str, str] = {
     "metrics_taxonomy_version": "Reference data: financial taxonomy versions (no tenant data)",
     "metrics_taxonomy_line": "Reference data: financial taxonomy lines (no tenant data)",
     "kpi_definition": "Reference data: KPI library definitions (no tenant data)",
+    "rules_source": "Reference data: the rule source library (public documents; no tenant data)",
+    "rules_version": "Reference data: the registry of rule versions and hashes (no tenant data)",
     "tenancy_workspace_deletion": (
         "Deletion requests and purge records; they outlive the workspace, and hold only IDs, "
         "dates and row counts"
@@ -31,6 +33,7 @@ GLOBAL_TABLES: dict[str, str] = {
 # Tables the runtime role may only INSERT into and SELECT from (no UPDATE or DELETE).
 APPEND_ONLY_TABLES: set[str] = {
     "audit_log_event",
+    "rules_professional_verification",
     "ledger_exchange_rate",
     "assets_depreciation_run_line",
     "payroll_pay_run_line",
@@ -63,6 +66,8 @@ READ_ONLY_TABLES: set[str] = {
     "taxrules_rule_set",
     "taxrules_payroll_rule_set",
     "ledger_vat_code",
+    "rules_source",
+    "rules_version",
     "metrics_taxonomy_version",
     "metrics_taxonomy_line",
     "kpi_definition",

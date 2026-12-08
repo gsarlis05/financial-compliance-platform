@@ -9,13 +9,28 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**M9-1: rule registry, source library and professional verification** (2026-12-08, #314;
+ADR-0087; [guide](user-guide/rules-and-sources.md)):
+- **Registry:** the `rules` module now holds the registry: every version of the VAT codes, the VAT
+  box rules, corporate tax and payroll, with the SHA-256 of its definition, its window, its
+  citations and its review status. The owning modules register their rules with it. It syncs on
+  every `migrate` and refuses a definition changed under an id already registered.
+- **Pinned hashes:** pay runs, corporate tax references and VAT returns now pin the hash
+  (AC-R1).
+- **Source library:** each document appears once, and gaps are shown, not filled in (AC-R2). Both
+  tables are read-only for the runtime role.
+- **Professional verification:** recorded per workspace, append-only and audited, with the new
+  `tax.rules.verify` permission and step-up.
+- **Screen and DSL:** the screen is Setup → Rules and sources. The rules DSL is deferred (D1).
+
 **Milestone 9 brief approved** (2026-12-08, epic #84;
 [brief 28](planning/28-milestone-9-brief.md)): most of M9's VAT scope was delivered in version 1,
 so M9 makes the rules auditable as rules (registry, source library, test cases with the Tax
 Department's worked examples, judgment records, "rules revised since" flags) and feeds the tax
 calendar from VAT, corporate tax and pay runs. The owner approved it on 2026-12-08 with all proposed
 answers: the rules DSL is deferred (D1), M9 starts without a professional verifier (D2), the official
-guides come through a network change for `www.gov.cy` and `www.mof.gov.cy` (D3), the calendar takes
+guides come through the environment's network, which already allows `www.gov.cy` and
+`www.mof.gov.cy` (D3), the calendar takes
 VAT, corporate tax and payroll SI/PAYE dates (D4), and judgments need a separate approver (D5).
 
 **Dependency updates** (2026-12-08; supersedes Dependabot #238-#242): ReportLab 4.5.1 -> 5.1.0

@@ -32,6 +32,8 @@ PERMISSIONS: dict[str, str] = {
     "ledger.settings.manage": "Change ledger controls such as the approval policy",
     "tax.rules.correct": "Correct a VAT code, a VAT box rule or the corporate tax rules for an "
     "entity (a new version from a date, with its source)",
+    "tax.rules.verify": "Record that a professional the workspace engaged verified rules (or "
+    "withdraw it); applies to this workspace only",
     # journal entries
     "ledger.entry.read": "See journal entries",
     "ledger.entry.create": "Create, edit and submit draft entries (including reversal drafts)",
@@ -181,6 +183,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     Role.PARTNER: _SIGN_OFF
     | {
         "tax.rules.correct",
+        "tax.rules.verify",
         "tenancy.entity.manage",
         "tenancy.members.manage",
         "tenancy.workspace.export",

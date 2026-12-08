@@ -85,6 +85,7 @@ export function useNavGroups(base: string): NavGroupSpec[] {
         [`${base}/periods`, "nav.periods"],
         [`${base}/ledger-settings`, "nav.ledgerSettings"],
         [`${base}/tax-rules`, "nav.taxRules"],
+        [`${base}/rules`, "nav.rulesSources"],
         [`${base}/engagements`, "nav.engagements"],
         [`${base}/data`, "nav.data"],
       ],

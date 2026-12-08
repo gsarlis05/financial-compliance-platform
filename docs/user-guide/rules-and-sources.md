@@ -1,0 +1,55 @@
+# Rules and sources
+
+**Setup → Rules and sources** lists every set of rules the platform uses for your company's
+country:
+- the VAT codes;
+- the VAT return's box rules;
+- corporate income tax;
+- payroll contributions and PAYE.
+
+For each set it shows the documents the rules come from and who has checked them. The screen is
+for reading, except for one form: recording a professional's verification.
+
+## Rule versions
+Each set of rules has versions, and each version applies for a period ("In force"). For each
+version the screen shows:
+- **Checked:** who has checked it. "Checked by the owner" is not a professional verification.
+- **Sources:** the documents it comes from, with the article, section or page where known.
+- **Hash:** a fingerprint of the version's content. Hover over it to see it in full.
+
+A version never changes. When a rule changes, it becomes a new version, and anything prepared
+earlier keeps the version it used. Pay runs and VAT returns prepared from now on record the
+fingerprint of the rules they used, so they can be checked against this list later.
+
+Your own corrections of a rule (on **Tax rules**) apply to your company only. They do not appear
+here as versions.
+
+## Gaps
+Nothing that is missing is filled in. The screen says what is missing:
+- **No source recorded:** the rules do not yet say where they come from.
+- **A source without article, section or page:** the document is named, but not the place in it.
+- **Not yet recorded as retrieved:** nobody has recorded when the document was read.
+
+These gaps are closed from the official documents as Milestone 9 goes on.
+
+## Source library
+The source library lists each document once, with its link, however many rule versions cite it.
+
+## Recording a professional's verification
+When a tax professional your workspace engaged has verified a set of rules, record it under
+**Professional verification**:
+- the rules and the versions they verified;
+- their name and their qualification or register number;
+- the date of the verification and what they verified;
+- a reference, such as the engagement letter (optional).
+
+A verification you record:
+- applies to your workspace only;
+- needs the owner or a partner and a recent sign-in, and is written to the audit log;
+- is kept for ever.
+
+If you recorded one by mistake, or the professional withdraws it, record a **Withdrawn**
+outcome; the latest record counts.
+
+For now, the verification shows on this screen only. Payslips, VAT reports and projections still
+describe who checked the rules from the platform's own record.
