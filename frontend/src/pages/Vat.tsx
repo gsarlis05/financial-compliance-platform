@@ -360,6 +360,40 @@ export function boxAmount(b: VatBox, locale: string): string {
   return b.kind === "VAT" ? shown : shown.slice(0, -3);
 }
 
+// The judgments the return relies on (M9-4), as pinned with it, with the uncertain notice.
+function Relied({
+  found,
+}: {
+  found: NonNullable<VatReportDetail["final_return"]>;
+}) {
+  const { t } = useI18n();
+  if (found.judgments === undefined) return null; // prepared before M9-4
+  return (
+    <section aria-labelledby="vat-judgments">
+      <h4 id="vat-judgments">{t("vat.judgments")}</h4>
+      {found.judgments.length === 0 ? (
+        <p>{t("vat.judgmentsNone")}</p>
+      ) : (
+        <ul className="plain-list">
+          {found.judgments.map((j) => (
+            <li key={j.id}>
+              <strong>{j.number}</strong>: {j.question} {t("jd.decision")}:{" "}
+              {j.decision}
+              {j.self_approved && ` (${t("jd.selfApproved")})`}
+              {j.uncertain && (
+                <span className="notice" role="note">
+                  {" "}
+                  {t("jd.uncertain")}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function ReturnView({
   report,
   onBox,
@@ -391,6 +425,7 @@ function ReturnView({
               )
           : t("vat.rules").replace("{rules}", found.rules)}
       </p>
+      <Relied found={found} />
       <div className="table-scroll">
         <table>
           <thead>

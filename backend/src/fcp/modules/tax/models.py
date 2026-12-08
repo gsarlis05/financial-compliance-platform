@@ -15,6 +15,11 @@
   only once approved; the figures from the ledger stay as they were.
 - ``VatInclusion``: which return each ledger line was reported in. A line is in at most one active
   (finalised or filed, not superseded) return.
+- ``VatJudgment`` (M9-4, #317; ADR-0089): a person's decision on a VAT case the box rules cannot
+  map, for one entity: the question, the decision (the boxes, or excluded), the rationale and its
+  sources, the lines it covers (a category and line kind, a date window and optionally named
+  entries). Prepared by one person and approved by another (self-approved and labelled in a
+  one-person workspace). An approved judgment never changes; a new one supersedes it.
 """
 
 from django.conf import settings
@@ -329,5 +334,98 @@ class VatViesLine(TenantOwned):
             models.CheckConstraint(
                 condition=~models.Q(goods=0, services=0, triangular=0),
                 name="tax_vies_line_amount",
+            ),
+        ]
+
+
+LINE_KINDS = ("OUTPUT_VAT", "INPUT_VAT", "NET_SALE", "NET_PURCHASE")
+
+
+class VatJudgment(TenantOwned):
+    class Status(models.TextChoices):
+        PROPOSED = "PROPOSED"
+        APPROVED = "APPROVED"
+        REJECTED = "REJECTED"  # rejected by an approver, or withdrawn by its author
+        SUPERSEDED = "SUPERSEDED"  # a later approved judgment replaced it
+
+    class Outcome(models.TextChoices):
+        MAPPED = "MAPPED"
+        EXCLUDED = "EXCLUDED"
+
+    legal_entity = models.ForeignKey(LEGAL_ENTITY, on_delete=models.PROTECT, related_name="+")
+    number = models.PositiveIntegerField()  # J-<number>, per entity
+    question = models.CharField(max_length=500)
+    decision = models.CharField(max_length=500)
+    rationale = models.TextField(max_length=4000)
+    # [{"title", "publisher", "url", "locator"}]: what the decision rests on.
+    sources = models.JSONField()
+    evidence = models.CharField(max_length=500, blank=True)  # e.g. an adviser's letter
+    uncertain = models.BooleanField(default=False)  # "interpretation uncertain" notice
+    # The lines it covers.
+    category = models.CharField(max_length=40)
+    line_kind = models.CharField(max_length=12)
+    applies_from = models.DateField()
+    applies_to = models.DateField(null=True, blank=True)
+    entries = models.JSONField(default=list, blank=True)  # entry references; empty: all
+    # What it decides.
+    outcome = models.CharField(max_length=8, choices=Outcome.choices)
+    boxes = models.JSONField(default=list, blank=True)
+    supersedes = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PROPOSED)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=500, blank=True)
+    self_approved = models.BooleanField(default=False)  # approved by its author (V1-1)
+    superseded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "tax_vat_judgment"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["legal_entity", "number"], name="tax_vat_judgment_number"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(question="") & ~models.Q(decision="") & ~models.Q(rationale=""),
+                name="tax_vat_judgment_reasoned",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(line_kind__in=LINE_KINDS), name="tax_vat_judgment_line"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(applies_to__isnull=True)
+                | models.Q(applies_to__gte=models.F("applies_from")),
+                name="tax_vat_judgment_window",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status="PROPOSED")
+                | models.Q(decided_by__isnull=False, decided_at__isnull=False),
+                name="tax_vat_judgment_decided",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(status__in=("APPROVED", "SUPERSEDED"))
+                | ~models.Q(decided_by=models.F("created_by"))
+                | models.Q(self_approved=True),
+                name="tax_vat_judgment_sod",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(self_approved=False)
+                | models.Q(
+                    status__in=("APPROVED", "SUPERSEDED"), decided_by=models.F("created_by")
+                ),
+                name="tax_vat_judgment_self_approved",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    superseded_at__isnull=True, status__in=("PROPOSED", "APPROVED", "REJECTED")
+                )
+                | models.Q(superseded_at__isnull=False, status="SUPERSEDED"),
+                name="tax_vat_judgment_superseded",
             ),
         ]

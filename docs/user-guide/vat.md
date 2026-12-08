@@ -43,7 +43,8 @@ negative.
 Choose **Lines** next to a box to see the lines that make it up and their total. In the
 **Lines** table, **Boxes** shows where each line goes. Hover over it to see the rule. A line
 marked **not in any box** is one the rules do not cover, for example an exempt purchase or the
-value of an import. It is listed under **Checks**: ask your tax adviser how to report it.
+value of an import. It is listed under **Checks**: ask your tax adviser how to report it, then
+record the answer as a judgment (see below).
 
 **Checks** also lists:
 - a tax point in another period;
@@ -71,6 +72,33 @@ and it is recorded with who made it and when. A correction never changes an earl
 make a mistake, enter a new correction from the same day. Returns already prepared keep the rules
 they used; regenerate a draft to use the correction. The figures are prepared for you to check and
 enter yourself.
+
+### Judgments on lines the rules cannot map
+The box rules never guess. Under **Reports → VAT judgments** you record a **judgment** on such
+lines: the question, the decision, why, and the sources it rests on, each with its article,
+paragraph or page. You can add evidence, for example your adviser's letter. Name the lines it
+covers:
+- a VAT category and kind of line (output VAT, input VAT, net sale or net purchase);
+- from a date, and optionally until one;
+- optionally, the entries by reference.
+
+It decides that the lines go to boxes you name, or that they are left out of the return. Tick
+**Interpretation uncertain** when it is not certain: every return and download that relies on it
+then says "Interpretation uncertain: professional review recommended".
+
+A judgment counts only once someone else approves it: a person allowed to approve judgments
+(owners, partners, finance managers and accountants), never the person who prepared it. In a
+one-person workspace you approve it yourself, and it is marked self-approved. The preparer can
+withdraw their own proposal, and an approver can reject it, each with a note.
+
+Once approved, a judgment never changes. To change it, prepare a new one that supersedes it; when
+the new one is approved, the earlier one is marked superseded. Regenerate a draft report to use
+an approved judgment. Each line it maps then says "Judgment J-… relied on", and the report lists
+the judgments it relied on, as do the Excel file (a Judgments sheet), the PDF and the CSV (in the
+rule column). Reports prepared earlier keep what they had. If two approved judgments cover the
+same line, the line stays an exception until one is superseded: the platform never chooses between
+them. A judgment only covers lines the rules cannot map; to change a rule itself, correct it
+(above).
 
 ### VAT codes and line details
 VAT codes are grouped by kind in the entry form: domestic, zero-rated, exempt, EU goods and
@@ -142,8 +170,8 @@ has them too.
 ### Downloads
 - **PDF:** every page shows the company, the period, the version and the page number.
 - **Excel:** one sheet each for Summary, Sales, Purchases, EU Trade, Reverse Charge, Imports,
-  Adjustments, Reconciliation, Exceptions and Tax Code Mapping, plus Codes and Lines. Amounts are
-  numbers, and every sheet has filters.
+  Adjustments, Reconciliation, Exceptions, Tax Code Mapping and Judgments, plus Codes and Lines.
+  Amounts are numbers, and every sheet has filters.
 - **CSV:** one row per line of the report, in UTF-8. The columns are `line_id`, `entry_id`,
   `entry_ref`, `date`, `account`, `code`, `category`, `kind`, `amount`, `counterparty`, `country`,
   `vat_no`, `reference`, `tax_point`, `recovery_percent`, `blocked`, `mapping`, `rule` and

@@ -9,6 +9,23 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**M9-4: judgment records** (2026-12-08, #317; ADR-0089; [guide](user-guide/vat.md)):
+- **Record:** a judgment on VAT lines the box rules cannot map, per entity (`J-<n>`). It holds the
+  question, the decision (the boxes, or excluded), the rationale, sources with locators, optional
+  evidence, an uncertain flag, and the lines it covers: category and line kind, a date window,
+  and optionally entries.
+- **Workflow:** prepared with `tax.vat.prepare` and approved with the new `tax.judgment.approve`
+  (owners, partners, finance managers, accountants). The preparer never approves their own,
+  except self-approved and labelled in a one-person workspace. All steps are audited.
+- **Database:** an approved judgment never changes and nothing is deleted. A change is a new
+  judgment that supersedes it, and the trigger enforces both, tested as the runtime role.
+- **Returns:** a line the rules cannot map stays an exception until an approved judgment covers
+  it. It is then mapped with "Judgment J-… relied on". The return pins the judgments relied on,
+  and two judgments on one line leave it an exception.
+- **Exports and screen:** the screen, Excel (summary and a Judgments sheet), PDF and CSV list
+  them, with "Interpretation uncertain: professional review recommended" where marked. The new
+  screen is Reports → VAT judgments (AC-R5).
+
 **M9-2: test cases attached to rule versions** (2026-12-08, #315; ADR-0088;
 [guide](user-guide/rules-and-sources.md)):
 - **Cases:** 31 cases (VAT codes, VAT box rules, corporate tax through the projection engine's tax

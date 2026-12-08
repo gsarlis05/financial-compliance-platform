@@ -189,7 +189,7 @@ def test_schedules_reconciliation_and_csv(v: dict[str, Any]) -> None:
     book = load_workbook(io.BytesIO(v["client"].get(f"{url}?format=xlsx").content))
     assert book.sheetnames == ["Summary", "Sales", "Purchases", "EU Trade", "Reverse Charge",
                                "Imports", "Adjustments", "Reconciliation", "Exceptions",
-                               "Tax Code Mapping", "Codes", "Lines"]  # fmt: skip
+                               "Tax Code Mapping", "Judgments", "Codes", "Lines"]  # fmt: skip
     eu = [list(r) for r in book["EU Trade"].iter_rows(values_only=True)]
     assert eu[0][:3] == ["Date", "Entry", "Type"]
     assert eu[-1][0] == "Total"

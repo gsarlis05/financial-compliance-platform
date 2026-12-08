@@ -90,6 +90,21 @@ export interface VatBox {
   rounding: string;
 }
 
+// A judgment the return relies on, as pinned with it (M9-4, #317).
+export interface ReliedJudgment {
+  id: string;
+  number: string;
+  question: string;
+  decision: string;
+  uncertain: boolean;
+  category: string;
+  line: string;
+  boxes: string[];
+  outcome: "MAPPED" | "EXCLUDED";
+  approved_at: string | null;
+  self_approved: boolean;
+}
+
 export interface VatReturn {
   rules: string;
   status: string;
@@ -97,6 +112,9 @@ export interface VatReturn {
   boxes: VatBox[];
   checks: { check: string; ok: boolean; detail: string }[];
   direction: "PAYABLE" | "REFUNDABLE" | "NIL";
+  // Returns prepared before M9-4 have neither.
+  judgments?: ReliedJudgment[];
+  uncertain?: boolean;
 }
 
 export interface VatSnapshot {

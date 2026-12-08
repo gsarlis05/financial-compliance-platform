@@ -20,6 +20,9 @@ Only what the books record is used; nothing is estimated and no rule is invented
   (``boxes``, versioned data marked unverified). Box 3 = 1 + 2 and Box 5 = 3 - 4; Boxes 1-5 are
   shown to the cent, Boxes 6-11B to the nearest euro with the rounding shown. A line whose
   category the rules do not support is an exception, never guessed into a box.
+- **Judgments** (M9-4, #317; ADR-0089): such a line is mapped by the entity's approved judgment
+  that covers it, and its rule text says "Judgment J-<n> relied on". The judgments relied on are
+  pinned with the return. A line two judgments cover stays an exception.
 """
 
 import hashlib
@@ -32,7 +35,7 @@ from typing import Any
 from fcp.core import reviews
 from fcp.modules.rules.api import rules_hash
 
-from .boxes import ALL_BOXES, VAT_BOXES, LineKind, definition, mapping, ruleset
+from .boxes import ALL_BOXES, VAT_BOXES, LineKind, Mapping, definition, mapping, ruleset
 
 CENT = Decimal("0.01")
 EURO = Decimal(1)
@@ -108,14 +111,16 @@ def compute(
     end: str | None = None,
     rules: str = RULES,
     fixes: dict[str, dict[str, Any]] | None = None,
+    judgments: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    # judgments: the entity's approved judgments in force (judgments.as_ref).
     roles: dict[tuple[str, str], set[str]] = defaultdict(set)
     for ln in lines:
         if ln.vat_role and ln.code and ln.treatment != SETTLEMENT:
             roles[(ln.entry_id, ln.code)].add(ln.vat_role)
 
     zero = Decimal(0)
-    boxes = _Boxes(rules, fixes or {})
+    boxes = _Boxes(rules, fixes or {}, judgments or [])
     codes: dict[str, dict[str, Any]] = {}
     entries: dict[str, set[str]] = defaultdict(set)
     accounts: dict[str, dict[str, Any]] = {}
@@ -298,16 +303,22 @@ def digest(value: Any) -> str:
 class _Boxes:
     """The return's boxes, built from each line's contribution under one version of the rules."""
 
-    def __init__(self, rules: str, fixes: dict[str, dict[str, Any]]) -> None:
+    def __init__(
+        self, rules: str, fixes: dict[str, dict[str, Any]], judgments: list[dict[str, Any]]
+    ) -> None:
         self.rules = ruleset(rules)
         self.version = rules
         self.fixes = fixes
+        self.judgments = judgments
+        self.relied: dict[str, dict[str, Any]] = {}
         self.exact: dict[str, Decimal] = {b: Decimal(0) for b in ALL_BOXES}
         self.exceptions: list[dict[str, str]] = []
         self._unsupported: set[tuple[str, str, str]] = set()
 
     def add(self, ln: Line, kind: LineKind, amount: Decimal, row: dict[str, Any]) -> dict[str, Any]:
         found = mapping(ln.category, kind, self.version, self.fixes)
+        if found.status == "UNSUPPORTED":
+            found = self._judged(ln, kind, found)
         for box in found.boxes:
             self.exact[box] += amount
         if found.status == "UNSUPPORTED" and (ln.entry_ref, ln.code, kind) not in self._unsupported:
@@ -317,6 +328,21 @@ class _Boxes:
                                     "detail": detail})  # fmt: skip
         return {**row, "line_kind": kind, "mapping": found.status, "rule": found.reason,
                 "boxes": {b: money(amount) for b in found.boxes}}  # fmt: skip
+
+    def _judged(self, ln: Line, kind: LineKind, found: Mapping) -> Mapping:
+        """The mapping an approved judgment gives a line the rules cannot map; unchanged when no
+        judgment covers it, or when more than one does (never a choice between them)."""
+        covering = [j for j in self.judgments if covers(j, ln, kind)]
+        if len(covering) > 1:
+            names = ", ".join(sorted(j["number"] for j in covering))
+            return Mapping("UNSUPPORTED", (), f"{found.reason} More than one judgment covers "
+                           f"this line ({names}); supersede one of them.")  # fmt: skip
+        if not covering:
+            return found
+        j = covering[0]
+        self.relied[j["number"]] = j
+        return Mapping(j["outcome"], tuple(j["boxes"]),
+                       f"Judgment {j['number']} relied on: {j['decision']}")  # fmt: skip
 
     def excluded(self, ln: Line, row: dict[str, Any]) -> dict[str, Any]:
         found = mapping(ln.category or "SETTLEMENT", "INPUT_VAT", self.version, self.fixes)
@@ -329,7 +355,20 @@ class _Boxes:
                 "sources": self.rules["sources"],
                 # The entity's box rule corrections in force, pinned with the return (T-2).
                 "corrections": self.fixes,
+                # The judgments relied on (M9-4), pinned with the return.
+                "judgments": [self.relied[n] for n in sorted(self.relied)],
+                "uncertain": any(j["uncertain"] for j in self.relied.values()),
                 **present(dict(self.exact), self.rules)}  # fmt: skip
+
+
+def covers(judgment: dict[str, Any], ln: Line, kind: str) -> bool:
+    """True when a judgment covers a line: its category and kind, its date within the window and,
+    when the judgment names entries, one of them."""
+    j = judgment
+    return (j["category"] == ln.category and j["line"] == kind
+            and j["applies_from"] <= ln.accounting_date
+            and (not j["applies_to"] or ln.accounting_date <= j["applies_to"])
+            and (not j["entries"] or ln.entry_ref in j["entries"]))  # fmt: skip
 
 
 def present(value: dict[str, Decimal], rules: dict[str, Any]) -> dict[str, Any]:
