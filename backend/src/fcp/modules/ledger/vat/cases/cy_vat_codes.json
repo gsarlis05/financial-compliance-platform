@@ -1,0 +1,119 @@
+{
+  "note": "VAT code cases (M9-2, #315): the treatment, rate and category of the main codes.",
+  "cases": [
+    {
+      "id": "CY-VATCODE-S19",
+      "pack": "CY.VAT_CODES",
+      "version": "CY:S19:open",
+      "tag": "CURATOR",
+      "title": "The standard rate is 19%",
+      "source": {
+        "title": "Cyprus VAT rates as entered in the catalogue (ledger/vat/cy.json), from widely published rates; not yet traced to the law",
+        "locator": ""
+      },
+      "inputs": {
+        "code": "S19"
+      },
+      "expected": {
+        "treatment": "STANDARD",
+        "rate": "0.19",
+        "category": "DOMESTIC"
+      }
+    },
+    {
+      "id": "CY-VATCODE-R9",
+      "pack": "CY.VAT_CODES",
+      "version": "CY:R9:open",
+      "tag": "CURATOR",
+      "title": "The reduced rate of 9%",
+      "source": {
+        "title": "Cyprus VAT rates as entered in the catalogue (ledger/vat/cy.json), from widely published rates; not yet traced to the law",
+        "locator": ""
+      },
+      "inputs": {
+        "code": "R9"
+      },
+      "expected": {
+        "treatment": "REDUCED",
+        "rate": "0.09",
+        "category": "DOMESTIC"
+      }
+    },
+    {
+      "id": "CY-VATCODE-R5",
+      "pack": "CY.VAT_CODES",
+      "version": "CY:R5:open",
+      "tag": "CURATOR",
+      "title": "The reduced rate of 5%",
+      "source": {
+        "title": "Cyprus VAT rates as entered in the catalogue (ledger/vat/cy.json), from widely published rates; not yet traced to the law",
+        "locator": ""
+      },
+      "inputs": {
+        "code": "R5"
+      },
+      "expected": {
+        "treatment": "REDUCED",
+        "rate": "0.05",
+        "category": "DOMESTIC"
+      }
+    },
+    {
+      "id": "CY-VATCODE-R3",
+      "pack": "CY.VAT_CODES",
+      "version": "CY:R3:open",
+      "tag": "CURATOR",
+      "title": "The reduced rate of 3%",
+      "source": {
+        "title": "Cyprus VAT rates as entered in the catalogue (ledger/vat/cy.json), from widely published rates; not yet traced to the law",
+        "locator": ""
+      },
+      "inputs": {
+        "code": "R3"
+      },
+      "expected": {
+        "treatment": "REDUCED",
+        "rate": "0.03",
+        "category": "DOMESTIC"
+      }
+    },
+    {
+      "id": "CY-VATCODE-Z0",
+      "pack": "CY.VAT_CODES",
+      "version": "CY:Z0:open",
+      "tag": "CURATOR",
+      "title": "The zero rate",
+      "source": {
+        "title": "Cyprus VAT rates as entered in the catalogue (ledger/vat/cy.json), from widely published rates; not yet traced to the law",
+        "locator": ""
+      },
+      "inputs": {
+        "code": "Z0"
+      },
+      "expected": {
+        "treatment": "ZERO",
+        "rate": "0",
+        "category": "ZERO_RATED"
+      }
+    },
+    {
+      "id": "CY-VATCODE-EX",
+      "pack": "CY.VAT_CODES",
+      "version": "CY:EX:open",
+      "tag": "CURATOR",
+      "title": "Exempt supplies carry no rate",
+      "source": {
+        "title": "Cyprus VAT rates as entered in the catalogue (ledger/vat/cy.json), from widely published rates; not yet traced to the law",
+        "locator": ""
+      },
+      "inputs": {
+        "code": "EX"
+      },
+      "expected": {
+        "treatment": "EXEMPT",
+        "rate": null,
+        "category": "EXEMPT"
+      }
+    }
+  ]
+}

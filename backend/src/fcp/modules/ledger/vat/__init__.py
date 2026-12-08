@@ -73,3 +73,12 @@ def registry_versions() -> list[Any]:
                     review_subject=reviews.vat_codes(c.jurisdiction), verified=c.verified)
         for c in VatCode.objects.order_by("jurisdiction", "code", "valid_from")
     ]  # fmt: skip
+
+
+def run_case(version: str, inputs: dict[str, Any]) -> dict[str, Any]:
+    """A VAT code version's cases (M9-2, #315): the code's treatment, rate and category as its
+    catalogue file states it. Inputs: ``code`` (it must be the version's code)."""
+    [row] = [r for r in catalogue_rows() if r["id"] == version]
+    if row["code"] != inputs["code"]:
+        raise ValueError(f"{version} is not the code {inputs['code']}")
+    return {"treatment": row["treatment"], "rate": row["rate"], "category": row["category"]}

@@ -148,9 +148,9 @@ def payroll_rules_for(jurisdiction: str, day: date) -> PayrollRules:
     return found[0]
 
 
-def seed_payroll(model: Any) -> int:
-    """Seed from ``data/<jurisdiction>_payroll.json``; idempotent, never touches verification."""
-    count = 0
+def payroll_rows() -> list[tuple[str, dict[str, Any]]]:
+    """Each payroll rule set in the data files as its id and field values (checked)."""
+    found = []
     for name in FILES:
         data = json.loads(resources.files(__package__).joinpath("data", name).read_text())
         for rule in data["rule_sets"]:
@@ -163,13 +163,28 @@ def seed_payroll(model: Any) -> int:
                 "benefits_in_kind_bases") if k in rule}  # fmt: skip
             parse(rule["id"], parameters)
             parse_extras(rule["id"], parameters)
-            model.objects.update_or_create(id=rule["id"], defaults={
+            found.append((rule["id"], {
                 "jurisdiction": data["jurisdiction"],
                 "effective_from": date.fromisoformat(rule["effective_from"]),
                 "effective_to": (date.fromisoformat(rule["effective_to"])
                                  if rule["effective_to"] else None),
                 "parameters": parameters, "sources": rule["sources"],
                 "verification_note": rule["verification_note"],
-            })  # fmt: skip
-            count += 1
-    return count
+            }))  # fmt: skip
+    return found
+
+
+def payroll_rules_from_data(set_id: str) -> PayrollRules:
+    """A payroll rule set as its data file states it, without the database (rule cases, M9-2).
+    The professional flag is not in the files: it reads as not verified."""
+    for rule_id, values in payroll_rows():
+        if rule_id == set_id:
+            return _view(PayrollRuleSet(id=rule_id, **values))
+    raise NotFoundError(f"There is no payroll rule set {set_id}.")
+
+
+def seed_payroll(model: Any) -> int:
+    """Seed from ``data/<jurisdiction>_payroll.json``; idempotent, never touches verification."""
+    for rule_id, values in payroll_rows():
+        model.objects.update_or_create(id=rule_id, defaults=values)
+    return len(payroll_rows())

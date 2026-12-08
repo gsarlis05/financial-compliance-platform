@@ -18908,6 +18908,130 @@
         "title": "Rule",
         "type": "string"
       },
+      "RuleCaseCount": {
+        "properties": {
+          "failed": {
+            "description": "Failed or could not run",
+            "title": "Failed",
+            "type": "integer"
+          },
+          "known": {
+            "description": "Official examples the rules knowingly do not reproduce",
+            "title": "Known",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "passed",
+          "failed",
+          "known"
+        ],
+        "title": "RuleCaseCount",
+        "type": "object"
+      },
+      "RuleCaseOut": {
+        "properties": {
+          "differences": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "description": "Output: expected and got",
+            "title": "Differences",
+            "type": "object"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "expected": {
+            "additionalProperties": true,
+            "title": "Expected",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "title": "Inputs",
+            "type": "object"
+          },
+          "known_disagreement": {
+            "title": "Known Disagreement",
+            "type": "string"
+          },
+          "outcome": {
+            "description": "PASSED, FAILED, KNOWN_DISAGREEMENT or ERROR",
+            "title": "Outcome",
+            "type": "string"
+          },
+          "pack": {
+            "title": "Pack",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/RuleCaseSourceOut"
+          },
+          "tag": {
+            "description": "OFFICIAL_EXAMPLE, CURATOR or REGRESSION",
+            "title": "Tag",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "pack",
+          "version",
+          "tag",
+          "title",
+          "source",
+          "inputs",
+          "expected",
+          "outcome",
+          "differences",
+          "error",
+          "known_disagreement"
+        ],
+        "title": "RuleCaseOut",
+        "type": "object"
+      },
+      "RuleCaseSourceOut": {
+        "properties": {
+          "locator": {
+            "title": "Locator",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "locator"
+        ],
+        "title": "RuleCaseSourceOut",
+        "type": "object"
+      },
       "RuleCitationOut": {
         "properties": {
           "locator": {
@@ -19174,6 +19298,10 @@
       },
       "RuleVersionOut": {
         "properties": {
+          "cases": {
+            "$ref": "#/components/schemas/RuleCaseCount",
+            "description": "This version's test cases by result (M9-2)"
+          },
           "citations": {
             "items": {
               "$ref": "#/components/schemas/RuleCitationOut"
@@ -19261,7 +19389,8 @@
           "review_note",
           "verified_here",
           "citations",
-          "gaps"
+          "gaps",
+          "cases"
         ],
         "title": "RuleVersionOut",
         "type": "object"
@@ -44690,6 +44819,58 @@
           }
         ],
         "summary": "Registry",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/rules/cases": {
+      "get": {
+        "description": "Every test case of the entity's jurisdiction's rules, run now against its version.",
+        "operationId": "fcp_modules_rules_api_rule_cases",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleCaseOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Rule Cases",
         "tags": [
           "rules"
         ]

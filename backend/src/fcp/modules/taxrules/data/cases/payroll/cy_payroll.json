@@ -1,0 +1,155 @@
+{
+  "note": "Payroll rule cases (M9-2, #315). Synthetic employees; the expected figures were worked by hand from the rule set's rates, ceilings and bands.",
+  "cases": [
+    {
+      "id": "CY-PAY-2026-001",
+      "pack": "CY.PAYROLL",
+      "version": "CY:PAY:2026",
+      "tag": "CURATOR",
+      "title": "A January salary of 3,000 in 2026: every contribution, the taxable pay and PAYE",
+      "source": {
+        "title": "Worked by hand when the payroll rules were entered (#297); previously tests/payroll/test_calc.py",
+        "locator": ""
+      },
+      "inputs": {
+        "month": 1,
+        "monthly_salary": "3000.00",
+        "pay": {
+          "salary": "3000.00"
+        }
+      },
+      "expected": {
+        "SI/EMPLOYEE": "264.00",
+        "SI/EMPLOYER": "264.00",
+        "GHS/EMPLOYEE": "79.50",
+        "GHS/EMPLOYER": "87.00",
+        "COHESION/EMPLOYER": "60.00",
+        "REDUNDANCY/EMPLOYER": "36.00",
+        "HRDF/EMPLOYER": "15.00",
+        "HOLIDAY/EMPLOYER": "240.00",
+        "taxable": "2656.50",
+        "annual_taxable_estimate": "31878.00",
+        "annual_tax_estimate": "1975.60",
+        "paye": "164.63",
+        "net": "2491.87",
+        "employer_contributions": "702.00",
+        "cost": "3702.00"
+      }
+    },
+    {
+      "id": "CY-PAY-2026-002",
+      "pack": "CY.PAYROLL",
+      "version": "CY:PAY:2026",
+      "tag": "CURATOR",
+      "title": "A salary of 8,000: the ceiling caps insurable earnings, not the Social Cohesion Fund or GHS",
+      "source": {
+        "title": "Worked by hand when the payroll rules were entered (#297); previously tests/payroll/test_calc.py",
+        "locator": ""
+      },
+      "inputs": {
+        "month": 1,
+        "monthly_salary": "8000.00",
+        "pay": {
+          "salary": "8000.00"
+        }
+      },
+      "expected": {
+        "SI/EMPLOYEE": "505.30",
+        "COHESION/EMPLOYER": "160.00",
+        "GHS/EMPLOYEE": "212.00",
+        "annual_tax_estimate": "18887.34",
+        "paye": "1573.95"
+      }
+    },
+    {
+      "id": "CY-PAY-2025-001",
+      "pack": "CY.PAYROLL",
+      "version": "CY:PAY:2025",
+      "tag": "CURATOR",
+      "title": "A salary of 3,000 in 2025 uses the income tax bands before the reform",
+      "source": {
+        "title": "Worked by hand when the payroll rules were entered (#297); previously tests/payroll/test_calc.py",
+        "locator": ""
+      },
+      "inputs": {
+        "month": 1,
+        "monthly_salary": "3000.00",
+        "pay": {
+          "salary": "3000.00"
+        }
+      },
+      "expected": {
+        "annual_tax_estimate": "2669.50",
+        "SI/EMPLOYEE": "264.00"
+      }
+    },
+    {
+      "id": "CY-PAY-2026-BAND-1",
+      "pack": "CY.PAYROLL",
+      "version": "CY:PAY:2026",
+      "tag": "CURATOR",
+      "title": "Income tax on a year's taxable income of 22000, band by band",
+      "source": {
+        "title": "Worked by hand when the payroll rules were entered (#297); previously tests/payroll/test_calc.py",
+        "locator": ""
+      },
+      "inputs": {
+        "income_tax_on": "22000"
+      },
+      "expected": {
+        "income_tax": "0.00"
+      }
+    },
+    {
+      "id": "CY-PAY-2026-BAND-2",
+      "pack": "CY.PAYROLL",
+      "version": "CY:PAY:2026",
+      "tag": "CURATOR",
+      "title": "Income tax on a year's taxable income of 32000, band by band",
+      "source": {
+        "title": "Worked by hand when the payroll rules were entered (#297); previously tests/payroll/test_calc.py",
+        "locator": ""
+      },
+      "inputs": {
+        "income_tax_on": "32000"
+      },
+      "expected": {
+        "income_tax": "2000.00"
+      }
+    },
+    {
+      "id": "CY-PAY-2026-BAND-3",
+      "pack": "CY.PAYROLL",
+      "version": "CY:PAY:2026",
+      "tag": "CURATOR",
+      "title": "Income tax on a year's taxable income of 72000, band by band",
+      "source": {
+        "title": "Worked by hand when the payroll rules were entered (#297); previously tests/payroll/test_calc.py",
+        "locator": ""
+      },
+      "inputs": {
+        "income_tax_on": "72000"
+      },
+      "expected": {
+        "income_tax": "13500.00"
+      }
+    },
+    {
+      "id": "CY-PAY-2026-BAND-4",
+      "pack": "CY.PAYROLL",
+      "version": "CY:PAY:2026",
+      "tag": "CURATOR",
+      "title": "Income tax on a year's taxable income of 100000, band by band",
+      "source": {
+        "title": "Worked by hand when the payroll rules were entered (#297); previously tests/payroll/test_calc.py",
+        "locator": ""
+      },
+      "inputs": {
+        "income_tax_on": "100000"
+      },
+      "expected": {
+        "income_tax": "23300.00"
+      }
+    }
+  ]
+}

@@ -79,6 +79,8 @@ jobs:
         run: DJANGO_SETTINGS_MODULE=fcp.settings.test uv run python manage.py makemigrations --check --dry-run
       - name: Published OpenAPI document is up to date (AC-G3)
         run: DJANGO_SETTINGS_MODULE=fcp.settings.test uv run python -m fcp.openapi --check ../docs/api/openapi.json
+      - name: Rule test cases run against their versions (AC-R3)
+        run: DJANGO_SETTINGS_MODULE=fcp.settings.test uv run python manage.py run_rule_cases
       - name: Wait for object storage and antivirus
         working-directory: .
         run: |

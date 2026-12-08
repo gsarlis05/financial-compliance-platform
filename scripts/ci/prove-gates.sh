@@ -48,6 +48,21 @@ else
   echo "GATE NOT PROVEN: semgrep rule tests failed"; cat "$WORK/out.log"; failures=$((failures + 1))
 fi
 
+# 5. Rule test cases (AC-R3): the employee's Social Insurance rate of 2026 changed in a copy.
+cp -r "$ROOT/backend/src" "$WORK/rules-src"
+python3 - "$WORK/rules-src/fcp/modules/taxrules/data/cy_payroll.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+data = json.load(open(path, encoding="utf-8"))
+[rule] = [r for r in data["rule_sets"] if r["id"] == "CY:PAY:2026"]
+for c in rule["contributions"]:
+    if (c["code"], c["payer"]) == ("SI", "EMPLOYEE"):
+        c["rate"] = "0.089"
+json.dump(data, open(path, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+expect_failure "rule-cases" env -C "$ROOT/backend" PYTHONPATH="$WORK/rules-src" \
+  DJANGO_SETTINGS_MODULE=fcp.settings.test uv run --no-sync python manage.py run_rule_cases
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures gate(s) not proven"; exit 1
 fi

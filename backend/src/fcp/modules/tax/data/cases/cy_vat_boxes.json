@@ -1,0 +1,302 @@
+{
+  "note": "VAT box rule cases (M9-2, #315): where a line of each VAT category goes. Checked against the owner's specification when the rules were entered.",
+  "cases": [
+    {
+      "id": "CY-VATBOX-1-001",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "A domestic taxable sale's VAT goes to Box 1",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§2"
+      },
+      "inputs": {
+        "category": "DOMESTIC",
+        "line": "OUTPUT_VAT"
+      },
+      "expected": {
+        "status": "MAPPED",
+        "boxes": [
+          "1"
+        ]
+      }
+    },
+    {
+      "id": "CY-VATBOX-1-002",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "A domestic taxable sale's value goes to Box 6",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§2"
+      },
+      "inputs": {
+        "category": "DOMESTIC",
+        "line": "NET_SALE"
+      },
+      "expected": {
+        "status": "MAPPED",
+        "boxes": [
+          "6"
+        ]
+      }
+    },
+    {
+      "id": "CY-VATBOX-1-003",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "Deductible VAT on a domestic purchase goes to Box 4",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§2"
+      },
+      "inputs": {
+        "category": "DOMESTIC",
+        "line": "INPUT_VAT"
+      },
+      "expected": {
+        "status": "MAPPED",
+        "boxes": [
+          "4"
+        ]
+      }
+    },
+    {
+      "id": "CY-VATBOX-1-004",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "A domestic purchase's value goes to Box 7",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§2"
+      },
+      "inputs": {
+        "category": "DOMESTIC",
+        "line": "NET_PURCHASE"
+      },
+      "expected": {
+        "status": "MAPPED",
+        "boxes": [
+          "7"
+        ]
+      }
+    },
+    {
+      "id": "CY-VATBOX-1-005",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "VAT on an EU acquisition of goods goes to Box 2",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§2"
+      },
+      "inputs": {
+        "category": "EU_GOODS_ACQUISITION",
+        "line": "OUTPUT_VAT"
+      },
+      "expected": {
+        "status": "MAPPED",
+        "boxes": [
+          "2"
+        ]
+      }
+    },
+    {
+      "id": "CY-VATBOX-1-006",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "An EU acquisition's value goes to Boxes 7 and 11A",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§2"
+      },
+      "inputs": {
+        "category": "EU_GOODS_ACQUISITION",
+        "line": "NET_PURCHASE"
+      },
+      "expected": {
+        "status": "MAPPED",
+        "boxes": [
+          "7",
+          "11A"
+        ]
+      }
+    },
+    {
+      "id": "CY-VATBOX-1-007",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "EU services received go to Boxes 6, 7 and 11B",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§2"
+      },
+      "inputs": {
+        "category": "RC_EU_SERVICES",
+        "line": "NET_PURCHASE"
+      },
+      "expected": {
+        "status": "MAPPED",
+        "boxes": [
+          "6",
+          "7",
+          "11B"
+        ]
+      }
+    },
+    {
+      "id": "CY-VATBOX-1-008",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "An EU supply of goods goes to Boxes 6 and 8A",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§2"
+      },
+      "inputs": {
+        "category": "EU_GOODS_SUPPLY",
+        "line": "NET_SALE"
+      },
+      "expected": {
+        "status": "MAPPED",
+        "boxes": [
+          "6",
+          "8A"
+        ]
+      }
+    },
+    {
+      "id": "CY-VATBOX-1-009",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "An EU B2B supply of services goes to Boxes 6 and 8B",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§2"
+      },
+      "inputs": {
+        "category": "EU_SERVICES_SUPPLY",
+        "line": "NET_SALE"
+      },
+      "expected": {
+        "status": "MAPPED",
+        "boxes": [
+          "6",
+          "8B"
+        ]
+      }
+    },
+    {
+      "id": "CY-VATBOX-1-010",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "A zero-rated supply or export goes to Boxes 6 and 9",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§2"
+      },
+      "inputs": {
+        "category": "ZERO_RATED",
+        "line": "NET_SALE"
+      },
+      "expected": {
+        "status": "MAPPED",
+        "boxes": [
+          "6",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "CY-VATBOX-1-011",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "An outside-scope supply with deduction rights goes to Boxes 6 and 10",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§2"
+      },
+      "inputs": {
+        "category": "OUTSIDE_SCOPE_DEDUCTIBLE",
+        "line": "NET_SALE"
+      },
+      "expected": {
+        "status": "MAPPED",
+        "boxes": [
+          "6",
+          "10"
+        ]
+      }
+    },
+    {
+      "id": "CY-VATBOX-1-012",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "Eligible import VAT goes to Box 4",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§1"
+      },
+      "inputs": {
+        "category": "IMPORT",
+        "line": "INPUT_VAT"
+      },
+      "expected": {
+        "status": "MAPPED",
+        "boxes": [
+          "4"
+        ]
+      }
+    },
+    {
+      "id": "CY-VATBOX-1-013",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "A non-supply (payroll, financing) is excluded from the return",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§2"
+      },
+      "inputs": {
+        "category": "NON_SUPPLY",
+        "line": "NET_PURCHASE"
+      },
+      "expected": {
+        "status": "EXCLUDED",
+        "boxes": []
+      }
+    },
+    {
+      "id": "CY-VATBOX-1-014",
+      "pack": "CY.VAT_BOXES",
+      "version": "CY-VAT-BOXES@1",
+      "tag": "CURATOR",
+      "title": "An exempt purchase is not mapped: it stays an exception for a person to decide",
+      "source": {
+        "title": "Owner's specification 'Cyprus VAT Report Generator' v1.0, 2026-11-23 (brief 25)",
+        "locator": "§2"
+      },
+      "inputs": {
+        "category": "EXEMPT",
+        "line": "NET_PURCHASE"
+      },
+      "expected": {
+        "status": "UNSUPPORTED",
+        "boxes": []
+      }
+    }
+  ]
+}

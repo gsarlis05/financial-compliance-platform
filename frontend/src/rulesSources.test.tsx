@@ -42,6 +42,7 @@ const version = (over: Record<string, unknown>) => ({
     },
   ],
   gaps: ["NO_LOCATOR"],
+  cases: { passed: 6, failed: 0, known: 0 },
   ...over,
 });
 
@@ -55,6 +56,7 @@ const registry = {
       effective_from: null,
       citations: [],
       gaps: ["NO_SOURCE"],
+      cases: { passed: 0, failed: 1, known: 0 },
     }),
   ],
   sources: [
@@ -86,6 +88,25 @@ describe("Rules and sources", () => {
         }
         if (url.endsWith("/rules/verifications"))
           return Promise.resolve(respond([]));
+        if (url.endsWith("/rules/cases"))
+          return Promise.resolve(
+            respond([
+              {
+                id: "CY-VATCODE-S19",
+                pack: "CY.VAT_CODES",
+                version: "CY:S19:open",
+                tag: "CURATOR",
+                title: "The standard rate (Demo)",
+                source: { title: "Synthetic list", url: "", locator: "" },
+                inputs: { code: "S19" },
+                expected: { rate: "0.19" },
+                outcome: "FAILED",
+                differences: { rate: { expected: "0.19", got: "0.2" } },
+                error: "",
+                known_disagreement: "",
+              },
+            ]),
+          );
         return Promise.resolve(respond(registry));
       }),
     );
@@ -115,6 +136,14 @@ describe("Rules and sources", () => {
       screen.getByRole("table", { name: "VAT codes (CY.VAT_CODES)" }),
     ).toHaveTextContent("No source recorded");
     expect(screen.getByText("Not yet recorded as retrieved")).toBeVisible();
+    expect(payroll).toHaveTextContent("6 passed");
+    expect(
+      screen.getByRole("table", { name: "VAT codes (CY.VAT_CODES)" }),
+    ).toHaveTextContent("1 failing");
+    const cases = await screen.findByRole("table", { name: "Test cases" });
+    expect(cases).toHaveTextContent("The standard rate (Demo)");
+    expect(cases).toHaveTextContent("Worked by hand");
+    expect(cases).toHaveTextContent("rate: expected 0.19, got 0.2");
     expect(
       await screen.findByText(/No professional has verified/),
     ).toBeVisible();

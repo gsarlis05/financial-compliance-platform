@@ -77,6 +77,10 @@ def versions(ctx: WorkspaceContext, entity_id: UUID) -> list[RuleVersion]:
                 .order_by("pack", "effective_from", "version"))  # fmt: skip
 
 
+def jurisdiction(ctx: WorkspaceContext, entity_id: UUID) -> str:
+    return get_entity(ctx, entity_id, READ).jurisdiction
+
+
 def sources_by_id(ids: set[str]) -> dict[str, RuleSource]:
     return {s.id: s for s in RuleSource.objects.filter(id__in=ids)}
 

@@ -139,6 +139,9 @@ container-smoke: images
 openapi:
 	cd backend && uv run python -m fcp.openapi ../docs/api/openapi.json
 
+rule-cases: ## Run every rule test case against the rule version it names (M9-2)
+	cd backend && DJANGO_SETTINGS_MODULE=fcp.settings.test uv run python manage.py run_rule_cases
+
 review-list: ## Regenerate the professional review list (docs/review/professional-review-list.md)
 	cd backend && uv run python -m fcp.devtools.review_list
 

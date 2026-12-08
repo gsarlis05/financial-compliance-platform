@@ -6,7 +6,7 @@ rules register them here (``register_rules``); this module imports none of them.
 """
 
 from datetime import date
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from django.http import HttpRequest
@@ -17,6 +17,7 @@ from fcp.modules.identity.api import require_recent_auth
 from fcp.modules.tenancy.api import workspace_ctx
 
 from . import services
+from .cases import Result, register_case_runner, register_cases, run_all
 from .models import ProfessionalVerification
 from .registry import Citation as RuleCitation
 from .registry import RuleVersionChangedError, matches, sync
@@ -29,6 +30,8 @@ __all__ = [
     "RuleVersion",
     "RuleVersionChangedError",
     "matches",
+    "register_case_runner",
+    "register_cases",
     "register_rules",
     "router",
     "rules_hash",
@@ -46,6 +49,12 @@ class RuleCitationOut(Schema):
     note: str
 
 
+class RuleCaseCount(Schema):
+    passed: int
+    failed: int = Field(description="Failed or could not run")
+    known: int = Field(description="Official examples the rules knowingly do not reproduce")
+
+
 class RuleVersionOut(Schema):
     pack: str
     pack_title: str
@@ -59,6 +68,7 @@ class RuleVersionOut(Schema):
     verified_here: bool = Field(description="From this workspace's own verification record")
     citations: list[RuleCitationOut]
     gaps: list[str] = Field(description="NO_SOURCE, NO_LOCATOR")
+    cases: RuleCaseCount = Field(description="This version's test cases by result (M9-2)")
 
 
 class RuleSourceOut(Schema):
@@ -85,6 +95,7 @@ def registry(request: HttpRequest, slug: str, entity_id: UUID) -> RuleRegistryOu
     """Every rule version of the entity's jurisdiction and the sources they cite, with gaps."""
     ctx = workspace_ctx(request, slug, entity_id)
     found = services.versions(ctx, entity_id)
+    counts = case_counts(run_all())
     mine = services.latest_verifications(ctx)
     library = services.sources_by_id({c["source"] for v in found for c in v.citations})
     cited: dict[str, list[str]] = {}
@@ -103,6 +114,7 @@ def registry(request: HttpRequest, slug: str, entity_id: UUID) -> RuleRegistryOu
                                    locator=c["locator"], note=c.get("note", ""))
                        for c in v.citations],
             gaps=services.gaps_of_version(v),
+            cases=counts.get((v.pack, v.version), RuleCaseCount(passed=0, failed=0, known=0)),
         ))  # fmt: skip
     sources = [RuleSourceOut(id=s.id, publisher=s.publisher, title=s.title, language=s.language,
                          url=s.url, retrieved_on=s.retrieved_on,
@@ -167,3 +179,55 @@ def record_verification(
         ctx, entity_id, services.VerificationInput(**payload.model_dump())
     )
     return Status(201, _verification_out(found))
+
+
+# --- test cases (M9-2, #315) ---------------------------------------------------------------------
+
+
+def case_counts(results: list[Result]) -> dict[tuple[str, str], RuleCaseCount]:
+    counts: dict[tuple[str, str], RuleCaseCount] = {}
+    for r in results:
+        key = (r.case.pack, r.case.version)
+        c = counts.get(key, RuleCaseCount(passed=0, failed=0, known=0))
+        counts[key] = RuleCaseCount(
+            passed=c.passed + (r.outcome == "PASSED"),
+            failed=c.failed + (r.outcome in ("FAILED", "ERROR")),
+            known=c.known + (r.outcome == "KNOWN_DISAGREEMENT"),
+        )
+    return counts
+
+
+class RuleCaseSourceOut(Schema):
+    title: str
+    url: str
+    locator: str
+
+
+class RuleCaseOut(Schema):
+    id: str
+    pack: str
+    version: str
+    tag: str = Field(description="OFFICIAL_EXAMPLE, CURATOR or REGRESSION")
+    title: str
+    source: RuleCaseSourceOut
+    inputs: dict[str, Any]
+    expected: dict[str, Any]
+    outcome: str = Field(description="PASSED, FAILED, KNOWN_DISAGREEMENT or ERROR")
+    differences: dict[str, dict[str, Any]] = Field(description="Output: expected and got")
+    error: str
+    known_disagreement: str
+
+
+@router.get(f"{BASE}/cases", response=list[RuleCaseOut])
+@requires("tenancy.workspace.read")
+def rule_cases(request: HttpRequest, slug: str, entity_id: UUID) -> list[RuleCaseOut]:
+    """Every test case of the entity's jurisdiction's rules, run now against its version."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    jurisdiction = services.jurisdiction(ctx, entity_id)
+    return [RuleCaseOut(id=r.case.id, pack=r.case.pack, version=r.case.version, tag=r.case.tag,
+                        title=r.case.title,
+                        source=RuleCaseSourceOut(**r.case.source.model_dump()),
+                        inputs=r.case.inputs, expected=r.case.expected, outcome=r.outcome,
+                        differences=r.differences, error=r.error,
+                        known_disagreement=r.case.known_disagreement)
+            for r in run_all(f"{jurisdiction}.")]  # fmt: skip
