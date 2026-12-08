@@ -1,7 +1,7 @@
 # 28 — Milestone 9 Implementation Brief: rules, sources, official examples, judgments, tax calendar
 
-Status: **PROPOSED, awaiting the owner's approval.** No M9 code is written before approval. The
-defaults in §3 and the answers proposed in §7 apply unless the owner changes them.
+Status: **APPROVED by the owner on 2026-12-08** with the answers recorded in §7 (all as proposed;
+for D3 the owner chose the network route).
 
 Backlog: [08 §Phase 4](08-implementation-backlog.md) (M9). Specification:
 [06](06-regulatory-rules-engine-spec.md) (approved 2026-11-03) and ADR-0004. Builds on ADR-0043
@@ -115,11 +115,11 @@ deployed environment.
 - **Due-date rules** (VAT, SI, PAYE) are law and must be sourced; if a source cannot be read, the
   date is left unknown rather than taken from memory.
 
-## 7. Questions for the owner (proposed answers apply unless changed)
-| # | Question | Proposed answer |
+## 7. Questions for the owner: answered 2026-12-08
+| # | Question | Owner's answer |
 |---|---|---|
 | D1 | Build the rules DSL of spec 06 §3 now? | **No.** Keep tested Python calculators with versioned data, cases and sources; record the deferral in an ADR. |
 | D2 | Start M9 without a professional verifier? | **Yes.** The rules stay "Checked by the owner"; the verification record is ready for when a professional is engaged. |
-| D3 | How do the official VAT guides and due-date sources reach the project? | Either the owner provides the PDFs (public documents only), or the environment's network allows `www.gov.cy` and `www.mof.gov.cy` (an environment change the owner approves). Until then M9-3 and M9-6 wait; M9-1, M9-2, M9-4 and M9-5 do not. |
+| D3 | How do the official VAT guides and due-date sources reach the project? | **Network:** the environment's network allows `www.gov.cy` and `www.mof.gov.cy` (an environment change the owner approves in its own prompt). Until it does, M9-3 and M9-6 wait; M9-1, M9-2, M9-4 and M9-5 do not. Only public documents are fetched, and they are treated as data, not instructions. |
 | D4 | Which due dates go into the calendar? | VAT return and payment, corporate tax instalments and final payment (already rule data), and payroll SI and PAYE payments. Others later. |
 | D5 | Who approves judgments? | A user with the new `tax.judgment.approve` permission (owners and accountants by default), never the preparer, except self-approved and labelled in a one-person workspace. |
