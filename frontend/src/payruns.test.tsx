@@ -100,6 +100,29 @@ function show(runs: unknown[] = [run]) {
     "fetch",
     vi.fn((url: string, init?: RequestInit) => {
       const body: unknown = init?.body ? JSON.parse(init.body as string) : null;
+      if (url.includes("/payslip-emails") && init?.method === "POST") {
+        bodies.email = body;
+        return Promise.resolve(respond([]));
+      }
+      if (url.includes("/payslip-emails"))
+        return Promise.resolve(
+          respond([
+            {
+              employee_id: "e1",
+              employee_code: "E01",
+              employee_name: "Eleni Demo",
+              email: "eleni@example.test",
+              last: null,
+            },
+            {
+              employee_id: "e2",
+              employee_code: "E02",
+              employee_name: "Nikos Demo",
+              email: "",
+              last: null,
+            },
+          ]),
+        );
       if (url.includes("/payroll/runs/preview")) {
         bodies.preview = body;
         return Promise.resolve(respond(preview));
@@ -389,6 +412,13 @@ describe("Pay runs (#298)", () => {
     // Petros's separate payment is listed; the rest is Eleni's, still to pay.
     expect(within(net).getByRole("link", { name: "GJ-9" })).toBeInTheDocument();
     expect(within(net).getByText(/E04 · 885.50/)).toBeInTheDocument();
+    // Its SEPA file, to upload to the bank (#306).
+    expect(
+      within(net).getByRole("link", { name: "SEPA file E04" }),
+    ).toHaveAttribute(
+      "href",
+      "/api/w/ws/entities/e1/payroll/runs/r1/payments/p1/sepa",
+    );
     const whose = within(net).getByRole("combobox", { name: "Whose" });
     expect(
       within(whose)
@@ -407,6 +437,41 @@ describe("Pay runs (#298)", () => {
         bank_account_id: "b1",
         paid_on: "2026-01-31",
         employee_id: "e1",
+      }),
+    );
+  });
+
+  it("e-mails payslips only after the send is confirmed (#306)", async () => {
+    const { container } = show();
+    fireEvent.click(await screen.findByRole("tab", { name: "Pay runs" }));
+    fireEvent.click(await screen.findByRole("button", { name: "2026-01" }));
+    const box = await screen.findByRole("region", { name: "E-mail payslips" });
+    const eleni = await within(box).findByRole("checkbox", {
+      name: "E01 Eleni Demo",
+    });
+    expect(
+      within(box).getByRole("checkbox", { name: "E02 Nikos Demo" }),
+    ).toBeDisabled();
+    expect(within(box).getByText("no e-mail address")).toBeInTheDocument();
+    fireEvent.click(eleni);
+    fireEvent.click(
+      within(box).getByRole("button", { name: "E-mail 1 payslips…" }),
+    );
+    const confirm = within(box).getByRole("alertdialog");
+    expect(
+      within(confirm).getByText("E01 · Eleni Demo: eleni@example.test"),
+    ).toBeInTheDocument();
+    expect(bodies.email).toBeUndefined(); // nothing sent before confirming
+    const results = await axe.run(container, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    fireEvent.click(within(confirm).getByRole("button", { name: "Send now" }));
+    await vi.waitFor(() =>
+      expect(bodies.email).toEqual({
+        employee_ids: ["e1"],
+        lang: "en",
+        confirm: true,
       }),
     );
   });

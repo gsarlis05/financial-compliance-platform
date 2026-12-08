@@ -47,6 +47,8 @@ const EMPTY: EmployeeInput = {
   provident_employee_rate: "0",
   provident_employer_rate: "0",
   benefits_in_kind: "0.00",
+  iban: "",
+  email: "",
 };
 
 /** "8.8%" from "0.088". */
@@ -217,7 +219,9 @@ function EmployeeForm({
       | "tax_id"
       | "provident_employee_rate"
       | "provident_employer_rate"
-      | "benefits_in_kind",
+      | "benefits_in_kind"
+      | "iban"
+      | "email",
     label: MessageKey,
     max: number,
   ) => (
@@ -285,6 +289,8 @@ function EmployeeForm({
         {text("provident_employee_rate", "pay.pfEmployee", 6)}
         {text("provident_employer_rate", "pay.pfEmployer", 6)}
         {text("benefits_in_kind", "pay.benefitsInKind", 13)}
+        {text("iban", "pay.iban", 42)}
+        {text("email", "pay.email", 254)}
       </div>
       <p className="muted">{t("pay.pfHint")}</p>
       <ProblemMessage error={save.error} />

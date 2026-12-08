@@ -21,6 +21,10 @@ export interface EmployeeInput {
   provident_employer_rate: string;
   /** Monthly benefits in kind: taxable, not paid in cash. */
   benefits_in_kind: string;
+  /** Where net pay goes, in the SEPA file (#306). */
+  iban: string;
+  /** Where payslips are e-mailed, when a user sends them. */
+  email: string;
 }
 
 export interface Employee extends EmployeeInput {
@@ -387,5 +391,46 @@ export function usePayrollUrls() {
         lang,
         employee_id: employeeId,
       }),
+    sepa: (runId: string, paymentId: string) =>
+      apiUrl(`${base}/payroll/runs/${runId}/payments/${paymentId}/sepa`),
   };
+}
+
+export interface PayslipEmail {
+  employee_id: string;
+  address: string;
+  status: "SENT" | "FAILED";
+  error: string;
+  sent_at: string;
+}
+
+export interface PayslipRecipient {
+  employee_id: string;
+  employee_code: string;
+  employee_name: string;
+  /** Empty: the employee cannot be e-mailed. */
+  email: string;
+  last: PayslipEmail | null;
+}
+
+/** Payslips by e-mail (#306): who can be sent one, and sending, which the user confirms. */
+export function usePayslipEmails(runId: string, enabled: boolean) {
+  const { base, entityId } = useScope();
+  const client = useQueryClient();
+  const url = `${base}/payroll/runs/${runId}/payslip-emails`;
+  const key = ["payroll", entityId, "payslip-emails", runId];
+  const recipients = useQuery({
+    queryKey: key,
+    queryFn: () => api<PayslipRecipient[]>(url),
+    enabled,
+  });
+  const send = useMutation({
+    mutationFn: (body: {
+      employee_ids: string[];
+      lang: string;
+      confirm: boolean;
+    }) => api<PayslipEmail[]>(url, { method: "POST", body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: key }),
+  });
+  return { recipients, send };
 }

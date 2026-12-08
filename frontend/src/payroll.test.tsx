@@ -51,6 +51,8 @@ const eleni = {
   provident_employee_rate: "0.05",
   provident_employer_rate: "0.06",
   benefits_in_kind: "500.00",
+  iban: "CY17002001280000001200527600",
+  email: "eleni@example.test",
 };
 
 const l = (
