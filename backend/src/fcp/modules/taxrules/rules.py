@@ -146,3 +146,13 @@ def rules_for(
             f"No {tax.replace('_', ' ').lower()} rules for {jurisdiction} on {day.isoformat()}."
         )
     return found[0]
+
+
+def rule_sets_from_data(jurisdiction: str) -> list[TaxRules]:
+    """The corporate tax rule sets as the data files state them, without the database (rule
+    cases, M9-2), oldest first. The professional flag is not in the files: not verified."""
+    from .seed import rows  # noqa: PLC0415 (seed reads the files; rules is read by engines)
+
+    found = [_view(TaxRuleSet(id=rule_id, **values)) for rule_id, values in rows()
+             if values["jurisdiction"] == jurisdiction]  # fmt: skip
+    return sorted(found, key=lambda r: r.effective_from)

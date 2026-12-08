@@ -24,6 +24,20 @@ fingerprint of the rules they used, so they can be checked against this list lat
 Your own corrections of a rule (on **Tax rules**) apply to your company only. They do not appear
 here as versions.
 
+## Test cases
+Each version is checked by test cases. A case gives inputs, the result expected and where it comes
+from:
+- **Official worked example:** an example in an official guide, with its page.
+- **Worked by hand:** worked out by hand when the rules were entered.
+- **Checked earlier result:** a result the platform gave and a person checked.
+
+The **Test cases** column shows how many of a version's cases pass. The **Test cases** section
+lists every case with its result. A failing case means the rules no longer give the expected
+result; such a change cannot be released until it is resolved.
+
+A **known disagreement** is an official example the current rules do not reproduce. It is listed
+with the reason, for the owner to decide; the rule is not changed without the owner's correction.
+
 ## Gaps
 Nothing that is missing is filled in. The screen says what is missing:
 - **No source recorded:** the rules do not yet say where they come from.

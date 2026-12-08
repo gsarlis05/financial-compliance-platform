@@ -1,0 +1,106 @@
+{
+  "note": "Corporate income tax rule cases (M9-2, #315), run through the projection engine's tax book. Synthetic profits.",
+  "cases": [
+    {
+      "id": "CY-CIT-2026-001",
+      "pack": "CY.CORPORATE_INCOME_TAX",
+      "version": "CY:CIT:2026",
+      "tag": "CURATOR",
+      "title": "2026: a profit of 10,000 a month is taxed at 15%; half the year's tax in July and December",
+      "source": {
+        "title": "Worked by hand from the rule set's rate, loss carry-forward and instalment dates (M9-2)",
+        "locator": ""
+      },
+      "inputs": {
+        "year": 2026,
+        "monthly_profit": "10000.00"
+      },
+      "expected": {
+        "taxable_profit": "120000.00",
+        "tax": "18000.00",
+        "provisional": [
+          [
+            "2026-07",
+            "9000.00"
+          ],
+          [
+            "2026-12",
+            "9000.00"
+          ]
+        ],
+        "final_payment_date": "2027-08-01"
+      }
+    },
+    {
+      "id": "CY-CIT-2026-002",
+      "pack": "CY.CORPORATE_INCOME_TAX",
+      "version": "CY:CIT:2026",
+      "tag": "CURATOR",
+      "title": "2026: a 2024 loss of 30,000 is set off before tax (2024's rules allow five years)",
+      "source": {
+        "title": "Worked by hand from the rule set's rate, loss carry-forward and instalment dates (M9-2)",
+        "locator": ""
+      },
+      "inputs": {
+        "year": 2026,
+        "monthly_profit": "5000.00",
+        "losses_bf": {
+          "2024": "30000.00"
+        }
+      },
+      "expected": {
+        "tax": "4500.00",
+        "losses_used": "30000.00",
+        "provisional": [
+          [
+            "2026-07",
+            "642.86"
+          ],
+          [
+            "2026-12",
+            "3857.14"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "CY-CIT-2020-001",
+      "pack": "CY.CORPORATE_INCOME_TAX",
+      "version": "CY:CIT:2020",
+      "tag": "CURATOR",
+      "title": "2025: a profit of 10,000 a month is taxed at 12.5% under the rules before the reform",
+      "source": {
+        "title": "Worked by hand from the rule set's rate, loss carry-forward and instalment dates (M9-2)",
+        "locator": ""
+      },
+      "inputs": {
+        "year": 2025,
+        "monthly_profit": "10000.00"
+      },
+      "expected": {
+        "tax": "15000.00",
+        "final_payment_date": "2026-08-01"
+      }
+    },
+    {
+      "id": "CY-CIT-2026-003",
+      "pack": "CY.CORPORATE_INCOME_TAX",
+      "version": "CY:CIT:2026",
+      "tag": "CURATOR",
+      "title": "2026: a loss of 2,000 a month pays no tax and carries a loss of 24,000 forward",
+      "source": {
+        "title": "Worked by hand from the rule set's rate, loss carry-forward and instalment dates (M9-2)",
+        "locator": ""
+      },
+      "inputs": {
+        "year": 2026,
+        "monthly_profit": "-2000.00"
+      },
+      "expected": {
+        "tax": "0.00",
+        "provisional": [],
+        "losses_arising": "24000.00"
+      }
+    }
+  ]
+}

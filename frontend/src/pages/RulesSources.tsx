@@ -4,6 +4,7 @@
 // verifications. Read-only except for that record, which applies to this workspace only.
 import { type SyntheticEvent, useState } from "react";
 import {
+  type RuleCase,
   type RuleSource,
   type RuleVersion,
   type Verification,
@@ -49,6 +50,7 @@ function Versions({ versions }: { versions: RuleVersion[] }) {
                   <th scope="col">{t("rs.inForce")}</th>
                   <th scope="col">{t("rs.status")}</th>
                   <th scope="col">{t("rs.sources")}</th>
+                  <th scope="col">{t("rs.cases")}</th>
                   <th scope="col">{t("rs.hash")}</th>
                 </tr>
               </thead>
@@ -79,6 +81,9 @@ function Versions({ versions }: { versions: RuleVersion[] }) {
                       ))}
                     </td>
                     <td>
+                      <CaseCount count={v.cases} />
+                    </td>
+                    <td>
                       <code title={v.content_hash}>
                         {v.content_hash.slice(0, 12)}
                       </code>
@@ -90,6 +95,83 @@ function Versions({ versions }: { versions: RuleVersion[] }) {
           </div>
         );
       })}
+    </section>
+  );
+}
+
+function CaseCount({ count }: { count: RuleVersion["cases"] }) {
+  const { t } = useI18n();
+  const parts = [
+    count.passed
+      ? t("rs.casesPassed").replace("{n}", String(count.passed))
+      : "",
+    count.known ? t("rs.casesKnown").replace("{n}", String(count.known)) : "",
+  ].filter(Boolean);
+  return (
+    <>
+      {parts.join(" · ") || (count.failed ? "" : t("rs.noCases"))}
+      {count.failed > 0 && (
+        <div className="warn">
+          {t("rs.casesFailed").replace("{n}", String(count.failed))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function show(value: unknown): string {
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+function Cases({ list }: { list: RuleCase[] }) {
+  const { t } = useI18n();
+  return (
+    <section className="card stack" aria-labelledby="rs-cases">
+      <h2 id="rs-cases">{t("rs.casesTitle")}</h2>
+      <p className="muted">{t("rs.casesHint")}</p>
+      <div className="table-scroll">
+        <table className="dense">
+          <caption className="visually-hidden">{t("rs.casesTitle")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("rs.case")}</th>
+              <th scope="col">{t("rs.version")}</th>
+              <th scope="col">{t("rs.caseTag")}</th>
+              <th scope="col">{t("rs.caseResult")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((c) => (
+              <tr key={c.id}>
+                <th scope="row">
+                  {c.title}
+                  <div className="muted">
+                    {c.id} · {c.source.title}
+                    {c.source.locator ? `, ${c.source.locator}` : ""}
+                  </div>
+                </th>
+                <td>{c.version}</td>
+                <td>{t(`rs.tag.${c.tag}` as MessageKey)}</td>
+                <td>
+                  {t(`rs.outcome.${c.outcome}` as MessageKey)}
+                  {c.known_disagreement && (
+                    <div className="muted">{c.known_disagreement}</div>
+                  )}
+                  {c.error && <div className="warn">{c.error}</div>}
+                  {Object.entries(c.differences).map(([key, d]) => (
+                    <div key={key} className="warn">
+                      {t("rs.difference")
+                        .replace("{key}", key)
+                        .replace("{expected}", show(d.expected))
+                        .replace("{got}", show(d.got))}
+                    </div>
+                  ))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
@@ -316,7 +398,7 @@ function VerificationForm({ versions }: { versions: RuleVersion[] }) {
 
 export function RulesSourcesPage() {
   const { t } = useI18n();
-  const { registry, verifications } = useRuleRegistry();
+  const { registry, verifications, cases } = useRuleRegistry();
   return (
     <Page title={t("rs.title")}>
       <p>{t("rs.intro")}</p>
@@ -327,6 +409,11 @@ export function RulesSourcesPage() {
       ) : (
         <>
           <Versions versions={registry.data.versions} />
+          {cases.error ? (
+            <ProblemMessage error={cases.error} />
+          ) : (
+            cases.data && <Cases list={cases.data} />
+          )}
           <Sources sources={registry.data.sources} />
           <section className="card stack" aria-labelledby="rs-verifications">
             <h2 id="rs-verifications">{t("rs.verifications")}</h2>

@@ -9,6 +9,21 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**M9-2: test cases attached to rule versions** (2026-12-08, #315; ADR-0088;
+[guide](user-guide/rules-and-sources.md)):
+- **Cases:** 31 cases (VAT codes, VAT box rules, corporate tax through the projection engine's tax
+  book, payroll) sit next to the rule data they test, in files that follow a published JSON
+  Schema. Each case is tagged official example, worked by hand or checked earlier result, and
+  has a source.
+- **Runners:** they read the rule files without the database. The cases run in CI
+  (`make rule-cases`) and in the test suite.
+- **Proven gate:** the prove-gates job changes a payroll rate in a copy and requires the run to
+  fail (AC-R3).
+- **Known disagreements:** an official example the rules do not reproduce is recorded as a known
+  disagreement, which must keep failing.
+- **Moved tests:** the four payroll tests of rule values moved into cases.
+- **Screen:** each version's case counts and every case's result.
+
 **M9-1: rule registry, source library and professional verification** (2026-12-08, #314;
 ADR-0087; [guide](user-guide/rules-and-sources.md)):
 - **Registry:** the `rules` module now holds the registry: every version of the VAT codes, the VAT

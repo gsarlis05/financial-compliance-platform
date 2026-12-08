@@ -17,14 +17,15 @@ def _check(rule: dict[str, Any]) -> None:
         raise ValueError(f"{rule['id']}: every rule set needs at least one source")
 
 
-def seed_rules(model: Any) -> int:
-    count = 0
+def rows() -> list[tuple[str, dict[str, Any]]]:
+    """Each rule set in the data files as its id and field values (checked)."""
+    found = []
     for name in FILES:
         data = json.loads(resources.files(__package__).joinpath("data", name).read_text())
         for rule in data["rule_sets"]:
             _check(rule)
             final = rule["final_payment"]
-            model.objects.update_or_create(id=rule["id"], defaults={
+            found.append((rule["id"], {
                 "jurisdiction": data["jurisdiction"], "tax": rule["tax"],
                 "effective_from": date.fromisoformat(rule["effective_from"]),
                 "effective_to": (date.fromisoformat(rule["effective_to"])
@@ -37,6 +38,11 @@ def seed_rules(model: Any) -> int:
                 "final_payment_month": final["month"], "final_payment_day": final["day"],
                 "sources": rule["sources"],
                 "verification_note": rule["verification_note"],
-            })  # fmt: skip
-            count += 1
-    return count
+            }))  # fmt: skip
+    return found
+
+
+def seed_rules(model: Any) -> int:
+    for rule_id, values in rows():
+        model.objects.update_or_create(id=rule_id, defaults=values)
+    return len(rows())
