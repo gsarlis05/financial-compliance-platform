@@ -9,6 +9,13 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Milestone 9 brief proposed** (2026-12-08, epic #84;
+[brief 28](planning/28-milestone-9-brief.md)): most of M9's VAT scope was delivered in version 1,
+so M9 makes the rules auditable as rules (registry, source library, test cases with the Tax
+Department's worked examples, judgment records, "rules revised since" flags) and feeds the tax
+calendar from VAT, corporate tax and pay runs. Proposes deferring the rules DSL. Awaits the owner's
+approval; no M9 code before it.
+
 **Payroll 7: SEPA file of net pay and payslips by e-mail** (2026-12-08, #306; ADR-0086;
 [guide](user-guide/payroll.md)): employees have an IBAN (check digits verified) and an e-mail
 address. A live net-pay payment downloads as a SEPA credit transfer file (`pain.001.001.03`,
