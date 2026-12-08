@@ -53,6 +53,7 @@ from fcp.modules.taxrules.api import Kind, all_for, latest_by_target
 from fcp.modules.tenancy.api import WorkspaceContext, get_entity, self_approval_allowed
 
 from . import periods as P
+from .judgments import in_force
 from .models import (
     BOXES,
     VatAdjustment,
@@ -187,7 +188,9 @@ def _take(
     # ``start``, and the VAT code corrections the lines used, both pinned with the report.
     fixes = {target: c.as_ref() for target, c in
              latest_by_target(all_for(entity_id, Kind.VAT_BOX_RULE), start).items()}  # fmt: skip
-    taken = compute(lines, start.isoformat(), end.isoformat(), rules, fixes)
+    # M9-4: the entity's approved judgments for lines the rules cannot map, pinned when relied on.
+    taken = compute(lines, start.isoformat(), end.isoformat(), rules, fixes,
+                    in_force(entity_id, start, end))  # fmt: skip
     used = {v.correction["id"]: v.correction for v in found if v.correction}
     taken["code_corrections"] = sorted(
         used.values(), key=lambda c: (c["target"], c["effective_from"])

@@ -74,6 +74,7 @@ export function useNavGroups(base: string): NavGroupSpec[] {
         [`${base}/ledgers`, "nav.ledgers"],
         [`${base}/report-packs`, "nav.packs"],
         [`${base}/vat`, "nav.vat"],
+        [`${base}/vat-judgments`, "nav.vatJudgments"],
       ],
     },
     {

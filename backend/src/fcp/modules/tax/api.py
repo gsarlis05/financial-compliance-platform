@@ -19,7 +19,7 @@ from fcp.modules.audit_log.api import record as audit
 from fcp.modules.taxrules.api import Kind, add_correction, all_for, latest_by_target
 from fcp.modules.tenancy.api import get_entity, workspace_ctx
 
-from . import exports, services
+from . import exports, judgments, services
 from .boxes import ALL_BOXES, mapping, ruleset
 from .boxes import key as box_key
 from .models import VatAdjustment, VatImport, VatPeriodScheme, VatReport
@@ -547,3 +547,143 @@ def correct_box_rule(
                            values={"status": p.status, "boxes": boxes}, source=p.source,
                            note=p.note)  # fmt: skip
     return Status(201, found.as_ref())
+
+
+# --- judgment records (M9-4, #317; ADR-0089) -----------------------------------------------------
+
+
+class JudgmentSourceIn(Schema):
+    title: str = Field(min_length=1, max_length=300)
+    publisher: str = Field(default="", max_length=200)
+    url: str = Field(default="", max_length=500)
+    locator: str = Field(min_length=1, max_length=200,
+                         description="Article, paragraph or page")  # fmt: skip
+
+
+class JudgmentIn(Schema):
+    question: str = Field(min_length=1, max_length=500)
+    decision: str = Field(
+        min_length=1,
+        max_length=500,
+        description='e.g. "these lines are exempt supplies, Box 6 only"',
+    )
+    rationale: str = Field(min_length=1, max_length=4000)
+    sources: list[JudgmentSourceIn] = Field(min_length=1, max_length=10)
+    evidence: str = Field(default="", max_length=500)
+    uncertain: bool = Field(
+        default=False,
+        description='Shows "interpretation uncertain: '
+        'professional review recommended" wherever it is relied on',
+    )
+    category: str
+    line_kind: Literal["OUTPUT_VAT", "INPUT_VAT", "NET_SALE", "NET_PURCHASE"]
+    applies_from: date
+    applies_to: date | None = None
+    entries: list[str] = Field(
+        default_factory=list,
+        max_length=200,
+        description="Entry references it covers; empty: every entry",
+    )
+    outcome: Literal["MAPPED", "EXCLUDED"]
+    boxes: list[str] = Field(default_factory=list, max_length=6)
+    supersedes: UUID | None = Field(default=None, description="An approved judgment it replaces")
+
+
+class JudgmentOut(Schema):
+    id: UUID
+    number: str
+    question: str
+    decision: str
+    rationale: str
+    sources: list[dict[str, str]]
+    evidence: str
+    uncertain: bool
+    category: str
+    line_kind: str
+    applies_from: date
+    applies_to: date | None
+    entries: list[str]
+    outcome: str
+    boxes: list[str]
+    supersedes: str | None
+    superseded_by: str | None
+    status: str
+    created_by_id: UUID
+    created_at: datetime
+    decided_by_id: UUID | None
+    decided_at: datetime | None
+    decision_note: str
+    self_approved: bool
+    superseded_at: datetime | None
+
+
+def _judgment(j: Any, numbers: dict[UUID, str], later: dict[UUID, str]) -> JudgmentOut:
+    return JudgmentOut(
+        id=j.id, number=judgments.name(j), question=j.question, decision=j.decision,
+        rationale=j.rationale, sources=j.sources, evidence=j.evidence, uncertain=j.uncertain,
+        category=j.category, line_kind=j.line_kind, applies_from=j.applies_from,
+        applies_to=j.applies_to, entries=j.entries, outcome=j.outcome, boxes=j.boxes,
+        supersedes=numbers.get(j.supersedes_id) if j.supersedes_id else None,
+        superseded_by=later.get(j.id), status=j.status, created_by_id=j.created_by_id,
+        created_at=j.created_at, decided_by_id=j.decided_by_id, decided_at=j.decided_at,
+        decision_note=j.decision_note, self_approved=j.self_approved,
+        superseded_at=j.superseded_at,
+    )  # fmt: skip
+
+
+def _judgments_out(found: list[Any]) -> list[JudgmentOut]:
+    numbers = {j.id: judgments.name(j) for j in found}
+    later = {j.supersedes_id: judgments.name(j) for j in found
+             if j.supersedes_id and j.status in ("APPROVED", "SUPERSEDED")}  # fmt: skip
+    return [_judgment(j, numbers, later) for j in found]
+
+
+def _one(ctx: Any, entity_id: UUID, j: Any) -> JudgmentOut:
+    found = judgments.listed(ctx, entity_id)
+    return next(o for o in _judgments_out(found) if o.id == j.id)
+
+
+@router.get(f"{BASE}/vat-judgments", response=list[JudgmentOut])
+@requires("tax.vat.read")
+def list_judgments(request: HttpRequest, slug: str, entity_id: UUID) -> list[JudgmentOut]:
+    """The entity's judgments, newest first."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return _judgments_out(judgments.listed(ctx, entity_id))
+
+
+@router.post(f"{BASE}/vat-judgments", response={201: JudgmentOut})
+@requires("tax.vat.prepare")
+def prepare_judgment(request: HttpRequest, slug: str, entity_id: UUID,
+                     payload: JudgmentIn) -> Status[JudgmentOut]:  # fmt: skip
+    """Prepare a judgment on VAT lines the box rules cannot map. It counts once approved by
+    someone else (``tax.judgment.approve``). Audited."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    p = payload
+    data = judgments.JudgmentInput(
+        question=p.question, decision=p.decision, rationale=p.rationale,
+        sources=[judgments.Source(s.title, s.publisher, s.url, s.locator) for s in p.sources],
+        category=p.category, line_kind=p.line_kind, applies_from=p.applies_from,
+        applies_to=p.applies_to, entries=p.entries, outcome=p.outcome, boxes=p.boxes,
+        evidence=p.evidence, uncertain=p.uncertain, supersedes=p.supersedes,
+    )  # fmt: skip
+    return Status(201, _one(ctx, entity_id, judgments.prepare(ctx, entity_id, data)))
+
+
+@router.post(f"{BASE}/vat-judgments/{{uuid:judgment_id}}/approve", response=JudgmentOut)
+@requires("tax.judgment.approve")
+def approve_judgment(request: HttpRequest, slug: str, entity_id: UUID, judgment_id: UUID,
+                     payload: VatDecisionIn) -> JudgmentOut:  # fmt: skip
+    """Approve a proposed judgment: never your own, except in a one-person workspace (recorded
+    as self-approved). Returns prepared from now on rely on it. Audited."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return _one(ctx, entity_id, judgments.approve(ctx, entity_id, judgment_id, payload.note))
+
+
+@router.post(f"{BASE}/vat-judgments/{{uuid:judgment_id}}/reject", response=JudgmentOut)
+@requires("tax.vat.read")
+def reject_judgment(request: HttpRequest, slug: str, entity_id: UUID, judgment_id: UUID,
+                    payload: VatDecisionIn) -> JudgmentOut:  # fmt: skip
+    """Reject a proposed judgment (``tax.judgment.approve``), or withdraw your own
+    (``tax.vat.prepare``), with the reason. Audited."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return _one(ctx, entity_id, judgments.reject(ctx, entity_id, judgment_id, payload.note))

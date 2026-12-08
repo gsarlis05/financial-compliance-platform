@@ -86,6 +86,8 @@ PERMISSIONS: dict[str, str] = {
     "reports.pack.prepare": "Generate report packs, regenerate drafts and submit them for review",
     "reports.finalise": "Return report packs to the preparer or finalise them (never your own)",
     # VAT period reports (V1-2)
+    "tax.judgment.approve": "Approve or reject a judgment on a VAT case the rules cannot map "
+    "(never one you prepared, except in a one-person workspace)",
     "tax.vat.read": "See VAT periods and VAT reports",
     "tax.vat.prepare": "Prepare VAT reports and prepare the VAT settlement entry",
     "tax.vat.sign_off": (
@@ -166,6 +168,7 @@ _SIGN_OFF = (
         "dashboard.manage_default",
         "reports.finalise",
         "tax.vat.sign_off",
+        "tax.judgment.approve",
     }
 )
 
@@ -190,7 +193,8 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
         "tenancy.workspace.delete",
     },
     Role.FINANCE_MANAGER: _SIGN_OFF,
-    Role.ACCOUNTANT: _PREPARE,
+    # D5 (brief 28): accountants approve judgments too, never one they prepared.
+    Role.ACCOUNTANT: _PREPARE | {"tax.judgment.approve"},
     Role.REVIEWER: _REVIEW,
     Role.CLIENT_USER: _READ,
     # Personal finances: no approval workflow, so household members prepare and post.

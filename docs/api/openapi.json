@@ -11698,6 +11698,361 @@
         "title": "JournalTabQuery",
         "type": "object"
       },
+      "JudgmentIn": {
+        "properties": {
+          "applies_from": {
+            "format": "date",
+            "title": "Applies From",
+            "type": "string"
+          },
+          "applies_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applies To"
+          },
+          "boxes": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Boxes",
+            "type": "array"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "decision": {
+            "description": "e.g. \"these lines are exempt supplies, Box 6 only\"",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Decision",
+            "type": "string"
+          },
+          "entries": {
+            "description": "Entry references it covers; empty: every entry",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Entries",
+            "type": "array"
+          },
+          "evidence": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Evidence",
+            "type": "string"
+          },
+          "line_kind": {
+            "enum": [
+              "OUTPUT_VAT",
+              "INPUT_VAT",
+              "NET_SALE",
+              "NET_PURCHASE"
+            ],
+            "title": "Line Kind",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "MAPPED",
+              "EXCLUDED"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "rationale": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Rationale",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/JudgmentSourceIn"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Sources",
+            "type": "array"
+          },
+          "supersedes": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An approved judgment it replaces",
+            "title": "Supersedes"
+          },
+          "uncertain": {
+            "default": false,
+            "description": "Shows \"interpretation uncertain: professional review recommended\" wherever it is relied on",
+            "title": "Uncertain",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "question",
+          "decision",
+          "rationale",
+          "sources",
+          "category",
+          "line_kind",
+          "applies_from",
+          "outcome"
+        ],
+        "title": "JudgmentIn",
+        "type": "object"
+      },
+      "JudgmentOut": {
+        "properties": {
+          "applies_from": {
+            "format": "date",
+            "title": "Applies From",
+            "type": "string"
+          },
+          "applies_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applies To"
+          },
+          "boxes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Boxes",
+            "type": "array"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_id": {
+            "format": "uuid",
+            "title": "Created By Id",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By Id"
+          },
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "decision_note": {
+            "title": "Decision Note",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "line_kind": {
+            "title": "Line Kind",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          },
+          "self_approved": {
+            "title": "Self Approved",
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "superseded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superseded At"
+          },
+          "superseded_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superseded By"
+          },
+          "supersedes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes"
+          },
+          "uncertain": {
+            "title": "Uncertain",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "question",
+          "decision",
+          "rationale",
+          "sources",
+          "evidence",
+          "uncertain",
+          "category",
+          "line_kind",
+          "applies_from",
+          "applies_to",
+          "entries",
+          "outcome",
+          "boxes",
+          "supersedes",
+          "superseded_by",
+          "status",
+          "created_by_id",
+          "created_at",
+          "decided_by_id",
+          "decided_at",
+          "decision_note",
+          "self_approved",
+          "superseded_at"
+        ],
+        "title": "JudgmentOut",
+        "type": "object"
+      },
+      "JudgmentSourceIn": {
+        "properties": {
+          "locator": {
+            "description": "Article, paragraph or page",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Locator",
+            "type": "string"
+          },
+          "publisher": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Publisher",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "locator"
+        ],
+        "title": "JudgmentSourceIn",
+        "type": "object"
+      },
       "Kind": {
         "enum": [
           "VAT_CODE",
@@ -47991,6 +48346,250 @@
           }
         ],
         "summary": "Void Import",
+        "tags": [
+          "VAT"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/vat-judgments": {
+      "get": {
+        "description": "The entity's judgments, newest first.",
+        "operationId": "fcp_modules_tax_api_list_judgments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JudgmentOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "List Judgments",
+        "tags": [
+          "VAT"
+        ]
+      },
+      "post": {
+        "description": "Prepare a judgment on VAT lines the box rules cannot map. It counts once approved by\nsomeone else (``tax.judgment.approve``). Audited.",
+        "operationId": "fcp_modules_tax_api_prepare_judgment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JudgmentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JudgmentOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Prepare Judgment",
+        "tags": [
+          "VAT"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/vat-judgments/{judgment_id}/approve": {
+      "post": {
+        "description": "Approve a proposed judgment: never your own, except in a one-person workspace (recorded\nas self-approved). Returns prepared from now on rely on it. Audited.",
+        "operationId": "fcp_modules_tax_api_approve_judgment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "judgment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Judgment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VatDecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JudgmentOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Approve Judgment",
+        "tags": [
+          "VAT"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/vat-judgments/{judgment_id}/reject": {
+      "post": {
+        "description": "Reject a proposed judgment (``tax.judgment.approve``), or withdraw your own\n(``tax.vat.prepare``), with the reason. Audited.",
+        "operationId": "fcp_modules_tax_api_reject_judgment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "judgment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Judgment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VatDecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JudgmentOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Reject Judgment",
         "tags": [
           "VAT"
         ]

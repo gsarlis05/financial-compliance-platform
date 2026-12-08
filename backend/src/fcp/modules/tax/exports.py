@@ -139,6 +139,12 @@ _TEXT: dict[str, dict[str, str]] = {
         "notice": "Prepared from the posted ledger for the owner to file on the Tax Department's "
         "portal. The platform does not file returns and is not tax advice.",
         "page": "Page {n}",
+        "judgments": "Judgments relied on",
+        "no_judgments": "No judgment relied on.",
+        "judgment": "{number}: {question} Decision: {decision} Approved on {on}{self}.",
+        "judgment_self": ", self-approved (one-person workspace)",
+        "uncertain": "Interpretation uncertain: professional review recommended.",
+        "uncertain_cell": "uncertain",
     },
     "el": {
         "title": "Αναφορά ΦΠΑ",
@@ -263,6 +269,12 @@ _TEXT: dict[str, dict[str, str]] = {
         "Τμήματος Φορολογίας. Πλατφόρμα χωρίς υποβολή δηλώσεων και χωρίς φορολογικές "
         "συμβουλές.",
         "page": "Σελίδα {n}",
+        "judgments": "Κρίσεις στις οποίες βασίστηκε",
+        "no_judgments": "Δεν βασίστηκε σε καμία κρίση.",
+        "judgment": "{number}: {question} Απόφαση: {decision} Εγκρίθηκε στις {on}{self}.",
+        "judgment_self": ", αυτοέγκριση (χώρος εργασίας ενός ατόμου)",
+        "uncertain": "Αβέβαιη ερμηνεία: συνιστάται επαγγελματικός έλεγχος.",
+        "uncertain_cell": "αβέβαιη",
     },
 }
 
@@ -329,6 +341,58 @@ def rules_note(report: Any, lang: Lang) -> str:
         what = t["rules_what"].format(rules=found["rules"])
         return f"{reviews.rules_note_for(review, what, lang)} {t['sources'].format(src=sources)}"
     return t["rules"].format(rules=found["rules"], src=sources)
+
+
+def relied(report: Any) -> list[dict[str, Any]]:
+    """The judgments the return relies on, as pinned with it (M9-4)."""
+    return list((report.snapshot.get("return") or {}).get("judgments", []))
+
+
+def judgment_lines(report: Any, lang: Lang) -> list[str]:
+    """One sentence per judgment relied on, with the uncertain notice where it applies."""
+    t, found = _TEXT[lang], relied(report)
+    if not found:
+        return [t["no_judgments"]]
+    lines = []
+    for j in found:
+        line = t["judgment"].format(
+            number=j["number"],
+            question=j["question"].rstrip("."),
+            decision=j["decision"].rstrip("."),
+            on=(j["approved_at"] or "")[:10],
+            self=t["judgment_self"] if j["self_approved"] else "",
+        )
+        lines.append(f"{line} {t['uncertain']}" if j["uncertain"] else line)
+    return lines
+
+
+_JUDGMENT_COLUMNS = {
+    "en": [
+        "Judgment",
+        "Question",
+        "Decision",
+        "Lines covered",
+        "Sources",
+        "Approved on",
+        "Uncertain",
+    ],
+    "el": ["Κρίση", "Ερώτημα", "Απόφαση", "Γραμμές", "Πηγές", "Εγκρίθηκε στις", "Αβέβαιη"],
+}
+
+
+def judgment_rows(report: Any, lang: Lang) -> list[list[str]]:
+    t = _TEXT[lang]
+    rows = [list(_JUDGMENT_COLUMNS[lang])]
+    for j in relied(report):
+        window = f"{j['applies_from']} - {j['applies_to'] or ''}".strip(" -")
+        scope = f"{j['category']} {j['line']} {window}"
+        if j["entries"]:
+            scope += f" ({', '.join(j['entries'])})"
+        sources = "; ".join(f"{s['title']}, {s['locator']}" for s in j["sources"])
+        rows.append([j["number"], j["question"], j["decision"], scope, sources,
+                     (j["approved_at"] or "")[:10],
+                     t["uncertain_cell"] if j["uncertain"] else ""])  # fmt: skip
+    return rows
 
 
 def line_boxes(line: dict[str, Any]) -> str:
@@ -540,6 +604,10 @@ def to_xlsx(report: Any, entity_name: str, lang: Lang = "en", *, generated: date
         )
     summary.append([safe_text(rules_note(report, lang))])
     summary.append([])
+    summary.append([t["judgments"]])
+    for line in judgment_lines(report, lang):
+        summary.append([safe_text(line)])
+    summary.append([])
     summary.append([t["totals"]])
     keys = ("sales_base", "sales_vat", "purchase_base", "purchase_vat", "net")
     for (label, _), key in zip(total_rows(report, lang), keys, strict=True):
@@ -557,6 +625,7 @@ def to_xlsx(report: Any, entity_name: str, lang: Lang = "en", *, generated: date
                                 *[[e["kind"], e["entry"], e["detail"]]
                                   for e in snap["exceptions"]]])  # fmt: skip
     _sheet(book, "Tax Code Mapping", mapping_rows(report, lang))
+    _sheet(book, "Judgments", judgment_rows(report, lang))
     codes = book.create_sheet("Codes")
     codes.append([t["code"], t["rate"], t["sales_base"], t["sales_vat"], t["expected"],
                   t["purchase_base"], t["purchase_vat"], t["expected"]])  # fmt: skip
@@ -661,6 +730,11 @@ def to_pdf(report: Any, entity_name: str, lang: Lang = "en", *, generated: datet
     if return_rows(report, lang):
         story.append(table(return_rows(report, lang)))
     story.append(Paragraph(escape(rules_note(report, lang)), body))
+    story += [
+        Spacer(1, 4 * mm),
+        Paragraph(escape(t["judgments"]), heading),
+        *[Paragraph(escape(line), body) for line in judgment_lines(report, lang)],
+    ]
     adjustments = adjustment_rows(report, lang)
     if adjustments:
         story += [Spacer(1, 4 * mm), Paragraph(escape(t["adjustments"]), heading),
