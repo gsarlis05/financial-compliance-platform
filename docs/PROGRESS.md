@@ -9,6 +9,15 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Milestone 9 brief approved** (2026-12-08, epic #84;
+[brief 28](planning/28-milestone-9-brief.md)): most of M9's VAT scope was delivered in version 1,
+so M9 makes the rules auditable as rules (registry, source library, test cases with the Tax
+Department's worked examples, judgment records, "rules revised since" flags) and feeds the tax
+calendar from VAT, corporate tax and pay runs. The owner approved it on 2026-12-08 with all proposed
+answers: the rules DSL is deferred (D1), M9 starts without a professional verifier (D2), the official
+guides come through a network change for `www.gov.cy` and `www.mof.gov.cy` (D3), the calendar takes
+VAT, corporate tax and payroll SI/PAYE dates (D4), and judgments need a separate approver (D5).
+
 **Dependency updates** (2026-12-08; supersedes Dependabot #238-#242): ReportLab 4.5.1 -> 5.1.0
 (range widened to `<6`; payslips, certificates and report PDFs render pixel-identical to 4.5.1),
 Authlib 1.9.10, Hypothesis 6.170.17, import-linter 2.17, types-reportlab 5.1.0.20261104.
