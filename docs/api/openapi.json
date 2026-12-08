@@ -6878,11 +6878,25 @@
             "title": "Code",
             "type": "string"
           },
+          "email": {
+            "default": "",
+            "description": "Where payslips are e-mailed",
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          },
           "holiday_fund_exempt": {
             "default": false,
             "description": "The employer is exempted from the Holiday Fund for them",
             "title": "Holiday Fund Exempt",
             "type": "boolean"
+          },
+          "iban": {
+            "default": "",
+            "description": "Where net pay goes (SEPA file)",
+            "maxLength": 42,
+            "title": "Iban",
+            "type": "string"
           },
           "left_on": {
             "anyOf": [
@@ -7060,9 +7074,17 @@
             "title": "Code",
             "type": "string"
           },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
           "holiday_fund_exempt": {
             "title": "Holiday Fund Exempt",
             "type": "boolean"
+          },
+          "iban": {
+            "title": "Iban",
+            "type": "string"
           },
           "id": {
             "format": "uuid",
@@ -7128,7 +7150,9 @@
           "holiday_fund_exempt",
           "provident_employee_rate",
           "provident_employer_rate",
-          "benefits_in_kind"
+          "benefits_in_kind",
+          "iban",
+          "email"
         ],
         "title": "EmployeeOut",
         "type": "object"
@@ -15541,6 +15565,76 @@
         "title": "PayrollSourceOut",
         "type": "object"
       },
+      "PayslipEmailIn": {
+        "properties": {
+          "confirm": {
+            "default": false,
+            "description": "Must be true: the user confirmed the send",
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "employee_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Employee Ids",
+            "type": "array"
+          },
+          "lang": {
+            "default": "en",
+            "enum": [
+              "en",
+              "el"
+            ],
+            "title": "Lang",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_ids"
+        ],
+        "title": "PayslipEmailIn",
+        "type": "object"
+      },
+      "PayslipEmailOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "employee_id": {
+            "format": "uuid",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "sent_at": {
+            "format": "date-time",
+            "title": "Sent At",
+            "type": "string"
+          },
+          "status": {
+            "description": "SENT or FAILED",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_id",
+          "address",
+          "status",
+          "error",
+          "sent_at"
+        ],
+        "title": "PayslipEmailOut",
+        "type": "object"
+      },
       "PayslipOut": {
         "properties": {
           "annual_deductions": {
@@ -17581,6 +17675,48 @@
           "reason"
         ],
         "title": "ReasonIn",
+        "type": "object"
+      },
+      "RecipientOut": {
+        "properties": {
+          "email": {
+            "description": "The employee's address; empty: cannot be e-mailed",
+            "title": "Email",
+            "type": "string"
+          },
+          "employee_code": {
+            "title": "Employee Code",
+            "type": "string"
+          },
+          "employee_id": {
+            "format": "uuid",
+            "title": "Employee Id",
+            "type": "string"
+          },
+          "employee_name": {
+            "title": "Employee Name",
+            "type": "string"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayslipEmailOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest payslip e-mail of this run"
+          }
+        },
+        "required": [
+          "employee_id",
+          "employee_code",
+          "employee_name",
+          "email",
+          "last"
+        ],
+        "title": "RecipientOut",
         "type": "object"
       },
       "ReconcileIn": {
@@ -39676,6 +39812,199 @@
           }
         ],
         "summary": "Prepare Payment",
+        "tags": [
+          "payroll"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/payroll/runs/{run_id}/payments/{payment_id}/sepa": {
+      "get": {
+        "description": "A live net-pay payment as a SEPA credit transfer file (pain.001.001.03) to upload to the\nbank; audited. The app initiates no payment.",
+        "operationId": "fcp_modules_payroll_api_net_pay_sepa_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Net Pay Sepa File",
+        "tags": [
+          "payroll"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/payroll/runs/{run_id}/payslip-emails": {
+      "get": {
+        "description": "Who in the run can be e-mailed a payslip, and the latest e-mail sent to each.",
+        "operationId": "fcp_modules_payroll_api_payslip_recipients",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecipientOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Payslip Recipients",
+        "tags": [
+          "payroll"
+        ]
+      },
+      "post": {
+        "description": "E-mail the chosen employees their payslip of a posted run, as confirmed by the user. Each\nattempt is recorded (sent or failed) and audited.",
+        "operationId": "fcp_modules_payroll_api_send_payslips",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayslipEmailIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PayslipEmailOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Send Payslips",
         "tags": [
           "payroll"
         ]

@@ -20,6 +20,7 @@ import { FieldError, Loading, ProblemMessage } from "../components/common";
 import { useI18n } from "../i18n/I18n";
 import type { MessageKey } from "../i18n/messages";
 import { formatAmount, sum } from "../money";
+import { PayslipEmails } from "./PayslipEmails";
 
 const KINDS: PaymentKind[] = ["NET", "CONTRIBUTIONS", "PROVIDENT", "PAYE"];
 
@@ -492,6 +493,10 @@ function RunView({ run }: { run: PayRun }) {
       ).map((kind) => (
         <PaymentRow key={kind} run={run} kind={kind} />
       ))}
+      {run.payments.some((p) => p.kind === "NET" && p.live) ? (
+        <p className="muted">{t("pay.sepaHint")}</p>
+      ) : null}
+      <PayslipEmails run={run} />
     </section>
   );
 }
@@ -623,6 +628,7 @@ function NetPaymentRow({ run }: { run: PayRun }) {
   const [bank, setBank] = useState("");
   const [paidOn, setPaidOn] = useState(run.pay_date);
   const [whose, setWhose] = useState("");
+  const urls = usePayrollUrls();
   const label = t("pay.kind.NET");
   const made = run.payments.filter((p) => p.kind === "NET" && p.live);
   const unpaid = run.lines.filter((ln) => !ln.net_paid);
@@ -643,7 +649,11 @@ function NetPaymentRow({ run }: { run: PayRun }) {
           {p.employee_id ? `${code(p.employee_id)} · ` : null}
           {money(p.amount)} · {p.paid_on} ·{" "}
           <EntryLink id={p.entry_id} entryRef={p.entry_ref} /> ·{" "}
-          {status(p.entry_status)}
+          {status(p.entry_status)} ·{" "}
+          <a href={urls.sepa(run.id, p.id)}>
+            {t("pay.sepaFile")}
+            {p.employee_id ? ` ${code(p.employee_id)}` : ""}
+          </a>
         </span>
       ))}
       {ready && unpaid.length > 0 && Number(amount) > 0 ? (

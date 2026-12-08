@@ -6,7 +6,7 @@ professional has verified it.
 """
 
 from calendar import monthrange
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -24,7 +24,7 @@ from fcp.modules.ledger.api import BookOut, book_out
 from fcp.modules.taxrules.api import PayrollRules
 from fcp.modules.tenancy.api import WorkspaceContext, workspace_ctx
 
-from . import payslips, reports, runs, services, yearend
+from . import delivery, payslips, reports, runs, services, yearend
 from .calc import Pay, Payslip, days_employed, income_tax, month_salary
 from .models import Employee, PayRunLine
 from .runs import LineRequest, RunPreview, RunView
@@ -59,6 +59,8 @@ class EmployeeIn(Schema):
     benefits_in_kind: str = Field(
         default="0.00", pattern=AMOUNT, description="Benefits in kind a month, as valued"
     )
+    iban: str = Field(default="", max_length=42, description="Where net pay goes (SEPA file)")
+    email: str = Field(default="", max_length=254, description="Where payslips are e-mailed")
 
 
 class EmployeeOut(Schema):
@@ -75,6 +77,8 @@ class EmployeeOut(Schema):
     provident_employee_rate: str
     provident_employer_rate: str
     benefits_in_kind: str
+    iban: str
+    email: str
 
 
 def _employee_out(e: Employee) -> EmployeeOut:
@@ -85,7 +89,8 @@ def _employee_out(e: Employee) -> EmployeeOut:
                        holiday_fund_exempt=e.holiday_fund_exempt,
                        provident_employee_rate=str(e.provident_employee_rate.normalize()),
                        provident_employer_rate=str(e.provident_employer_rate.normalize()),
-                       benefits_in_kind=f"{e.benefits_in_kind:.2f}")  # fmt: skip
+                       benefits_in_kind=f"{e.benefits_in_kind:.2f}", iban=e.iban,
+                       email=e.email)  # fmt: skip
 
 
 def _input(p: EmployeeIn) -> EmployeeInput:
@@ -799,3 +804,73 @@ def annual_certificates(
     _exported(ctx, entity_id, "payroll_certificates", filename, year=q.year,
               employee=q.employee_id or "all")  # fmt: skip
     return _file(pdf, "pdf", filename)
+
+
+# --- the SEPA file of net pay and payslips by e-mail (#306) ---------------------------------------
+
+
+@router.get(f"{BASE}/runs/{{uuid:run_id}}/payments/{{uuid:payment_id}}/sepa")
+@requires("payroll.manage")
+def net_pay_sepa_file(
+    request: HttpRequest, slug: str, entity_id: UUID, run_id: UUID, payment_id: UUID
+) -> HttpResponse:
+    """A live net-pay payment as a SEPA credit transfer file (pain.001.001.03) to upload to the
+    bank; audited. The app initiates no payment."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    xml, filename = delivery.sepa_file(ctx, entity_id, run_id, payment_id)
+    response = HttpResponse(xml, content_type="application/xml; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+class PayslipEmailOut(Schema):
+    employee_id: UUID
+    address: str
+    status: str = Field(description="SENT or FAILED")
+    error: str
+    sent_at: datetime
+
+
+class RecipientOut(Schema):
+    employee_id: UUID
+    employee_code: str
+    employee_name: str
+    email: str = Field(description="The employee's address; empty: cannot be e-mailed")
+    last: PayslipEmailOut | None = Field(description="The latest payslip e-mail of this run")
+
+
+def _email_out(e: Any) -> PayslipEmailOut:
+    return PayslipEmailOut(employee_id=e.employee_id, address=e.address, status=e.status,
+                           error=e.error, sent_at=e.created_at)  # fmt: skip
+
+
+@router.get(f"{BASE}/runs/{{uuid:run_id}}/payslip-emails", response=list[RecipientOut])
+@requires("payroll.manage")
+def payslip_recipients(
+    request: HttpRequest, slug: str, entity_id: UUID, run_id: UUID
+) -> list[RecipientOut]:
+    """Who in the run can be e-mailed a payslip, and the latest e-mail sent to each."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return [RecipientOut(employee_id=r.employee.id, employee_code=r.employee.code,
+                         employee_name=r.employee.name, email=r.employee.email,
+                         last=_email_out(r.last) if r.last else None)
+            for r in delivery.recipients(ctx, entity_id, run_id)]  # fmt: skip
+
+
+class PayslipEmailIn(Schema):
+    employee_ids: list[UUID] = Field(min_length=1, max_length=delivery.MAX_EMAILS)
+    lang: Lang = "en"
+    confirm: bool = Field(default=False, description="Must be true: the user confirmed the send")
+
+
+@router.post(f"{BASE}/runs/{{uuid:run_id}}/payslip-emails", response=list[PayslipEmailOut])
+@requires("payroll.manage")
+def send_payslips(
+    request: HttpRequest, slug: str, entity_id: UUID, run_id: UUID, payload: PayslipEmailIn
+) -> list[PayslipEmailOut]:
+    """E-mail the chosen employees their payslip of a posted run, as confirmed by the user. Each
+    attempt is recorded (sent or failed) and audited."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    sent = delivery.email_payslips(ctx, entity_id, run_id, payload.employee_ids,
+                                   lang=payload.lang, confirmed=payload.confirm)  # fmt: skip
+    return [_email_out(e) for e in sent]

@@ -9,6 +9,14 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**Payroll 7: SEPA file of net pay and payslips by e-mail** (2026-12-08, #306; ADR-0086;
+[guide](user-guide/payroll.md)): employees have an IBAN (check digits verified) and an e-mail
+address. A live net-pay payment downloads as a SEPA credit transfer file (`pain.001.001.03`,
+purpose SALA, IBAN-only) for the user to upload to the bank; the app makes no payment. Payslips of a
+posted run are e-mailed to the employees the user chooses, only after a confirmation step that
+names every address; each attempt is recorded and audited. Migration payroll 0007 (not applied
+anywhere deployed). This completes the payroll issues #297-#306.
+
 **Payroll 6: provident fund, benefits in kind and personal deductions** (2026-12-05, #305;
 ADR-0085; [guide](user-guide/payroll.md)): per employee provident fund rates (on the basic
 salary, a PF line in the run, paid to the fund as its own payment) and monthly benefits in kind

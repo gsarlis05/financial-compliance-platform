@@ -36,6 +36,9 @@ class Employee(TenantOwned):
     provident_employee_rate = models.DecimalField(max_digits=5, decimal_places=4, default=0)
     provident_employer_rate = models.DecimalField(max_digits=5, decimal_places=4, default=0)
     benefits_in_kind = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    # #306: where net pay goes (a SEPA file) and where payslips are e-mailed, when the user sends.
+    iban = models.CharField(max_length=34, blank=True)
+    email = models.EmailField(max_length=254, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
                                    related_name="+")  # fmt: skip
 
@@ -188,3 +191,25 @@ class PayRunPayment(TenantOwned):
                 condition=models.Q(amount__gt=0), name="payroll_payment_positive"
             ),
         ]
+
+
+class PayslipEmail(TenantOwned):
+    """A payslip e-mailed to an employee (#306): sent only when a user confirms the send, one
+    record per attempt, so the run shows who was sent what and when."""
+
+    class Status(models.TextChoices):
+        SENT = "SENT"
+        FAILED = "FAILED"
+
+    run = models.ForeignKey(PayRun, on_delete=models.PROTECT, related_name="+")
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="+")
+    address = models.EmailField(max_length=254)
+    lang = models.CharField(max_length=2, default="en")
+    status = models.CharField(max_length=8, choices=Status.choices)
+    error = models.CharField(max_length=500, blank=True)
+    sent_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                related_name="+")  # fmt: skip
+
+    class Meta:
+        db_table = "payroll_payslip_email"
+        indexes = [models.Index(fields=["run", "employee"], name="payroll_payslip_email_run")]

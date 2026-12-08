@@ -96,12 +96,28 @@ employee's own payment. Choose the bank account and the date and
 bank account. Approve and post it as usual. Nothing is sent to the bank, Social Insurance or the
 Tax Department.
 
+### SEPA file
+Each live net-pay payment has a **SEPA file** link: an XML credit transfer file
+(`pain.001.001.03`) with one transfer per employee it pays, their net pay, to the IBAN on the
+employee, from the IBAN of the bank account, on the payment's date. Upload it to your bank's
+online banking yourself; the app makes no payment. Enter the employees' IBANs (and the bank
+account's) first; a missing one is named. Downloading it again gives the same file, so a bank that
+checks for duplicates will refuse a second upload. Try a first file with your bank before relying
+on it.
+
 ## Payslips
 Open a pay run: **Payslips (PDF)** gives one page per employee; **PDF** on an employee's line gives
 theirs alone. They are in the language you use the platform in (English or Greek). A payslip shows
 what the pay run recorded: earnings, the employee's contributions with base and rate, PAYE and net
 pay; the employer's contributions for information; and the year to date from the pay runs of the
 year. It names the rule set used and, until a professional verifies the rates, says so.
+
+### E-mailing payslips
+Once a run is posted, **E-mail payslips** lists its employees with their e-mail address. Choose
+whom (or **Choose all with an address**), then **E-mail N payslips…**. The next step names every
+address; nothing is sent until you press **Send now**. Each employee gets only their own payslip as
+a PDF attachment, and the message itself has no amounts. The list shows when each was sent, or why
+it was not; you can send again. Every send is recorded in the audit trail.
 
 ## Monthly figures
 The **Monthly figures** tab shows, for a month's pay run, per employee and in total: gross and

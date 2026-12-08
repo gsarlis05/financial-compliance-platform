@@ -26,8 +26,10 @@ from .parsers import DATE_FORMATS, ENCODINGS, MAX_BYTES
 __all__: list[str] = [
     "BankAccountStatus",
     "active_bank_account",
+    "bank_account_iban",
     "reconciliation_status",
     "router",
+    "valid_iban",
 ]
 
 
@@ -50,6 +52,21 @@ def reconciliation_status(ctx: WorkspaceContext, entity_id: UUID) -> list[BankAc
         result.append(BankAccountStatus(account.name, account.ledger_account_id,
                                         last.as_of if last else None))  # fmt: skip
     return result
+
+
+def valid_iban(raw: str, field: str = "iban") -> str:
+    """The IBAN without spaces, in capitals, or "" for none. Raises ``ValidationFailedError`` (on
+    ``field``) when its check digits are wrong."""
+    try:
+        return services._iban(raw)
+    except ValidationFailedError:
+        message = "This IBAN is not valid (check digits)."
+        raise ValidationFailedError(message, field_errors={field: [message]}) from None
+
+
+def bank_account_iban(ctx: WorkspaceContext, entity_id: UUID, bank_account_id: UUID) -> str:
+    """The IBAN of one of the entity's bank accounts ("" if none recorded); ``banking.read``."""
+    return services.get_account(ctx, entity_id, bank_account_id).iban
 
 
 def active_bank_account(
