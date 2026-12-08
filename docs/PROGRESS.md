@@ -9,6 +9,20 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**M9-1: rule registry, source library and professional verification** (2026-12-08, #314;
+ADR-0087; [guide](user-guide/rules-and-sources.md)):
+- **Registry:** the `rules` module now holds the registry: every version of the VAT codes, the VAT
+  box rules, corporate tax and payroll, with the SHA-256 of its definition, its window, its
+  citations and its review status. The owning modules register their rules with it. It syncs on
+  every `migrate` and refuses a definition changed under an id already registered.
+- **Pinned hashes:** pay runs, corporate tax references and VAT returns now pin the hash
+  (AC-R1).
+- **Source library:** each document appears once, and gaps are shown, not filled in (AC-R2). Both
+  tables are read-only for the runtime role.
+- **Professional verification:** recorded per workspace, append-only and audited, with the new
+  `tax.rules.verify` permission and step-up.
+- **Screen and DSL:** the screen is Setup → Rules and sources. The rules DSL is deferred (D1).
+
 **Dependency updates** (2026-12-08; supersedes Dependabot #238-#242): ReportLab 4.5.1 -> 5.1.0
 (range widened to `<6`; payslips, certificates and report PDFs render pixel-identical to 4.5.1),
 Authlib 1.9.10, Hypothesis 6.170.17, import-linter 2.17, types-reportlab 5.1.0.20261104.

@@ -18908,6 +18908,364 @@
         "title": "Rule",
         "type": "string"
       },
+      "RuleCitationOut": {
+        "properties": {
+          "locator": {
+            "description": "Article, section, page or paragraph; blank is a gap",
+            "title": "Locator",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "source": {
+            "description": "The source's id in the library",
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "title",
+          "locator",
+          "note"
+        ],
+        "title": "RuleCitationOut",
+        "type": "object"
+      },
+      "RuleRegistryOut": {
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/RuleSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/RuleVersionOut"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "versions",
+          "sources"
+        ],
+        "title": "RuleRegistryOut",
+        "type": "object"
+      },
+      "RuleSourceOut": {
+        "properties": {
+          "cited_by": {
+            "description": "The versions that cite it, as pack/version",
+            "items": {
+              "type": "string"
+            },
+            "title": "Cited By",
+            "type": "array"
+          },
+          "document_sha256": {
+            "title": "Document Sha256",
+            "type": "string"
+          },
+          "gaps": {
+            "description": "NO_LINK, NO_PUBLISHER, NO_RETRIEVAL_DATE",
+            "items": {
+              "type": "string"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "publisher": {
+            "title": "Publisher",
+            "type": "string"
+          },
+          "retrieved_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved On"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "publisher",
+          "title",
+          "language",
+          "url",
+          "retrieved_on",
+          "document_sha256",
+          "note",
+          "cited_by",
+          "gaps"
+        ],
+        "title": "RuleSourceOut",
+        "type": "object"
+      },
+      "RuleVerificationIn": {
+        "properties": {
+          "outcome": {
+            "default": "VERIFIED",
+            "enum": [
+              "VERIFIED",
+              "WITHDRAWN"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "pack": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Pack",
+            "type": "string"
+          },
+          "professional": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Professional",
+            "type": "string"
+          },
+          "qualification": {
+            "description": "Qualification or register number",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Qualification",
+            "type": "string"
+          },
+          "reference": {
+            "default": "",
+            "description": "e.g. the engagement letter",
+            "maxLength": 500,
+            "title": "Reference",
+            "type": "string"
+          },
+          "scope": {
+            "description": "What was verified",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Scope",
+            "type": "string"
+          },
+          "verified_on": {
+            "format": "date",
+            "title": "Verified On",
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pack",
+          "professional",
+          "qualification",
+          "verified_on",
+          "scope"
+        ],
+        "title": "RuleVerificationIn",
+        "type": "object"
+      },
+      "RuleVerificationOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "pack": {
+            "title": "Pack",
+            "type": "string"
+          },
+          "professional": {
+            "title": "Professional",
+            "type": "string"
+          },
+          "qualification": {
+            "title": "Qualification",
+            "type": "string"
+          },
+          "recorded_at": {
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "recorded_by": {
+            "title": "Recorded By",
+            "type": "string"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "verified_on": {
+            "format": "date",
+            "title": "Verified On",
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "pack",
+          "versions",
+          "outcome",
+          "professional",
+          "qualification",
+          "verified_on",
+          "scope",
+          "reference",
+          "recorded_by",
+          "recorded_at"
+        ],
+        "title": "RuleVerificationOut",
+        "type": "object"
+      },
+      "RuleVersionOut": {
+        "properties": {
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/RuleCitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "content_hash": {
+            "description": "SHA-256 of the definition's canonical JSON",
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "gaps": {
+            "description": "NO_SOURCE, NO_LOCATOR",
+            "items": {
+              "type": "string"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "pack": {
+            "title": "Pack",
+            "type": "string"
+          },
+          "pack_title": {
+            "title": "Pack Title",
+            "type": "string"
+          },
+          "pack_title_el": {
+            "title": "Pack Title El",
+            "type": "string"
+          },
+          "review_note": {
+            "title": "Review Note",
+            "type": "string"
+          },
+          "review_status": {
+            "description": "PENDING, OWNER_CHECKED or PROFESSIONALLY_VERIFIED",
+            "title": "Review Status",
+            "type": "string"
+          },
+          "verified_here": {
+            "description": "From this workspace's own verification record",
+            "title": "Verified Here",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pack",
+          "pack_title",
+          "pack_title_el",
+          "version",
+          "effective_from",
+          "effective_to",
+          "content_hash",
+          "review_status",
+          "review_note",
+          "verified_here",
+          "citations",
+          "gaps"
+        ],
+        "title": "RuleVersionOut",
+        "type": "object"
+      },
       "RunDetailOut": {
         "properties": {
           "actuals_watermark": {
@@ -44286,6 +44644,162 @@
         "summary": "List Corrections",
         "tags": [
           "taxrules"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/rules": {
+      "get": {
+        "description": "Every rule version of the entity's jurisdiction and the sources they cite, with gaps.",
+        "operationId": "fcp_modules_rules_api_registry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleRegistryOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Registry",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/rules/verifications": {
+      "get": {
+        "description": "This workspace's record of professional verifications, the most recent first.",
+        "operationId": "fcp_modules_rules_api_verifications",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleVerificationOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Verifications",
+        "tags": [
+          "rules"
+        ]
+      },
+      "post": {
+        "description": "Record that a professional this workspace engaged verified versions of a rule pack (or\nwithdrew that verification). Applies to this workspace only; needs a recent sign-in.",
+        "operationId": "fcp_modules_rules_api_record_verification",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleVerificationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleVerificationOut"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Record Verification",
+        "tags": [
+          "rules"
         ]
       }
     },

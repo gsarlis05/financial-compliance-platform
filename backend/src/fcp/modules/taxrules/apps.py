@@ -8,8 +8,22 @@ class TaxRulesConfig(AppConfig):
 
     def ready(self) -> None:
         from fcp.core.db.reference import register_seeder  # noqa: PLC0415
+        from fcp.modules.rules.api import register_rules  # noqa: PLC0415
 
         from .models import TaxRuleSet  # noqa: PLC0415
+        from .registry import corporate_tax_versions, payroll_versions  # noqa: PLC0415
         from .seed import seed_rules  # noqa: PLC0415
 
         register_seeder("Tax rule sets", lambda: seed_rules(TaxRuleSet))
+        register_rules(
+            "CORPORATE_INCOME_TAX",
+            "Corporate income tax",
+            "Εταιρικός φόρος εισοδήματος",
+            corporate_tax_versions,
+        )
+        register_rules(
+            "PAYROLL",
+            "Payroll contributions and PAYE",
+            "Εισφορές μισθοδοσίας και ΠΑΥΕ",
+            payroll_versions,
+        )

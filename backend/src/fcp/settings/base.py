@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "fcp.modules.taxrules",
     "fcp.modules.tax",
     "fcp.modules.invoicing",
+    "fcp.modules.rules",
 ]
 
 AUTH_USER_MODEL = "identity.User"

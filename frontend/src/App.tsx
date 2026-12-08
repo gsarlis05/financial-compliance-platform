@@ -42,6 +42,7 @@ import { JournalPage } from "./pages/Journal";
 import { LedgerSettingsPage } from "./pages/LedgerSettings";
 import { FxDifferencesPage } from "./pages/FxDifferences";
 import { ImportPage } from "./pages/Import";
+import { RulesSourcesPage } from "./pages/RulesSources";
 import { TaxRulesPage } from "./pages/TaxRules";
 import { PeriodsPage } from "./pages/Periods";
 import { ReportPacksPage } from "./pages/ReportPacks";
@@ -153,6 +154,7 @@ const router = createBrowserRouter([
       },
       { path: "w/:slug/e/:entityId/import", element: <ImportPage /> },
       { path: "w/:slug/e/:entityId/tax-rules", element: <TaxRulesPage /> },
+      { path: "w/:slug/e/:entityId/rules", element: <RulesSourcesPage /> },
       {
         path: "w/:slug/e/:entityId/trial-balance",
         element: <TrialBalancePage />,

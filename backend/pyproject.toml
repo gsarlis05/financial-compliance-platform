@@ -85,6 +85,15 @@ forbidden_modules = ["fcp.modules.ledger"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
+name = "The rule registry never imports the modules that own rules (they register with it, M9-1)"
+type = "forbidden"
+source_modules = ["fcp.modules.rules"]
+forbidden_modules = [
+    "fcp.modules.ledger", "fcp.modules.tax", "fcp.modules.taxrules", "fcp.modules.payroll",
+    "fcp.modules.projections",
+]
+
+[[tool.importlinter.contracts]]
 name = "The AI client never imports the ledger (ADR-0005: no write path)"
 type = "forbidden"
 source_modules = ["fcp.modules.ai"]

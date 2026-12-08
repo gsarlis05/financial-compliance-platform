@@ -25,6 +25,7 @@ from fcp.modules.personal.api import router as personal_router
 from fcp.modules.projections.api import router as projections_router
 from fcp.modules.registers.api import router as registers_router
 from fcp.modules.reporting.api import router as reporting_router
+from fcp.modules.rules.api import router as rules_router
 from fcp.modules.scenarios.api import router as scenarios_router
 from fcp.modules.tax.api import router as tax_router
 from fcp.modules.taxrules.api import router as taxrules_router
@@ -58,6 +59,7 @@ api.add_router("/", projections_router)
 api.add_router("/", scenarios_router)
 api.add_router("/", mgmt_reporting_router)
 api.add_router("/", taxrules_router)
+api.add_router("/", rules_router)
 api.add_router("/", tax_router)
 api.add_router("/", invoicing_router)
 api.add_router("/", reporting_router)

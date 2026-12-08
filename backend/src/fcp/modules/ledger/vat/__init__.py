@@ -50,3 +50,26 @@ def seed_catalogue(model: Any) -> int:
             id=code_id, defaults={k: v for k, v in row.items() if k in fields}
         )
     return len(catalogue_rows())
+
+
+def registry_versions() -> list[Any]:
+    """Each VAT code row as a version of the jurisdiction's ``VAT_CODES`` pack (M9-1, #314).
+
+    The hash covers what decides a line's VAT (code, treatment, category, rate, start); names and
+    the window's end are not part of it, so naming a code or closing its window when a new rate
+    starts is not a new version. The catalogue cites no source yet: the registry shows the gap.
+    """
+    from fcp.core import reviews  # noqa: PLC0415
+    from fcp.modules.rules.api import RuleVersion  # noqa: PLC0415
+
+    from ..models import VatCode  # noqa: PLC0415
+
+    return [
+        RuleVersion(kind="VAT_CODES", version=c.id, jurisdiction=c.jurisdiction,
+                    effective_from=c.valid_from, effective_to=c.valid_to,
+                    definition={"code": c.code, "treatment": c.treatment,
+                                "category": c.category, "rate": c.rate,
+                                "valid_from": c.valid_from},
+                    review_subject=reviews.vat_codes(c.jurisdiction), verified=c.verified)
+        for c in VatCode.objects.order_by("jurisdiction", "code", "valid_from")
+    ]  # fmt: skip

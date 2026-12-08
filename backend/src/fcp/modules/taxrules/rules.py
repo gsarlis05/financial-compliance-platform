@@ -11,6 +11,7 @@ from fcp.core.errors import NotFoundError
 
 from .corrections import Correction, Kind, all_for
 from .models import TaxRuleSet
+from .registry import cit_hash
 
 CIT = TaxRuleSet.Tax.CORPORATE_INCOME_TAX
 
@@ -39,6 +40,7 @@ class TaxRules:
     verified: bool
     verification_note: str
     sources: tuple[dict[str, str], ...]
+    content_hash: str = ""  # the rule registry's hash (M9-1); blank for an entity's correction
 
     def covers(self, day: date) -> bool:
         return self.effective_from <= day and (self.effective_to is None
@@ -72,6 +74,7 @@ class TaxRules:
             "effective_to": self.effective_to.isoformat() if self.effective_to else None,
             "instalments": [[i.month, i.day, str(i.share)] for i in self.instalments],
             "final_payment": list(self.final_payment), "verified": self.verified,
+            "hash": self.content_hash,
         }  # fmt: skip
 
 
@@ -85,7 +88,7 @@ def _view(r: TaxRuleSet) -> TaxRules:
                           for i in r.provisional_instalments),
         final_payment=(r.final_payment_year_offset, r.final_payment_month, r.final_payment_day),
         verified=r.verified, verification_note=r.verification_note,
-        sources=tuple(r.sources),
+        sources=tuple(r.sources), content_hash=cit_hash(r),
     )  # fmt: skip
 
 

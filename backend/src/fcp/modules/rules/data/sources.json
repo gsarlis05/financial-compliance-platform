@@ -1,0 +1,4 @@
+{
+  "note": "What the source library knows about a document beyond the citations of the rule data: the language, the date a person retrieved it and, when a public copy is stored, its SHA-256. Keyed by the source id (SRC- and 12 hex of its URL, or of publisher|title). Entered only when the document was actually retrieved; nothing here is estimated (M9-1, #314).",
+  "sources": []
+}
