@@ -18,6 +18,10 @@ answers: the rules DSL is deferred (D1), M9 starts without a professional verifi
 guides come through a network change for `www.gov.cy` and `www.mof.gov.cy` (D3), the calendar takes
 VAT, corporate tax and payroll SI/PAYE dates (D4), and judgments need a separate approver (D5).
 
+**Dependency updates** (2026-12-08; supersedes Dependabot #238-#242): ReportLab 4.5.1 -> 5.1.0
+(range widened to `<6`; payslips, certificates and report PDFs render pixel-identical to 4.5.1),
+Authlib 1.9.10, Hypothesis 6.170.17, import-linter 2.17, types-reportlab 5.1.0.20261104.
+
 **Payroll 7: SEPA file of net pay and payslips by e-mail** (2026-12-08, #306; ADR-0086;
 [guide](user-guide/payroll.md)): employees have an IBAN (check digits verified) and an e-mail
 address. A live net-pay payment downloads as a SEPA credit transfer file (`pain.001.001.03`,
