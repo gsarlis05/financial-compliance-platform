@@ -272,5 +272,15 @@
       "footer": "Συντάχθηκε από τις μισθοδοσίες που είναι καταχωρημένες στα βιβλία.",
       "benefits": "Ωφελήματα σε είδος"
     }
+  },
+  "email": {
+    "en": {
+      "subject": "Payslip {month}: {entity}",
+      "body": "Dear {name},\n\nAttached is your payslip for {month} from {entity} (PDF).\n\nThis e-mail was sent by {entity} from its payroll. If you were not expecting it, please tell your employer and do not open the attachment.\n"
+    },
+    "el": {
+      "subject": "Εκκαθαριστικό μισθοδοσίας {month}: {entity}",
+      "body": "Αγαπητέ/ή {name},\n\nΣας επισυνάπτεται το εκκαθαριστικό μισθοδοσίας σας για τον μήνα {month} από {entity} (PDF).\n\nΤο μήνυμα στάλθηκε από {entity} από τη μισθοδοσία του. Αν δεν το περιμένατε, ενημερώστε τον εργοδότη σας και μην ανοίξετε το συνημμένο.\n"
+    }
   }
 }

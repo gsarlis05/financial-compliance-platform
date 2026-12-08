@@ -11,10 +11,13 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 
 from fcp.core.errors import NotFoundError, ValidationFailedError
 from fcp.modules.audit_log.api import record as audit
+from fcp.modules.banking.api import valid_iban
 from fcp.modules.taxrules.api import PayrollRules, payroll_rules_for
 from fcp.modules.tenancy.api import WorkspaceContext, get_entity
 
@@ -40,6 +43,8 @@ class EmployeeInput:
     provident_employee_rate: str = "0"  # a fraction, e.g. 0.05 for 5%
     provident_employer_rate: str = "0"
     benefits_in_kind: str = "0.00"  # a month's value
+    iban: str = ""  # net pay goes here (#306)
+    email: str = ""  # payslips are e-mailed here, when the user sends them
 
 
 def _invalid(name: str, message: str) -> ValidationFailedError:
@@ -69,6 +74,16 @@ def rate(raw: str, name: str) -> Decimal:
     return value
 
 
+def _email(raw: str) -> str:
+    value = raw.strip()
+    if value:
+        try:
+            validate_email(value)
+        except DjangoValidationError:
+            raise _invalid("email", "Enter an e-mail address such as name@example.com.") from None
+    return value
+
+
 def _fields(data: EmployeeInput) -> dict[str, object]:
     if data.left_on and data.left_on < data.started_on:
         raise _invalid("left_on", "The leaving date is before the starting date.")
@@ -82,6 +97,7 @@ def _fields(data: EmployeeInput) -> dict[str, object]:
         "provident_employee_rate": rate(data.provident_employee_rate, "provident_employee_rate"),
         "provident_employer_rate": rate(data.provident_employer_rate, "provident_employer_rate"),
         "benefits_in_kind": money(data.benefits_in_kind, "benefits_in_kind"),
+        "iban": valid_iban(data.iban), "email": _email(data.email),
     }  # fmt: skip
 
 
