@@ -88,6 +88,24 @@ describe("Rules and sources", () => {
         }
         if (url.endsWith("/rules/verifications"))
           return Promise.resolve(respond([]));
+        if (url.endsWith("/rules/revisions"))
+          return Promise.resolve(
+            respond([
+              {
+                subject: "VAT_RETURN",
+                subject_id: "r1",
+                label: "VAT return 01/01/2026 to 31/03/2026, version 1",
+                period_start: "2026-01-01",
+                period_end: "2026-03-31",
+                prepared_at: "2026-04-10T10:00:00Z",
+                change: "CORRECTION",
+                what: "VAT code S19: rate 0.2000",
+                effective_from: "2026-03-01",
+                source: "Demo notice",
+                changed_at: "2026-05-02T10:00:00Z",
+              },
+            ]),
+          );
         if (url.endsWith("/rules/cases"))
           return Promise.resolve(
             respond([
@@ -140,6 +158,15 @@ describe("Rules and sources", () => {
     expect(
       screen.getByRole("table", { name: "VAT codes (CY.VAT_CODES)" }),
     ).toHaveTextContent("1 failing");
+    const revised = await screen.findByRole("table", {
+      name: "Rules revised since",
+    });
+    expect(revised).toHaveTextContent(
+      "VAT return 01/01/2026 to 31/03/2026, version 1",
+    );
+    expect(revised).toHaveTextContent(
+      "Correction: VAT code S19: rate 0.2000 · from 01/03/2026 · recorded 02/05/2026 · source: Demo notice",
+    );
     const cases = await screen.findByRole("table", { name: "Test cases" });
     expect(cases).toHaveTextContent("The standard rate (Demo)");
     expect(cases).toHaveTextContent("Worked by hand");

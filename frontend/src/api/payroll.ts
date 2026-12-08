@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, apiUrl } from "./client";
 import type { Book } from "./ledgers";
 import { useScope } from "./hooks";
+import type { RuleRevision } from "./rulesRegistry";
 
 export interface EmployeeInput {
   code: string;
@@ -302,6 +303,7 @@ export interface PayRun {
   totals: RunTotals;
   lines: RunLine[];
   payments: RunPayment[];
+  revised_since?: RuleRevision[];
 }
 
 export function usePayRuns() {

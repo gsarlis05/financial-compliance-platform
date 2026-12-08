@@ -15445,6 +15445,14 @@
             "title": "Payments",
             "type": "array"
           },
+          "revised_since": {
+            "description": "Payroll rules recorded after the run was prepared that cover its month (M9-5); the run's figures never change",
+            "items": {
+              "$ref": "#/components/schemas/RuleRevisionOut"
+            },
+            "title": "Revised Since",
+            "type": "array"
+          },
           "rules_id": {
             "title": "Rules Id",
             "type": "string"
@@ -15470,7 +15478,8 @@
           "employees",
           "totals",
           "lines",
-          "payments"
+          "payments",
+          "revised_since"
         ],
         "title": "PayRunOut",
         "type": "object"
@@ -18386,6 +18395,14 @@
             ],
             "title": "Reviewed By Id"
           },
+          "revised_since": {
+            "description": "Finalised or filed: rule corrections and versions recorded after it was prepared that cover its period (M9-5). Its figures never change.",
+            "items": {
+              "$ref": "#/components/schemas/RuleRevisionOut"
+            },
+            "title": "Revised Since",
+            "type": "array"
+          },
           "schedules": {
             "additionalProperties": true,
             "description": "Sales, purchases, EU trade, reverse charge, imports, adjustments, exceptions",
@@ -19439,6 +19456,90 @@
           "sources"
         ],
         "title": "RuleRegistryOut",
+        "type": "object"
+      },
+      "RuleRevisionOut": {
+        "properties": {
+          "change": {
+            "enum": [
+              "CORRECTION",
+              "NEW_VERSION"
+            ],
+            "title": "Change",
+            "type": "string"
+          },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "prepared_at": {
+            "format": "date-time",
+            "title": "Prepared At",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "subject": {
+            "enum": [
+              "VAT_RETURN",
+              "PAY_RUN"
+            ],
+            "title": "Subject",
+            "type": "string"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "subject_id",
+          "label",
+          "period_start",
+          "period_end",
+          "prepared_at",
+          "change",
+          "what",
+          "effective_from",
+          "source",
+          "changed_at"
+        ],
+        "title": "RuleRevisionOut",
         "type": "object"
       },
       "RuleSourceOut": {
@@ -45226,6 +45327,58 @@
           }
         ],
         "summary": "Rule Cases",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/rules/revisions": {
+      "get": {
+        "description": "Finalised or filed VAT returns and posted pay runs of the entity whose rules were\ncorrected or replaced, for their period, after they were prepared. Their figures are never\nchanged; each owning module decides what covers its computations (and who may see them).",
+        "operationId": "fcp_modules_rules_api_revisions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleRevisionOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Revisions",
         "tags": [
           "rules"
         ]

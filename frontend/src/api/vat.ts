@@ -4,6 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, apiUrl } from "./client";
 import { useScope } from "./hooks";
+import type { RuleRevision } from "./rulesRegistry";
 
 export type VatStatus =
   | "DRAFT"
@@ -232,6 +233,7 @@ export interface VatReconciliation {
 }
 
 export interface VatReportDetail extends VatReport {
+  revised_since?: RuleRevision[];
   schedules: Record<VatScheduleName, VatSchedule> & {
     exceptions: { kind: string; entry: string; detail: string }[];
   };

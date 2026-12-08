@@ -235,6 +235,21 @@ const finalised = {
     boxes: finalBoxes({ "4": "10.00", "5": "-10.00" }),
   },
   adjustments: [adjustment],
+  revised_since: [
+    {
+      subject: "VAT_RETURN",
+      subject_id: "r1",
+      label: "VAT return 01/01/2026 to 31/03/2026, version 2",
+      period_start: "2026-01-01",
+      period_end: "2026-03-31",
+      prepared_at: "2026-04-02T10:00:00Z",
+      change: "NEW_VERSION",
+      what: "Box rules CY-VAT-BOXES@2 (the return used CY-VAT-BOXES@1)",
+      effective_from: "2026-01-01",
+      source: "No source recorded",
+      changed_at: "2026-05-01T10:00:00Z",
+    },
+  ],
   differences: {
     changed: true,
     added: [
@@ -520,6 +535,11 @@ describe("VAT (V1-2)", () => {
     });
     expect(changes).toHaveTextContent("1: +19.00");
     expect(changes).toHaveTextContent("GJ-9");
+    expect(
+      screen.getByText(/Rules revised since this was prepared/).closest("div"),
+    ).toHaveTextContent(
+      "New rule version: Box rules CY-VAT-BOXES@2 (the return used CY-VAT-BOXES@1) · from 01/01/2026",
+    );
     expect(
       screen.getByText(/This version corrects version 1/),
     ).toHaveTextContent("filed on 2026-05-05 (reference TAXIS-9)");
