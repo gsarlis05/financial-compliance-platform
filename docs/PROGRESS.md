@@ -9,6 +9,20 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**M9-5: "Rules revised since" flags** (2026-12-08, #318; ADR-0090;
+[guide](user-guide/rules-and-sources.md)):
+- **Flags:** a finalised or filed VAT return, or a posted pay run, is flagged when rules covering
+  its period are revised after it was prepared:
+  - a box rule correction;
+  - a VAT code correction of its rate, treatment or category;
+  - a new box-rules or VAT-code version;
+  - a new payroll version.
+- **How:** flags are derived on read from immutable, time-stamped corrections and registry
+  versions. They appear in the same request, and the figures stay byte-identical (AC-R6).
+- **Screens:** the notice shows on the VAT report and the pay run. **Setup → Rules and sources**
+  lists every flagged computation, with the change, its start, when it was recorded and its
+  source.
+
 **M9-4: judgment records** (2026-12-08, #317; ADR-0089; [guide](user-guide/vat.md)):
 - **Record:** a judgment on VAT lines the box rules cannot map, per entity (`J-<n>`). It holds the
   question, the decision (the boxes, or excluded), the rationale, sources with locators, optional

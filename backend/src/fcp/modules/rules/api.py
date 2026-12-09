@@ -5,7 +5,7 @@ library with its gaps, and the workspace's record of professional verifications.
 rules register them here (``register_rules``); this module imports none of them.
 """
 
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -24,18 +24,26 @@ from .registry import RuleVersionChangedError, matches, sync
 from .registry import Version as RuleVersion
 from .registry import content_hash as rules_hash
 from .registry import register as register_rules
+from .revisions import NewVersion as NewRuleVersion
+from .revisions import RevisionFlag, flags, register_revision_check, versions_since
 
 __all__ = [
+    "NewRuleVersion",
+    "RevisionFlag",
     "RuleCitation",
+    "RuleRevisionOut",
     "RuleVersion",
     "RuleVersionChangedError",
     "matches",
     "register_case_runner",
     "register_cases",
+    "register_revision_check",
     "register_rules",
+    "revision_out",
     "router",
     "rules_hash",
     "sync",
+    "versions_since",
 ]
 
 router = Router(tags=["rules"])
@@ -231,3 +239,34 @@ def rule_cases(request: HttpRequest, slug: str, entity_id: UUID) -> list[RuleCas
                         differences=r.differences, error=r.error,
                         known_disagreement=r.case.known_disagreement)
             for r in run_all(f"{jurisdiction}.")]  # fmt: skip
+
+
+# --- "Rules revised since" (M9-5, #318; ADR-0090) ------------------------------------------------
+
+
+class RuleRevisionOut(Schema):
+    subject: Literal["VAT_RETURN", "PAY_RUN"]
+    subject_id: UUID
+    label: str
+    period_start: date
+    period_end: date
+    prepared_at: datetime
+    change: Literal["CORRECTION", "NEW_VERSION"]
+    what: str
+    effective_from: date | None
+    source: str
+    changed_at: datetime
+
+
+def revision_out(f: RevisionFlag) -> RuleRevisionOut:
+    return RuleRevisionOut(**f.as_dict())
+
+
+@router.get(f"{BASE}/revisions", response=list[RuleRevisionOut])
+@requires("tenancy.workspace.read")
+def revisions(request: HttpRequest, slug: str, entity_id: UUID) -> list[RuleRevisionOut]:
+    """Finalised or filed VAT returns and posted pay runs of the entity whose rules were
+    corrected or replaced, for their period, after they were prepared. Their figures are never
+    changed; each owning module decides what covers its computations (and who may see them)."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return [revision_out(f) for f in flags(ctx, entity_id)]

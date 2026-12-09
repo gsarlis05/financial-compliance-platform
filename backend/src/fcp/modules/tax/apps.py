@@ -11,9 +11,11 @@ class TaxConfig(AppConfig):
         from fcp.modules.rules.api import (  # noqa: PLC0415
             register_case_runner,
             register_cases,
+            register_revision_check,
             register_rules,
         )
 
+        from . import revisions  # noqa: PLC0415
         from .boxes import DATA, registry_versions  # noqa: PLC0415
         from .calendar import items  # noqa: PLC0415
         from .cases import run  # noqa: PLC0415
@@ -22,4 +24,5 @@ class TaxConfig(AppConfig):
                        registry_versions)  # fmt: skip
         register_cases("VAT_BOXES", DATA / "cases")
         register_case_runner("VAT_BOXES", run)
+        register_revision_check(revisions.check)
         register_due_source("vat", items)

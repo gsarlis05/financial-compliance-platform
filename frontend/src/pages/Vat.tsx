@@ -25,6 +25,7 @@ import { useI18n } from "../i18n/I18n";
 import type { MessageKey } from "../i18n/messages";
 import { formatAmount } from "../money";
 import { dayMonthYear } from "../components/ReviewNote";
+import { RevisedSince } from "../components/RevisedSince";
 
 const LENGTHS = [1, 2, 3, 4, 6, 12];
 
@@ -245,6 +246,7 @@ function ReportView({
           {t("vat.lastReopened")} {r.review_note}
         </p>
       ) : null}
+      <RevisedSince flags={r.revised_since} />
       <Previous report={r} />
       <Differences report={r} />
       {s.unverified_codes.length ? (

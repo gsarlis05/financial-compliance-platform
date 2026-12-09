@@ -38,6 +38,13 @@ result; such a change cannot be released until it is resolved.
 A **known disagreement** is an official example the current rules do not reproduce. It is listed
 with the reason, for the owner to decide; the rule is not changed without the owner's correction.
 
+## Rules revised since
+**Rules revised since** lists finalised or filed VAT returns and posted pay runs whose rules were
+corrected, or replaced by a new version, for their period, after they were prepared. Each row
+shows the change, the date it applies from, when it was recorded and its source. Their figures
+never change; the same notice appears on the return or the pay run. Pay runs are listed only for
+people who may see payroll.
+
 ## Gaps
 Nothing that is missing is filled in. The screen says what is missing:
 - **No source recorded:** the rules do not yet say where they come from.

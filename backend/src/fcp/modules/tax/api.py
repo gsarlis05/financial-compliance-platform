@@ -16,10 +16,11 @@ from ninja import Field, Query, Router, Schema, Status
 from fcp.core.api.permissions import requires
 from fcp.core.errors import ValidationFailedError
 from fcp.modules.audit_log.api import record as audit
+from fcp.modules.rules.api import RuleRevisionOut, revision_out
 from fcp.modules.taxrules.api import Kind, add_correction, all_for, latest_by_target
 from fcp.modules.tenancy.api import get_entity, workspace_ctx
 
-from . import exports, judgments, services
+from . import exports, judgments, revisions, services
 from .boxes import ALL_BOXES, mapping, ruleset
 from .boxes import key as box_key
 from .models import VatAdjustment, VatImport, VatPeriodScheme, VatReport
@@ -88,6 +89,11 @@ class AdjustmentOut(Schema):
 
 class ReportDetailOut(ReportOut):
     snapshot: dict[str, Any] = Field(description="Every figure, check and line, frozen")
+    revised_since: list[RuleRevisionOut] = Field(
+        default_factory=list,
+        description="Finalised or filed: rule corrections and versions recorded after it was "
+        "prepared that cover its period (M9-5). Its figures never change.",
+    )
     final_return: dict[str, Any] | None = Field(
         description="The return after approved adjustments: original, adjustment, final per box"
     )
@@ -172,6 +178,8 @@ def _detail(ctx: Any, r: VatReport) -> ReportDetailOut:
         "schedules": services.report_schedules(r),
         "reconciliation": services.report_reconciliation(r),
         "vies": services.report_vies(r),
+        "revised_since": [revision_out(f) for f in
+                          revisions.for_report(r, get_entity(ctx, r.legal_entity_id).jurisdiction)],
     })  # fmt: skip
 
 
