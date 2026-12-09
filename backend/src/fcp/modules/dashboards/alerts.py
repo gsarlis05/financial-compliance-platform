@@ -3,20 +3,24 @@
 Sources:
 - **Goals** (AC-GO4): after every goal evaluation, its status (an alert when it becomes at risk or
   off track) and, for threshold goals, a breach in actuals or in the forecast.
+- **Tax due dates** (M9-6): each item of the tax calendar with a known due date, when it falls
+  due within a week (a warning) and when it is overdue (critical), until it is filed or paid.
+  The title names the obligation and the date, never an amount (the emails carry titles only).
 - **Budgets** (doc 10 §7): when budgets are checked, each line of the current approved version:
   - an **overrun**: the year-to-date variance is unfavourable (costs above budget, income below
     it) and reaches the entity's variance thresholds (M4-3: both the amount and the percentage);
   - a **trend**: the last 3 months were each unfavourable.
 
-Who sees an alert follows the permission its source needs (``planning.read`` for goals,
-``budget.read`` for budgets). Acknowledging needs ``alert.acknowledge``; the acknowledgement is
+Who sees an alert follows the permission its source needs (``planning.read`` for goals and
+corporate tax, ``budget.read`` for budgets, ``tax.vat.read`` for VAT, ``payroll.read`` for pay
+runs). Acknowledging needs ``alert.acknowledge``; the acknowledgement is
 shared, records who made it, and is final.
 """
 
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from django.db import transaction
 from django.utils import timezone
@@ -25,6 +29,7 @@ from fcp.core.errors import ConflictError, NotFoundError, ValidationFailedError
 from fcp.modules.audit_log.api import record as audit
 from fcp.modules.budgeting.api import VarianceComparison, compute_variance, list_budget_views
 from fcp.modules.calendar.api import add_months, month_end, month_start
+from fcp.modules.registers.api import due_items
 from fcp.modules.tenancy.api import WorkspaceContext, get_entity
 
 from . import emails
@@ -32,6 +37,9 @@ from .models import Alert, AlertState
 
 READ, ACK = "planning.read", "alert.acknowledge"
 GOAL_AUDIENCE, BUDGET_AUDIENCE = "planning.read", "budget.read"
+AUDIENCES = (GOAL_AUDIENCE, BUDGET_AUDIENCE, "tax.vat.read", "payroll.read")
+SOON = timedelta(days=7)
+SETTLED = ("DONE", "PAID", "NOTHING_DUE")
 ALERTING_GOAL = {"AT_RISK": Alert.Severity.WARNING, "OFF_TRACK": Alert.Severity.CRITICAL}
 TREND_MONTHS = 3
 AVB = VarianceComparison.ACTUAL_VS_BUDGET
@@ -184,11 +192,43 @@ def check_budgets(ctx: WorkspaceContext, entity_id: UUID, month: date | None = N
     return raised
 
 
+# --- tax due dates (M9-6) --------------------------------------------------------------------
+
+
+def check_tax_due(ctx: WorkspaceContext, entity_id: UUID, today: date | None = None) -> int:
+    """Raise an alert for each tax calendar item the user may see that falls due within a week
+    or is overdue. Returns how many alerts were raised; items without a known date are skipped."""
+    entity = get_entity(ctx, entity_id, READ)
+    today = today or timezone.localdate()
+    raised = 0
+    for item in due_items(ctx, entity.id, today):
+        if item.due_date is None:
+            continue
+        due = f"{item.due_date:%d/%m/%Y}"
+        if item.status in SETTLED:
+            state, alerting, title = "SETTLED", False, ""
+        elif item.due_date < today:
+            state, alerting, title = "OVERDUE", True, f"{item.label}: overdue since {due}"
+        elif item.due_date - today <= SOON:
+            state, alerting, title = "DUE_SOON", True, f"{item.label}: due on {due}"
+        else:
+            state, alerting, title = "UPCOMING", False, ""
+        if observe(ctx, entity.id, Observation(
+            key=f"tax:{item.key}", state=state, alerting=alerting, kind=Alert.Kind.TAX_DUE,
+            severity=Alert.Severity.CRITICAL if state == "OVERDUE" else Alert.Severity.WARNING,
+            title=title, detail="Open the tax calendar for the computation and its source.",
+            subject_type="tax_due", subject_id=uuid5(NAMESPACE_URL, f"{entity.id}:{item.key}"),
+            period=item.due_date, audience=item.audience or GOAL_AUDIENCE,
+        )):  # fmt: skip
+            raised += 1
+    return raised
+
+
 # --- reading and acknowledging ----------------------------------------------------------------
 
 
 def _visible(ctx: WorkspaceContext, entity_id: UUID) -> list[str]:
-    return [p for p in (GOAL_AUDIENCE, BUDGET_AUDIENCE) if ctx.can(p, entity_id)]
+    return [p for p in AUDIENCES if ctx.can(p, entity_id)]
 
 
 def alerts(ctx: WorkspaceContext, entity_id: UUID, *, include_acknowledged: bool = False,

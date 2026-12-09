@@ -8,19 +8,22 @@ import csv
 import io
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from django.http import HttpRequest, HttpResponse
+from django.utils import timezone
 from ninja import Field, Query, Router, Schema, Status
 
 from fcp.core.api.permissions import requires
 from fcp.core.export import safe_text
 from fcp.modules.audit_log.api import record as audit
-from fcp.modules.tenancy.api import workspace_ctx
+from fcp.modules.tenancy.api import get_entity, workspace_ctx
 
 from . import behaviour, commitments, services
 from .commitments import CommitmentFlow
+from .due import DueItem, due_items, period_label, register_due_source
+from .due import Status as DueStatus
 from .models import Allocation, Counterparty, DebtInstrument, RecurringObligation, TaxPayment
 
 __all__ = [
@@ -30,16 +33,22 @@ __all__ = [
     "CounterpartyInput",
     "DebtInstrument",
     "DebtPosition",
+    "DueItem",
+    "DueStatus",
     "OpenItem",
     "add_counterparty",
     "business_days",
     "commitment_flows_between",
     "counterparty_list",
     "debt_positions",
+    "due_items",
     "facilities",
     "open_items",
     "payment_behaviour",
+    "period_label",
+    "register_due_source",
     "router",
+    "tax_payments",
 ]
 
 OpenItem = services.OpenItem
@@ -54,6 +63,12 @@ debt_positions = commitments.debt_positions
 business_days = commitments.business_days
 Behaviour = behaviour.Behaviour
 payment_behaviour = behaviour.payment_behaviour
+
+
+def tax_payments(ctx: Any, entity_id: UUID) -> list[TaxPayment]:
+    """The tax payments entered by hand, current versions (``registers.commitment.read``)."""
+    return commitments.current_versions(ctx, entity_id, TaxPayment)
+
 
 router = Router(tags=["registers"])
 BASE = "/w/{slug}/entities/{uuid:entity_id}"
@@ -762,6 +777,55 @@ def tax_payment_history(
 ) -> list[TaxPaymentOut]:
     ctx = workspace_ctx(request, slug, entity_id)
     return [_tax_out(t) for t in commitments.history(ctx, entity_id, TaxPayment, series_id)]
+
+
+# --- tax calendar fed from computations (M9-6) ---------------------------------------------------
+
+
+class DueItemOut(Schema):
+    key: str
+    obligation: str
+    label: str
+    period_start: date
+    period_end: date
+    due_date: date | None = Field(description="None: the date is not known (see unknown_reason)")
+    basis: Literal["RULE", "ENTERED", "UNKNOWN"]
+    rule: dict[str, Any] | None = Field(description="The due-date rule: id, hash and sources")
+    unknown_reason: str
+    amount: str | None
+    nature: Literal["COMMITTED", "EXPECTED"]
+    subject_type: str
+    subject_id: str
+    subject_label: str
+    status: Literal["OPEN", "DONE", "PAID", "NOTHING_DUE"]
+    done_on: date | None
+    payment_ref: str
+    notes: list[str]
+
+
+class TaxCalendarQuery(Schema):
+    today: date | None = Field(None, description="Default: today")
+
+
+class TaxCalendarOut(Schema):
+    items: list[DueItemOut]
+    manual: list[TaxPaymentOut]
+
+
+@router.get(f"{BASE}/tax-calendar", response=TaxCalendarOut)
+@requires("registers.commitment.read")
+def tax_calendar(request: HttpRequest, slug: str, entity_id: UUID,
+                 q: Query[TaxCalendarQuery]) -> TaxCalendarOut:  # fmt: skip
+    """Due dates fed from the computations you may see (VAT returns, pay runs, corporate tax),
+    each with the source of its due-date rule or the reason its date is not known, and the tax
+    payments entered by hand."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    entity = get_entity(ctx, entity_id, "registers.commitment.read")
+    today = q.today or timezone.localdate()
+    return TaxCalendarOut(
+        items=[DueItemOut(**i.as_dict()) for i in due_items(ctx, entity.id, today)],
+        manual=[_tax_out(t) for t in commitments.current_versions(ctx, entity.id, TaxPayment)],
+    )
 
 
 # --- payment behaviour (M3-6) ---------------------------------------------------------------------

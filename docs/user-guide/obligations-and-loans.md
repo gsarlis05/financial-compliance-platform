@@ -46,8 +46,9 @@ its nature:
 - **Committed** when it has been assessed or returned;
 - **Expected** when it is an estimate.
 
-No due dates are built in or pre-filled. Templates with Cyprus due dates will be added only after
-a tax professional has verified them (decision #93). **Mark paid today** records the payment
+No due dates are pre-filled here. The [tax calendar](tax-calendar.md) lists the due dates that
+come from your VAT returns, pay runs and corporate tax, each with its sourced rule or marked as not
+known, and shows these payments beside them. **Mark paid today** records the payment
 date: a paid tax payment no longer counts as a future flow, because the bank statement shows the
 actual payment. **Change** saves a new version, for example when the assessed amount replaces
 the estimate.

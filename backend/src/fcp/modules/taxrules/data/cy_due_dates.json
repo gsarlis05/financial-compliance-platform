@@ -1,0 +1,23 @@
+{
+  "jurisdiction": "CY",
+  "note": "Due-date rules of the tax calendar (M9-6, owner decision D4): VAT return and payment, corporate tax instalments and final payment, payroll social insurance and PAYE. A rule is entered only with a source that was read, its URL and a locator (article, section, page or paragraph). Corporate tax dates are part of the corporate tax rule sets and their sources (cy.json). The others are not entered yet: their sources could not be read from the development environment, so the calendar says the date is not known.",
+  "rules": [],
+  "unknown": [
+    {
+      "obligation": "VAT_RETURN",
+      "reason": "No readable source yet. The Tax Department's VAT guide (www.gov.cy) refuses automated downloads (HTTP 403) and the professional summaries tried (PwC, KPMG, Andersen, Rödl & Partner, IBCCS, Avalara) are not reachable from the development environment (2026-12-08). Enter the due date on the VAT return, or add the rule with its source."
+    },
+    {
+      "obligation": "VAT_PAYMENT",
+      "reason": "No readable source yet. The Tax Department's VAT guide (www.gov.cy) refuses automated downloads (HTTP 403) and the professional summaries tried (PwC, KPMG, Andersen, Rödl & Partner, IBCCS, Avalara) are not reachable from the development environment (2026-12-08). Enter the due date on the VAT return, or add the rule with its source."
+    },
+    {
+      "obligation": "PAYROLL_SI",
+      "reason": "No readable source yet. The Social Insurance Services pages (www.gov.cy) refuse automated downloads (HTTP 403) and the professional summaries tried (PwC, Andersen, IBCCS) are not reachable from the development environment (2026-12-08). Add the rule with its source."
+    },
+    {
+      "obligation": "PAYROLL_PAYE",
+      "reason": "No readable source yet. The Tax Department's pages (www.gov.cy) refuse automated downloads (HTTP 403) and the professional summaries tried (PwC, Andersen, IBCCS) are not reachable from the development environment (2026-12-08). Add the rule with its source."
+    }
+  ]
+}

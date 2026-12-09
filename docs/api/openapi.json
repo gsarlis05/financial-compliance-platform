@@ -1034,7 +1034,7 @@
             "type": "string"
           },
           "subject_type": {
-            "description": "goal or budget",
+            "description": "goal, budget or tax_due",
             "title": "Subject Type",
             "type": "string"
           },
@@ -6845,6 +6845,157 @@
           }
         },
         "title": "DueIn",
+        "type": "object"
+      },
+      "DueItemOut": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "basis": {
+            "enum": [
+              "RULE",
+              "ENTERED",
+              "UNKNOWN"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "done_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done On"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None: the date is not known (see unknown_reason)",
+            "title": "Due Date"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "nature": {
+            "enum": [
+              "COMMITTED",
+              "EXPECTED"
+            ],
+            "title": "Nature",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "obligation": {
+            "title": "Obligation",
+            "type": "string"
+          },
+          "payment_ref": {
+            "title": "Payment Ref",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The due-date rule: id, hash and sources",
+            "title": "Rule"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "DONE",
+              "PAID",
+              "NOTHING_DUE"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject_id": {
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "subject_label": {
+            "title": "Subject Label",
+            "type": "string"
+          },
+          "subject_type": {
+            "title": "Subject Type",
+            "type": "string"
+          },
+          "unknown_reason": {
+            "title": "Unknown Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "obligation",
+          "label",
+          "period_start",
+          "period_end",
+          "due_date",
+          "basis",
+          "rule",
+          "unknown_reason",
+          "amount",
+          "nature",
+          "subject_type",
+          "subject_id",
+          "subject_label",
+          "status",
+          "done_on",
+          "payment_ref",
+          "notes"
+        ],
+        "title": "DueItemOut",
         "type": "object"
       },
       "EditOut": {
@@ -21859,6 +22010,68 @@
         "title": "SuggestionOut",
         "type": "object"
       },
+      "TaxCalendarOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DueItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "manual": {
+            "items": {
+              "$ref": "#/components/schemas/TaxPaymentOut"
+            },
+            "title": "Manual",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "manual"
+        ],
+        "title": "TaxCalendarOut",
+        "type": "object"
+      },
+      "TaxCalendarQuery": {
+        "properties": {
+          "today": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default: today",
+            "title": "Today"
+          }
+        },
+        "title": "TaxCalendarQuery",
+        "type": "object"
+      },
+      "TaxDueCheckIn": {
+        "properties": {
+          "today": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default: today",
+            "title": "Today"
+          }
+        },
+        "title": "TaxDueCheckIn",
+        "type": "object"
+      },
       "TaxInstalmentOut": {
         "properties": {
           "day": {
@@ -26290,6 +26503,64 @@
           }
         ],
         "summary": "Check Budgets",
+        "tags": [
+          "dashboards"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/alerts/check-tax-due": {
+      "post": {
+        "description": "Check the tax calendar items you may see: an alert when one falls due within a week and\nwhen it is overdue, until it is filed or paid. Items without a known date are skipped.",
+        "operationId": "fcp_modules_dashboards_api_check_tax_due",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxDueCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertCheckOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Check Tax Due",
         "tags": [
           "dashboards"
         ]
@@ -47196,6 +47467,73 @@
         "summary": "Export Statements",
         "tags": [
           "metrics"
+        ]
+      }
+    },
+    "/api/w/{slug}/entities/{entity_id}/tax-calendar": {
+      "get": {
+        "description": "Due dates fed from the computations you may see (VAT returns, pay runs, corporate tax),\neach with the source of its due-date rule or the reason its date is not known, and the tax\npayments entered by hand.",
+        "operationId": "fcp_modules_registers_api_tax_calendar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Default: today",
+            "in": "query",
+            "name": "today",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default: today",
+              "title": "Today"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxCalendarOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ],
+        "summary": "Tax Calendar",
+        "tags": [
+          "registers"
         ]
       }
     },

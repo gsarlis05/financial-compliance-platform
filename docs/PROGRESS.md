@@ -9,6 +9,25 @@ consolidation every new PR targets `main`.
 
 ## Status (updated 2026-12-01)
 
+**M9-6: tax calendar fed from computations** (2026-12-09, #319; ADR-0091;
+[guide](user-guide/tax-calendar.md)):
+- **Due-date rules as data:** a rule is entered only with a source's URL and locator, and appears
+  in the rule registry (`DUE_DATES`). No VAT or payroll rule is entered: no official or
+  professional source could be read from the development environment (gov.cy 403; the firms'
+  hosts do not resolve). Those dates show as **not known** with the reason, or as the date the
+  owner entered on the VAT return. Corporate tax dates come from the corporate tax rule sets.
+- **Items:** derived on read, one per due date per computation:
+  - the VAT return of each period, and the payment of each finalised return;
+  - contributions and PAYE of each posted pay run;
+  - corporate tax instalments and final payment, with the amount from the latest published
+    projection.
+
+  Items are filed or paid from the filing, the matching posted payment, or a corporate tax payment
+  marked paid by hand. Manual tax payments stay.
+- **Reminders:** `TAX_DUE` alerts within 7 days and once overdue, reusing the M8 alerts and
+  emails, with no amounts.
+- **Screen:** **Reports → Tax calendar**, in English and Greek.
+
 **M9-5: "Rules revised since" flags** (2026-12-08, #318; ADR-0090;
 [guide](user-guide/rules-and-sources.md)):
 - **Flags:** a finalised or filed VAT return, or a posted pay run, is flagged when rules covering
