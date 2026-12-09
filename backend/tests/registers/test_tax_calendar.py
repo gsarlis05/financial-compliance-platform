@@ -123,7 +123,8 @@ def test_vat_items_from_returns(v: dict[str, Any], boss: Any, monkeypatch: Any) 
     assert by_key(calendar(c, base))["VAT_PAYMENT:2026-01-01"]["status"] == "OPEN"
     wrong = post(v, "2026-04-25", ("2120", "140", "0", SETTLE), ("1300", "0", "140", None))
     assert by_key(calendar(c, base))["VAT_PAYMENT:2026-01-01"]["status"] == "PAID"
-    undone = entry_act(v, wrong, "reverse", body={"reason": "Demo: entered in error", "reversal_date": "2026-04-26"})
+    why = {"reason": "Demo: entered in error", "reversal_date": "2026-04-26"}
+    undone = entry_act(v, wrong, "reverse", body=why)
     assert undone.status_code == 201, undone.content
     assert entry_act(v, undone.json()["id"], "post").status_code == 200
     assert by_key(calendar(c, base))["VAT_PAYMENT:2026-01-01"]["status"] == "OPEN"
@@ -150,12 +151,15 @@ def test_payroll_items_from_posted_runs(staff: dict[str, Any], make_user: Any,
     si, paye = items[f"PAYROLL_SI:{run['id']}"], items[f"PAYROLL_PAYE:{run['id']}"]
     assert (paye["amount"], paye["status"], paye["basis"]) == ("164.63", "OPEN", "UNKNOWN")
     assert si["label"] == "Contributions of pay run 01/2026"
-    assert si["amount"] is not None and si["status"] == "OPEN"
+    assert si["amount"] is not None
+    assert si["status"] == "OPEN"
     # Who may not read payroll does not see its items.
     viewer = join(c, staff["ws"]["slug"], make_user("ro@example.test"), api_client, "read_only")
     assert not [i for i in calendar(viewer, base)["items"] if i["subject_type"] == "pay_run"]
-    made = c.post_json(f"{base}/payroll/runs/{run['id']}/payments", {
-        "kind": "PAYE", "bank_account_id": staff["bank"]["id"], "paid_on": "2026-02-10"})
+    made = c.post_json(
+        f"{base}/payroll/runs/{run['id']}/payments",
+        {"kind": "PAYE", "bank_account_id": staff["bank"]["id"], "paid_on": "2026-02-10"},
+    )
     assert made.status_code in (200, 201), made.content
     payment = next(p for p in made.json()["payments"] if p["kind"] == "PAYE")
     assert by_key(calendar(c, base))[f"PAYROLL_PAYE:{run['id']}"]["status"] == "OPEN"  # a draft
@@ -170,7 +174,8 @@ def test_corporate_tax_items_and_manual_items(v: dict[str, Any]) -> None:
     first = items["CIT_INSTALMENT:2026:1"]
     assert (first["due_date"], first["basis"], first["rule"]["id"]) == (
         "2026-07-31", "RULE", "CY:CIT:2026")  # fmt: skip
-    assert first["rule"]["sources"] and first["amount"] is None
+    assert first["rule"]["sources"]
+    assert first["amount"] is None
     assert items["CIT_INSTALMENT:2026:2"]["due_date"] == "2026-12-31"
     assert items["CIT_FINAL:2026:0"]["due_date"] == "2027-08-01"
     assert items["CIT_FINAL:2025:0"]["rule"]["id"] == "CY:CIT:2020"
@@ -208,7 +213,9 @@ def test_reminders_reuse_the_alerts_without_amounts(v: dict[str, Any], boss: Any
     overdue = Alert.objects.get(kind="TAX_DUE", state="OVERDUE",
                                 title__startswith="VAT payment")  # fmt: skip
     assert (overdue.title, overdue.severity) == (
-        "VAT payment, 01/01/2026 to 31/03/2026: overdue since 11/05/2026", "CRITICAL")
+        "VAT payment, 01/01/2026 to 31/03/2026: overdue since 11/05/2026",
+        "CRITICAL",
+    )
     assert "140" not in overdue.title + overdue.detail
     emails = list(AlertEmail.objects.all())
     assert emails
