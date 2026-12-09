@@ -95,7 +95,8 @@ def test_adjustments_need_a_reason_evidence_and_approval(v: dict[str, Any], boss
     finalised = act(v, rid, "finalise", boss).json()
     assert boxes(finalised)["5"] == "130.00"
     set_context(tenant_id=UUID(v["ws"]["id"]))
-    events = [e.action for e in AuditEvent.objects.filter(action__startswith="tax.vat.adj")]
+    logged = AuditEvent.objects.filter(action__startswith="tax.vat.adj").order_by("seq")
+    events = [e.action for e in logged]
     assert events == ["tax.vat.adjustment_proposed", "tax.vat.adjustment_approved",
                       "tax.vat.adjustment_proposed", "tax.vat.adjustment_rejected"]  # fmt: skip
 

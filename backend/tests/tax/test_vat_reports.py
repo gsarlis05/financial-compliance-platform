@@ -249,7 +249,8 @@ def _settle_file_and_correct(v: dict[str, Any], report: dict[str, Any], boss: An
     assert next(p for p in listed if p["start"] == Q1)["report"]["version"] == 2
 
     set_context(tenant_id=UUID(v["ws"]["id"]))
-    actions = [e.action for e in AuditEvent.objects.filter(action__startswith="tax.vat.")]
+    logged = AuditEvent.objects.filter(action__startswith="tax.vat.").order_by("seq")
+    actions = [e.action for e in logged]
     for action in ("tax.vat.periods_set", "tax.vat.report_generated", "tax.vat.report_reviewed",
                    "tax.vat.report_finalised", "tax.vat.settlement_prepared",
                    "tax.vat.report_filed", "tax.vat.report_superseded"):  # fmt: skip

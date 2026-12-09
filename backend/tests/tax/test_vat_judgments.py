@@ -123,7 +123,8 @@ def test_an_unmapped_line_waits_for_an_approved_judgment(
     assert v["client"].get(url, {"format": "pdf"}).status_code == 200
 
     set_context(tenant_id=UUID(v["ws"]["id"]))
-    events = [e.action for e in AuditEvent.objects.filter(action__startswith="tax.judgment.")]
+    logged = AuditEvent.objects.filter(action__startswith="tax.judgment.").order_by("seq")
+    events = [e.action for e in logged]
     assert events == ["tax.judgment.prepared", "tax.judgment.approved"]
 
 

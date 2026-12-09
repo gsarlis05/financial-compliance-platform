@@ -143,7 +143,8 @@ def test_recording_checking_and_no_double_claim(imp: dict[str, Any]) -> None:
     assert [e["kind"] for e in again["snapshot"]["exceptions"]] == ["UNSUPPORTED"]
 
     set_context(tenant_id=UUID(imp["ws"]["id"]))
-    actions = [e.action for e in AuditEvent.objects.filter(action__startswith="tax.vat.import")]
+    logged = AuditEvent.objects.filter(action__startswith="tax.vat.import").order_by("seq")
+    actions = [e.action for e in logged]
     assert actions == ["tax.vat.import_recorded", "tax.vat.import_voided",
                        "tax.vat.import_recorded"]  # fmt: skip
 
