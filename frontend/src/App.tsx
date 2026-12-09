@@ -20,6 +20,7 @@ import { PersonalPlanPage } from "./pages/PersonalPlan";
 import { PortfolioPage } from "./pages/Portfolio";
 import { EngagementsPage } from "./pages/Engagements";
 import { VatPage } from "./pages/Vat";
+import { TaxCalendarPage } from "./pages/TaxCalendar";
 import { VatJudgmentsPage } from "./pages/VatJudgments";
 import { WorkspaceDataPage } from "./pages/WorkspaceData";
 import { FixedAssetsPage } from "./pages/FixedAssets";
@@ -171,6 +172,10 @@ const router = createBrowserRouter([
       {
         path: "w/:slug/e/:entityId/vat-judgments",
         element: <VatJudgmentsPage />,
+      },
+      {
+        path: "w/:slug/e/:entityId/tax-calendar",
+        element: <TaxCalendarPage />,
       },
       { path: "w/:slug/e/:entityId/integrity", element: <IntegrityPage /> },
       { path: "w/:slug/e/:entityId/engagements", element: <EngagementsPage /> },

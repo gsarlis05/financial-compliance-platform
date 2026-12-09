@@ -8,6 +8,9 @@
 - **Budget year to date:** a budget line is unfavourable year to date (costs above budget, income
   below it) by at least the variance thresholds in the budget settings (default €1,000 and 10%).
 - **Budget trend:** a budget line was unfavourable in each of the last 3 months.
+- **Tax due:** an item of the [tax calendar](tax-calendar.md) falls due within 7 days (a warning)
+  or is overdue (critical), until it is filed or paid. Opening the tax calendar checks them. The
+  title names the obligation and the date, never an amount.
 
 An alert is raised when something **changes**. While the condition stays the same, it is not
 raised again. If a goal goes back on track and later falls behind again, a new alert is raised.
