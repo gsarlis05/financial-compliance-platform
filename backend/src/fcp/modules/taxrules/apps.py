@@ -12,6 +12,7 @@ class TaxRulesConfig(AppConfig):
         from fcp.core.db.reference import register_seeder  # noqa: PLC0415
         from fcp.modules.rules.api import register_cases, register_rules  # noqa: PLC0415
 
+        from .due_dates import due_date_versions  # noqa: PLC0415
         from .models import TaxRuleSet  # noqa: PLC0415
         from .registry import corporate_tax_versions, payroll_versions  # noqa: PLC0415
         from .seed import seed_rules  # noqa: PLC0415
@@ -28,6 +29,12 @@ class TaxRulesConfig(AppConfig):
             "Payroll contributions and PAYE",
             "Εισφορές μισθοδοσίας και ΠΑΥΕ",
             payroll_versions,
+        )
+        register_rules(
+            "DUE_DATES",
+            "Tax due dates",
+            "Ημερομηνίες λήξης φόρων",
+            due_date_versions,
         )
         cases = resources.files(__package__).joinpath("data", "cases")
         register_cases("CORPORATE_INCOME_TAX", cases.joinpath("corporate_tax"))

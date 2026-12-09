@@ -36,6 +36,7 @@ class Alert(TenantOwned):
         GOAL_BREACH = "GOAL_BREACH"  # a goal's threshold is breached, in actuals or forecast
         BUDGET_OVERRUN = "BUDGET_OVERRUN"  # year to date, beyond the variance thresholds
         BUDGET_TREND = "BUDGET_TREND"  # 3 consecutive unfavourable months
+        TAX_DUE = "TAX_DUE"  # a tax calendar item due within a week, or overdue (M9-6)
 
     class Severity(models.TextChoices):
         WARNING = "WARNING"
@@ -49,7 +50,7 @@ class Alert(TenantOwned):
     severity = models.CharField(max_length=8, choices=Severity.choices)
     title = models.CharField(max_length=200)
     detail = models.CharField(max_length=500)
-    subject_type = models.CharField(max_length=20)  # goal | budget
+    subject_type = models.CharField(max_length=20)  # goal | budget | tax_due
     subject_id = models.UUIDField()
     period = models.DateField(null=True, blank=True)
     source_run_id = models.UUIDField(null=True, blank=True)  # the calculation run behind it
@@ -74,7 +75,13 @@ class Alert(TenantOwned):
             ),
             models.CheckConstraint(
                 condition=models.Q(
-                    kind__in=["GOAL_STATUS", "GOAL_BREACH", "BUDGET_OVERRUN", "BUDGET_TREND"]
+                    kind__in=[
+                        "GOAL_STATUS",
+                        "GOAL_BREACH",
+                        "BUDGET_OVERRUN",
+                        "BUDGET_TREND",
+                        "TAX_DUE",
+                    ]
                 ),
                 name="dashboards_alert_kind",
             ),

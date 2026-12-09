@@ -33,7 +33,7 @@ class AlertOut(Schema):
     severity: str
     title: str
     detail: str
-    subject_type: str = Field(description="goal or budget")
+    subject_type: str = Field(description="goal, budget or tax_due")
     subject_id: UUID
     period: date | None
     source_run_id: UUID | None = Field(description="The calculation run behind it, if any")
@@ -99,6 +99,20 @@ def check_budgets(request: HttpRequest, slug: str, entity_id: UUID,
     ``budget.read``; otherwise nothing is checked). Goal alerts come with each evaluation."""
     ctx = workspace_ctx(request, slug, entity_id)
     return AlertCheckOut(raised=service.check_budgets(ctx, entity_id, payload.month))
+
+
+class TaxDueCheckIn(Schema):
+    today: date | None = Field(None, description="Default: today")
+
+
+@router.post(f"{BASE}/alerts/check-tax-due", response=AlertCheckOut)
+@requires("planning.read")
+def check_tax_due(request: HttpRequest, slug: str, entity_id: UUID,
+                  payload: TaxDueCheckIn) -> AlertCheckOut:  # fmt: skip
+    """Check the tax calendar items you may see: an alert when one falls due within a week and
+    when it is overdue, until it is filed or paid. Items without a known date are skipped."""
+    ctx = workspace_ctx(request, slug, entity_id)
+    return AlertCheckOut(raised=service.check_tax_due(ctx, entity_id, payload.today))
 
 
 class AcknowledgeIn(Schema):

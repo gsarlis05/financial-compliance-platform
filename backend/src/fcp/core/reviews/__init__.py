@@ -34,6 +34,10 @@ def payroll(jurisdiction: str) -> str:
     return f"{jurisdiction}:PAYROLL"
 
 
+def due_dates(jurisdiction: str) -> str:
+    return f"{jurisdiction}:DUE_DATES"
+
+
 @dataclass(frozen=True)
 class Review:
     subject: str

@@ -19,6 +19,7 @@ from fcp.modules.tenancy.api import get_entity, workspace_ctx
 
 from . import corrections
 from .corrections import Correction, Kind, add, all_for, in_force, latest_by_target
+from .due_dates import DueRule, Unknown, due_rule
 from .payroll_rules import (
     Band,
     Contribution,
@@ -34,12 +35,15 @@ __all__ = [
     "Band",
     "Contribution",
     "Correction",
+    "DueRule",
     "Instalment",
     "Kind",
     "PayrollRules",
     "TaxRules",
+    "Unknown",
     "add_correction",
     "all_for",
+    "due_rule",
     "in_force",
     "latest_by_target",
     "payroll_rule_sets",
