@@ -72,7 +72,9 @@ class RuleVersionOut(Schema):
     effective_to: date | None
     content_hash: str = Field(description="SHA-256 of the definition's canonical JSON")
     review_status: str = Field(description="PENDING, OWNER_CHECKED or PROFESSIONALLY_VERIFIED")
-    review_note: str
+    review_note: str = Field(description="The review status in English words, for exports")
+    review_on: date | None = Field(default=None, description="Date of the check, if checked")
+    review_by: str = Field(default="", description="Who checked, if checked")
     verified_here: bool = Field(description="From this workspace's own verification record")
     citations: list[RuleCitationOut]
     gaps: list[str] = Field(description="NO_SOURCE, NO_LOCATOR")
@@ -117,6 +119,7 @@ def registry(request: HttpRequest, slug: str, entity_id: UUID) -> RuleRegistryOu
             pack_title_el=services.title(v.pack, "el"), version=v.version,
             effective_from=v.effective_from, effective_to=v.effective_to,
             content_hash=v.content_hash, review_status=state.status, review_note=state.label,
+            review_on=state.on, review_by=state.by,
             verified_here=state.workspace,
             citations=[RuleCitationOut(source=c["source"], title=library[c["source"]].title,
                                    locator=c["locator"], note=c.get("note", ""))

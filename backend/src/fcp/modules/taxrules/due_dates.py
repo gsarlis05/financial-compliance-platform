@@ -65,6 +65,7 @@ class Unknown:
 
     obligation: str
     reason: str
+    reason_el: str = ""  # the reason in Greek, for the Greek screen
 
 
 def _rule(jurisdiction: str, r: dict[str, Any]) -> DueRule:
@@ -95,7 +96,8 @@ def parse(data: dict[str, Any]) -> tuple[tuple[DueRule, ...], dict[str, Unknown]
         for b in rules:
             if a.id < b.id and a.obligation == b.obligation and _overlap(a, b):
                 raise ValueError(f"{a.id} and {b.id} overlap")
-    unknown = {u["obligation"]: Unknown(u["obligation"], u["reason"]) for u in data["unknown"]}
+    unknown = {u["obligation"]: Unknown(u["obligation"], u["reason"], u.get("reason_el", ""))
+               for u in data["unknown"]}  # fmt: skip
     for o in OBLIGATIONS:
         if o not in unknown and not any(r.obligation == o for r in rules):
             raise ValueError(f"{jurisdiction}: {o} has neither a rule nor a reason")
@@ -126,7 +128,9 @@ def due_rule(jurisdiction: str, obligation: str, period_end: date) -> DueRule | 
     if obligation in unknown:
         return unknown[obligation]
     return Unknown(obligation, f"No due-date rule for {jurisdiction} covers a period ending on "
-                               f"{period_end:%d/%m/%Y}.")  # fmt: skip
+                               f"{period_end:%d/%m/%Y}.",
+                   f"Κανένας κανόνας ημερομηνίας λήξης για {jurisdiction} δεν καλύπτει περίοδο που "  # noqa: RUF001
+                   f"λήγει στις {period_end:%d/%m/%Y}.")  # fmt: skip
 
 
 def due_date_versions() -> list[RuleVersion]:

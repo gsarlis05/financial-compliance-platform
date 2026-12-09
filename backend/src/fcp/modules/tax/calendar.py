@@ -80,10 +80,10 @@ def _due(jurisdiction: str, obligation: str, report: VatReport | None,
     if isinstance(found, DueRule):
         return {"due_date": found.due(end), "basis": "RULE", "rule": found.as_ref(),
                 "unknown_reason": ""}  # fmt: skip
+    why = {"unknown_reason": found.reason, "unknown_reason_el": found.reason_el}
     if report is not None and report.due_date:
-        return {"due_date": report.due_date, "basis": "ENTERED", "rule": None,
-                "unknown_reason": found.reason}  # fmt: skip
-    return {"due_date": None, "basis": "UNKNOWN", "rule": None, "unknown_reason": found.reason}
+        return {"due_date": report.due_date, "basis": "ENTERED", "rule": None, **why}
+    return {"due_date": None, "basis": "UNKNOWN", "rule": None, **why}
 
 
 def items(ctx: WorkspaceContext, entity_id: UUID, today: date) -> list[DueItem]:
@@ -105,28 +105,35 @@ def items(ctx: WorkspaceContext, entity_id: UUID, today: date) -> list[DueItem]:
     for row in sorted(rows, key=lambda x: x["start"]):
         start, end = row["start"], row["end"]
         report = reports.get(start)
-        period = period_label(start, end)
+        period, period_el = period_label(start, end), period_label(start, end, "el")
         base: dict[str, Any] = {"period_start": start, "period_end": end, "nature": "COMMITTED",
                                 "audience": READ}  # fmt: skip
         if report is None:
             out.append(DueItem(
                 key=f"VAT_RETURN:{start}", obligation="VAT_RETURN", label=f"VAT return, {period}",
+                label_el=f"Δήλωση ΦΠΑ, {period_el}",
                 **_due(entity.jurisdiction, "VAT_RETURN", row["report"], end), amount=None,
                 subject_type="vat_period", subject_id=start.isoformat(), subject_label=period,
-                status="OPEN",
+                subject_label_el=period_el, status="OPEN",
                 notes=("Not yet finalised." if row["report"] else "Not yet prepared.",),
+                notes_el=("Δεν έχει ακόμη οριστικοποιηθεί." if row["report"]
+                          else "Δεν έχει ακόμη ετοιμαστεί.",),
                 **base,
             ))  # fmt: skip
             continue
+        version = report.version
         subject: dict[str, Any] = {"subject_type": "vat_report", "subject_id": str(report.id),
-                   "subject_label": f"VAT return {period}, version {report.version}"}  # fmt: skip
-        notes = (("An amended version is being prepared.",)
-                 if report.status == VatReport.Status.SUPERSEDED else ())  # fmt: skip
+                   "subject_label": f"VAT return {period}, version {version}",
+                   "subject_label_el": f"Δήλωση ΦΠΑ {period_el}, έκδοση {version}"}  # fmt: skip
+        amending = report.status == VatReport.Status.SUPERSEDED
+        notes = ("An amended version is being prepared.",) if amending else ()
+        notes_el = ("Ετοιμάζεται τροποποιημένη έκδοση.",) if amending else ()
         out.append(DueItem(
             key=f"VAT_RETURN:{start}", obligation="VAT_RETURN", label=f"VAT return, {period}",
+            label_el=f"Δήλωση ΦΠΑ, {period_el}",
             **_due(entity.jurisdiction, "VAT_RETURN", report, end), amount=None,
             status="DONE" if report.filed_on else "OPEN", done_on=report.filed_on,
-            notes=notes, **subject, **base,
+            notes=notes, notes_el=notes_el, **subject, **base,
         ))  # fmt: skip
         final = final_return(report)
         if final is None:
@@ -134,10 +141,11 @@ def items(ctx: WorkspaceContext, entity_id: UUID, today: date) -> list[DueItem]:
         box5 = next(Decimal(b["amount"]) for b in final["boxes"] if b["box"] == "5")
         payable = box5 if box5 > 0 else Decimal(0)
         status: DueStatus = "OPEN"
-        done_on, ref, more = None, "", list(notes)
+        done_on, ref, more, more_el = None, "", list(notes), list(notes_el)
         if payable == 0:
             status = "NOTHING_DUE"
             more.append("Refundable: nothing to pay." if box5 < 0 else "Nil return.")
+            more_el.append("Επιστρεπτέο: τίποτα για πληρωμή." if box5 < 0 else "Μηδενική δήλωση.")  # noqa: RUF001
         else:
             match = next((p for p in paid if p.on > end and p.amount == payable), None)
             if match is not None:
@@ -145,10 +153,14 @@ def items(ctx: WorkspaceContext, entity_id: UUID, today: date) -> list[DueItem]:
                 status, done_on, ref = "PAID", match.on, match.ref
             elif not matching:
                 more.append("Payments are matched for users who may read the ledger.")
+                more_el.append("Οι πληρωμές αντιστοιχίζονται για χρήστες που μπορούν να διαβάσουν "  # noqa: RUF001
+                               "το καθολικό.")  # fmt: skip
         out.append(DueItem(
             key=f"VAT_PAYMENT:{start}", obligation="VAT_PAYMENT", label=f"VAT payment, {period}",
+            label_el=f"Πληρωμή ΦΠΑ, {period_el}",
             **_due(entity.jurisdiction, "VAT_PAYMENT", report, end), amount=payable,
             status=status, done_on=done_on, payment_ref=ref, notes=tuple(more),
+            notes_el=tuple(more_el),
             **subject, **base,
         ))  # fmt: skip
     return out

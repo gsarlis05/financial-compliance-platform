@@ -21,8 +21,8 @@ from .models import PayRunPayment
 from .runs import RunView, runs
 from .services import READ
 
-KINDS = (("PAYROLL_SI", PayRunPayment.Kind.CONTRIBUTIONS, "Contributions"),
-         ("PAYROLL_PAYE", PayRunPayment.Kind.PAYE, "PAYE"))  # fmt: skip
+KINDS = (("PAYROLL_SI", PayRunPayment.Kind.CONTRIBUTIONS, "Contributions", "Εισφορές"),
+         ("PAYROLL_PAYE", PayRunPayment.Kind.PAYE, "PAYE", "ΠΑΥΕ"))  # fmt: skip
 
 
 def _amount(view: RunView, kind: str) -> Decimal:
@@ -43,7 +43,7 @@ def items(ctx: WorkspaceContext, entity_id: UUID, today: date) -> list[DueItem]:
         start = view.run.month
         end = month_end(start)
         month = f"{start:%m/%Y}"
-        for obligation, kind, what in KINDS:
+        for obligation, kind, what, what_el in KINDS:
             amount = _amount(view, kind)
             rule = due_rule(entity.jurisdiction, obligation, end)
             known = isinstance(rule, DueRule)
@@ -53,14 +53,18 @@ def items(ctx: WorkspaceContext, entity_id: UUID, today: date) -> list[DueItem]:
             out.append(DueItem(
                 key=f"{obligation}:{view.run.id}", obligation=obligation,
                 label=f"{what} of pay run {month}", period_start=start, period_end=end,
+                label_el=f"{what_el} της μισθοδοσίας {month}",
                 due_date=rule.due(end) if isinstance(rule, DueRule) else None,
                 basis="RULE" if known else "UNKNOWN",
                 rule=rule.as_ref() if isinstance(rule, DueRule) else None,
                 unknown_reason="" if isinstance(rule, DueRule) else rule.reason,
+                unknown_reason_el="" if isinstance(rule, DueRule) else rule.reason_el,
                 amount=amount, nature="COMMITTED", subject_type="pay_run",
-                subject_id=str(view.run.id), subject_label=f"Pay run {month}", status=status,
+                subject_id=str(view.run.id), subject_label=f"Pay run {month}",
+                subject_label_el=f"Μισθοδοσία {month}", status=status,
                 done_on=paid.payment.paid_on if paid and status == "PAID" else None,
                 payment_ref=paid.entry_ref if paid and status == "PAID" else "",
                 audience=READ, notes=(f"Covers {period_label(start, end)}.",),
+                notes_el=(f"Καλύπτει {period_label(start, end, 'el')}.",),
             ))  # fmt: skip
     return out

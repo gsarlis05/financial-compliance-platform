@@ -6902,6 +6902,12 @@
             "title": "Label",
             "type": "string"
           },
+          "label_el": {
+            "default": "",
+            "description": "The label in Greek (empty: the English applies)",
+            "title": "Label El",
+            "type": "string"
+          },
           "nature": {
             "enum": [
               "COMMITTED",
@@ -6915,6 +6921,13 @@
               "type": "string"
             },
             "title": "Notes",
+            "type": "array"
+          },
+          "notes_el": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes El",
             "type": "array"
           },
           "obligation": {
@@ -6966,12 +6979,22 @@
             "title": "Subject Label",
             "type": "string"
           },
+          "subject_label_el": {
+            "default": "",
+            "title": "Subject Label El",
+            "type": "string"
+          },
           "subject_type": {
             "title": "Subject Type",
             "type": "string"
           },
           "unknown_reason": {
             "title": "Unknown Reason",
+            "type": "string"
+          },
+          "unknown_reason_el": {
+            "default": "",
+            "title": "Unknown Reason El",
             "type": "string"
           }
         },
@@ -19965,9 +19988,29 @@
             "title": "Pack Title El",
             "type": "string"
           },
+          "review_by": {
+            "default": "",
+            "description": "Who checked, if checked",
+            "title": "Review By",
+            "type": "string"
+          },
           "review_note": {
+            "description": "The review status in English words, for exports",
             "title": "Review Note",
             "type": "string"
+          },
+          "review_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the check, if checked",
+            "title": "Review On"
           },
           "review_status": {
             "description": "PENDING, OWNER_CHECKED or PROFESSIONALLY_VERIFIED",

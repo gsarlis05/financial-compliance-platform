@@ -49,6 +49,11 @@ class DueItem:
     payment_ref: str = ""  # the posted entry that paid it
     audience: str = ""  # the permission needed to see it
     notes: tuple[str, ...] = field(default=())
+    # The same texts in Greek, for the Greek screen (empty: the English applies).
+    label_el: str = ""
+    unknown_reason_el: str = ""
+    subject_label_el: str = ""
+    notes_el: tuple[str, ...] = field(default=())
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -60,7 +65,9 @@ class DueItem:
             "nature": self.nature, "subject_type": self.subject_type,
             "subject_id": self.subject_id, "subject_label": self.subject_label,
             "status": self.status, "done_on": self.done_on, "payment_ref": self.payment_ref,
-            "notes": list(self.notes),
+            "notes": list(self.notes), "label_el": self.label_el,
+            "unknown_reason_el": self.unknown_reason_el,
+            "subject_label_el": self.subject_label_el, "notes_el": list(self.notes_el),
         }  # fmt: skip
 
 
@@ -81,5 +88,6 @@ def due_items(ctx: WorkspaceContext, entity_id: UUID, today: date) -> list[DueIt
                                         i.key))  # fmt: skip
 
 
-def period_label(start: date, end: date) -> str:
-    return f"{start:%d/%m/%Y} to {end:%d/%m/%Y}"
+def period_label(start: date, end: date, language: str = "en") -> str:
+    between = "έως" if language == "el" else "to"
+    return f"{start:%d/%m/%Y} {between} {end:%d/%m/%Y}"

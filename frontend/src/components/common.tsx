@@ -105,3 +105,26 @@ export function Page({
     </section>
   );
 }
+
+// A table wider than the screen scrolls inside this region. It is labelled and reachable by
+// keyboard, so a table of text alone can still be scrolled without a mouse (axe:
+// scrollable-region-focusable).
+export function ScrollRegion({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  const { t } = useI18n();
+  return (
+    <div
+      className="table-scroll"
+      role="region"
+      aria-label={t("common.tableRegion").replace("{name}", label)}
+      tabIndex={0}
+    >
+      {children}
+    </div>
+  );
+}

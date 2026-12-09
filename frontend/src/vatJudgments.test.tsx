@@ -186,3 +186,41 @@ describe("VAT judgments", () => {
     expect(await form.findByRole("status")).toHaveTextContent("J-3 prepared");
   });
 });
+
+describe("VAT judgments in Greek", () => {
+  it("lists the judgments in Greek and stays axe clean", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          respond(url.includes("/vat-box-rules") ? boxRules : list),
+        ),
+      ),
+    );
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider locale="el">
+          <MemoryRouter initialEntries={["/w/ws/e/e1/vat-judgments"]}>
+            <Routes>
+              <Route
+                path="/w/:slug/e/:entityId/vat-judgments"
+                element={<VatJudgmentsPage />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Κρίσεις ΦΠΑ" }),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole("heading", { name: /^J-2 · / }),
+    ).toBeVisible();
+    expect(screen.queryByText(/professional review recommended/)).toBeNull();
+    const results = await axe.run(container, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+});

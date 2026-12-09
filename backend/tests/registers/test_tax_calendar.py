@@ -3,12 +3,17 @@ computation, generated again without change; the source of each due-date rule, o
 date is not known; paid when the matching payment is posted; manual items stay; reminders through
 the alerts, with no amounts. Synthetic data only."""
 
-from datetime import date
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from django.core.management import call_command
 
+from fcp.core.errors import NotFoundError
 from fcp.modules.dashboards.models import Alert, AlertEmail
+from fcp.modules.projections import calendar as cit_calendar
 from fcp.modules.taxrules import due_dates
 from fcp.modules.taxrules.api import DueRule, Unknown, due_rule
 
@@ -100,8 +105,14 @@ def test_vat_items_from_returns(v: dict[str, Any], boss: Any, monkeypatch: Any) 
     assert "No readable source" in ret["unknown_reason"]
     assert (pay["amount"], pay["status"], pay["subject_id"]) == ("140.00", "OPEN", rid)
     assert pay["subject_label"] == "VAT return 01/01/2026 to 31/03/2026, version 1"
+    # The Greek screen has every text in Greek.
+    assert (pay["label_el"], pay["subject_label_el"]) == (
+        "Πληρωμή ΦΠΑ, 01/01/2026 έως 31/03/2026",
+        "Δήλωση ΦΠΑ 01/01/2026 έως 31/03/2026, έκδοση 1")  # fmt: skip
+    assert ret["unknown_reason_el"].startswith("Δεν υπάρχει ακόμη πηγή")
     # The current quarter is not yet prepared: listed so it is not missed.
     assert items["VAT_RETURN:2026-04-01"]["notes"] == ["Not yet prepared."]
+    assert items["VAT_RETURN:2026-04-01"]["notes_el"] == ["Δεν έχει ακόμη ετοιμαστεί."]
     assert calendar(c, base) == cal  # generated again: the same items (idempotent)
 
     # The date the owner entered is used, labelled as entered.
@@ -151,6 +162,10 @@ def test_payroll_items_from_posted_runs(staff: dict[str, Any], make_user: Any,
     si, paye = items[f"PAYROLL_SI:{run['id']}"], items[f"PAYROLL_PAYE:{run['id']}"]
     assert (paye["amount"], paye["status"], paye["basis"]) == ("164.63", "OPEN", "UNKNOWN")
     assert si["label"] == "Contributions of pay run 01/2026"
+    assert (si["label_el"], si["subject_label_el"], si["notes_el"]) == (
+        "Εισφορές της μισθοδοσίας 01/2026", "Μισθοδοσία 01/2026",
+        ["Καλύπτει 01/01/2026 έως 31/01/2026."])  # fmt: skip
+    assert paye["unknown_reason_el"]
     assert si["amount"] is not None
     assert si["status"] == "OPEN"
     # Who may not read payroll does not see its items.
@@ -225,3 +240,41 @@ def test_reminders_reuse_the_alerts_without_amounts(v: dict[str, Any], boss: Any
     assert c.post_json(url, {"today": "2026-05-14"}).json()["raised"] == 0
     listed = c.get(f"{base}/alerts").json()
     assert any(a["kind"] == "TAX_DUE" for a in listed)
+
+
+def test_corporate_tax_amount_from_the_projection_and_no_rules(
+    v: dict[str, Any], monkeypatch: Any
+) -> None:
+    """The amount is the tax paid in the month by the projection covering it; a year without a
+    corporate tax rule set has no items (the projection itself is stubbed: synthetic)."""
+    c, base = v["client"], v["base"]
+    run = SimpleNamespace(id="00000000-0000-0000-0000-000000000001",
+                          created_at=datetime(2026, 4, 30, 9, 0, tzinfo=UTC))  # fmt: skip
+    monkeypatch.setattr(cit_calendar, "covering", lambda *_: run)
+    paid = {"CF.TAX_PAID": {date(2026, 7, 1): Decimal("-500.00")}}
+    monkeypatch.setattr(cit_calendar, "forecast_values", lambda _run: paid)
+    items = by_key(calendar(c, base, "2026-05-01"))
+    first = items["CIT_INSTALMENT:2026:1"]
+    assert (first["amount"], first["subject_type"], first["subject_label"]) == (
+        "500.00", "projection", "Projection of 30/04/2026")  # fmt: skip
+    assert first["notes"] == ["Mark the payment paid under tax payments entered by hand."]
+    assert (first["label_el"], first["subject_label_el"]) == (
+        "Εταιρικός φόρος 2026, προσωρινή δόση 1", "Προβολή της 30/04/2026")  # fmt: skip
+    assert len(first["notes_el"]) == 1
+    second = items["CIT_INSTALMENT:2026:2"]
+    assert second["amount"] is None  # no tax paid that month
+    assert second["notes"][0] == "The projection has no tax payment in this month."
+
+    def no_rules(*_: Any, **__: Any) -> Any:
+        raise NotFoundError("Demo: no corporate tax rules")
+
+    monkeypatch.setattr(cit_calendar, "rules_for", no_rules)
+    left = calendar(c, base, "2026-05-01")["items"]
+    assert not [i for i in left if i["obligation"].startswith("CIT_")]
+
+
+def test_the_rule_cases_command(capsys: Any) -> None:
+    call_command("run_rule_cases")
+    out = capsys.readouterr().out
+    assert "PASSED" in out
+    assert out.rstrip().endswith("rule cases, all as expected.")

@@ -25,6 +25,8 @@ export interface RuleVersion {
   content_hash: string;
   review_status: ReviewStatus;
   review_note: string;
+  review_on?: string | null;
+  review_by?: string;
   verified_here: boolean;
   citations: RuleCitation[];
   gaps: VersionGap[];

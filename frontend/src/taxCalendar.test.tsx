@@ -65,7 +65,11 @@ const calendar = {
       payment_ref: "Demo receipt",
       notes: ["Publish a projection to see the amount."],
     }),
-    item({}),
+    item({
+      label_el: "Πληρωμή ΦΠΑ, 01/01/2026 έως 31/03/2026",
+      unknown_reason_el: "Δεν υπάρχει ακόμη πηγή (Demo).",
+      subject_label_el: "Δήλωση ΦΠΑ 01/01/2026 έως 31/03/2026, έκδοση 1",
+    }),
   ],
   manual: [
     {
@@ -129,6 +133,54 @@ describe("Tax calendar", () => {
     await waitFor(() =>
       expect(posted).toEqual(["/api/w/ws/entities/e1/alerts/check-tax-due"]),
     );
+    const results = await axe.run(container, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+});
+
+describe("Tax calendar in Greek", () => {
+  it("shows the items in Greek and stays axe clean", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init: RequestInit) =>
+        Promise.resolve(
+          respond((init.method ?? "GET") === "POST" ? { raised: 0 } : calendar),
+        ),
+      ),
+    );
+    document.cookie = "__Host-fcp_csrftoken=test";
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider locale="el">
+          <MemoryRouter initialEntries={["/w/ws/e/e1/tax-calendar"]}>
+            <Routes>
+              <Route
+                path="/w/:slug/e/:entityId/tax-calendar"
+                element={<TaxCalendarPage />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Φορολογικό ημερολόγιο",
+      }),
+    ).toBeVisible();
+    const table = await screen.findByRole("table");
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(table).not.toHaveTextContent("Not known");
+    const vat = within(table).getAllByRole("row")[2] as HTMLElement;
+    expect(vat).toHaveTextContent("Πληρωμή ΦΠΑ, 01/01/2026 έως 31/03/2026");
+    expect(vat).toHaveTextContent("Δεν υπάρχει ακόμη πηγή (Demo).");
+    expect(vat).toHaveTextContent(
+      "Δήλωση ΦΠΑ 01/01/2026 έως 31/03/2026, έκδοση 1",
+    );
+    expect(vat).not.toHaveTextContent("VAT payment");
     const results = await axe.run(container, {
       rules: { "color-contrast": { enabled: false } },
     });
