@@ -85,6 +85,12 @@ off the year's income before the tax bands, so PAYE is lower from the next run. 
 allowed and its limit is for you to check: the app records what you enter and does not decide
 it.
 
+### Rules revised since the run was prepared
+A posted run keeps the payroll rules it was prepared with. If a new version of the payroll rules
+covering its month is recorded afterwards, the run shows **Rules revised since this was
+prepared**, with the version, the date it applies from and its source. The run's figures never
+change. Check with your adviser whether a correction is needed.
+
 ## Payments
 Once the run's entry is posted, open the run. **Contributions** (employee and employer, except
 the provident fund), **Provident fund** (when anyone in the run has one) and **PAYE** are each

@@ -219,6 +219,19 @@ earlier version's approved adjustments are carried over for approval again. When
 is finalised, the earlier one is marked superseded. File the correction following the Tax
 Department's procedure for corrections, with your adviser.
 
+### Rules revised since this was prepared
+A finalised or filed return keeps the rules it was prepared with. It shows **Rules revised since
+this was prepared** when, after it was prepared:
+- a box rule correction applies to its period;
+- a correction of the rate, treatment or category of a VAT code it used applies to its period;
+- a new version of the box rules, or a new version of a VAT code it used with another rate,
+  covers its period.
+
+The notice lists each change, the date it applies from, when it was recorded and its source. The
+return's figures never change. Decide with your adviser whether a new version (an amendment) is
+needed. The same list, for every return and pay run of the company, is under **Setup → Rules and
+sources**.
+
 ## What is still to come
 
 Rates, codes and box rules show that they have not yet been checked by a Cyprus tax

@@ -21,10 +21,11 @@ from fcp.core.export import book as export_book
 from fcp.core.export.book import Lang
 from fcp.modules.audit_log.api import record as audit
 from fcp.modules.ledger.api import BookOut, book_out
+from fcp.modules.rules.api import RuleRevisionOut, revision_out
 from fcp.modules.taxrules.api import PayrollRules
 from fcp.modules.tenancy.api import WorkspaceContext, workspace_ctx
 
-from . import delivery, payslips, reports, runs, services, yearend
+from . import delivery, payslips, reports, revisions, runs, services, yearend
 from .calc import Pay, Payslip, days_employed, income_tax, month_salary
 from .models import Employee, PayRunLine
 from .runs import LineRequest, RunPreview, RunView
@@ -473,6 +474,10 @@ class PayRunOut(Schema):
     totals: PayRunTotals
     lines: list[PayRunLineOut]
     payments: list[PayRunPaymentOut]
+    revised_since: list[RuleRevisionOut] = Field(
+        description="Payroll rules recorded after the run was prepared that cover its month "
+        "(M9-5); the run's figures never change"
+    )
 
 
 def _m(value: Decimal) -> str:
@@ -548,6 +553,7 @@ def _run_out(v: RunView) -> PayRunOut:
                              entry_status=p.entry_status, entry_ref=p.entry_ref, live=p.live,
                              employee_id=p.payment.employee_id, covers=sorted(p.covers))
                   for p in v.payments],
+        revised_since=[revision_out(f) for f in revisions.for_run(v)],
     )  # fmt: skip
 
 

@@ -416,6 +416,21 @@ export const en = {
   "jd.line.NET_PURCHASE": "net purchase",
   "vat.judgments": "Judgments relied on",
   "vat.judgmentsNone": "No judgment relied on.",
+  "rv.title": "Rules revised since this was prepared.",
+  "rv.help":
+    "Its figures have not changed. Check whether an amendment is needed.",
+  "rv.correction": "Correction",
+  "rv.version": "New rule version",
+  "rv.from": "from",
+  "rv.recorded": "recorded",
+  "rv.source": "source",
+  "rv.list": "Rules revised since",
+  "rv.listHelp":
+    "Finalised or filed VAT returns and posted pay runs whose rules were corrected or replaced, for their period, after they were prepared. Their figures never change: prepare an amendment if one is needed.",
+  "rv.none":
+    "No finished return or pay run has had its rules revised since it was prepared.",
+  "rv.item": "Return or run",
+  "rv.change": "Change",
   "rs.title": "Rules and sources",
   "rs.intro":
     "Every set of rules the platform uses for this company's country, with the documents they come from and who has checked them. Each version has a fingerprint (hash) of its content: a computation that used it can be checked against it, and a version never changes; a change is a new version. Nothing missing is filled in: gaps are shown.",
@@ -3318,6 +3333,20 @@ export const el: Record<MessageKey, string> = {
   "jd.line.NET_PURCHASE": "καθαρή αγορά",
   "vat.judgments": "Κρίσεις στις οποίες βασίστηκε",
   "vat.judgmentsNone": "Δεν βασίστηκε σε καμία κρίση.",
+  "rv.title": "Οι κανόνες αναθεωρήθηκαν μετά την ετοιμασία.",
+  "rv.help": "Τα ποσά δεν άλλαξαν. Ελέγξτε αν χρειάζεται τροποποίηση.",
+  "rv.correction": "Διόρθωση",
+  "rv.version": "Νέα έκδοση κανόνων",
+  "rv.from": "από",
+  "rv.recorded": "καταχωρίστηκε",
+  "rv.source": "πηγή",
+  "rv.list": "Αναθεωρήσεις κανόνων",
+  "rv.listHelp":
+    "Οριστικοποιημένες ή υποβληθείσες δηλώσεις ΦΠΑ και καταχωρημένες μισθοδοσίες των οποίων οι κανόνες διορθώθηκαν ή αντικαταστάθηκαν, για την περίοδό τους, μετά την ετοιμασία τους. Τα ποσά τους δεν αλλάζουν ποτέ: ετοιμάστε τροποποίηση αν χρειάζεται.",
+  "rv.none":
+    "Καμία ολοκληρωμένη δήλωση ή μισθοδοσία δεν είχε αναθεώρηση κανόνων μετά την ετοιμασία της.",
+  "rv.item": "Δήλωση ή μισθοδοσία",
+  "rv.change": "Αλλαγή",
   "rs.title": "Κανόνες και πηγές",
   "rs.intro":
     "Κάθε σύνολο κανόνων που χρησιμοποιεί η πλατφόρμα για τη χώρα αυτής της εταιρείας, με τα έγγραφα από τα οποία προέρχονται και ποιος τα έχει ελέγξει. Κάθε έκδοση έχει αποτύπωμα (hash) του περιεχομένου της: ένας υπολογισμός που τη χρησιμοποίησε μπορεί να ελεγχθεί με αυτό, και μια έκδοση δεν αλλάζει ποτέ· μια αλλαγή είναι νέα έκδοση. Τίποτα που λείπει δεν συμπληρώνεται: τα κενά εμφανίζονται.",

@@ -5,6 +5,7 @@
 import { type SyntheticEvent, useState } from "react";
 import {
   type RuleCase,
+  type RuleRevision,
   type RuleSource,
   type RuleVersion,
   type Verification,
@@ -12,6 +13,7 @@ import {
 } from "../api/rulesRegistry";
 import { Loading, Page, ProblemMessage } from "../components/common";
 import { dayMonthYear } from "../components/ReviewNote";
+import { changeText } from "../components/RevisedSince";
 import { useI18n } from "../i18n/I18n";
 import type { MessageKey } from "../i18n/messages";
 
@@ -396,9 +398,42 @@ function VerificationForm({ versions }: { versions: RuleVersion[] }) {
   );
 }
 
+function Revisions({ list }: { list: RuleRevision[] }) {
+  const { t } = useI18n();
+  return (
+    <section className="card stack" aria-labelledby="rs-revisions">
+      <h2 id="rs-revisions">{t("rv.list")}</h2>
+      <p className="muted">{t("rv.listHelp")}</p>
+      {list.length === 0 ? (
+        <p>{t("rv.none")}</p>
+      ) : (
+        <div className="table-scroll">
+          <table>
+            <caption className="visually-hidden">{t("rv.list")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t("rv.item")}</th>
+                <th scope="col">{t("rv.change")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((f) => (
+                <tr key={`${f.subject_id}-${f.changed_at}-${f.what}`}>
+                  <td>{f.label}</td>
+                  <td>{changeText(t, f)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function RulesSourcesPage() {
   const { t } = useI18n();
-  const { registry, verifications, cases } = useRuleRegistry();
+  const { registry, verifications, cases, revisions } = useRuleRegistry();
   return (
     <Page title={t("rs.title")}>
       <p>{t("rs.intro")}</p>
@@ -413,6 +448,11 @@ export function RulesSourcesPage() {
             <ProblemMessage error={cases.error} />
           ) : (
             cases.data && <Cases list={cases.data} />
+          )}
+          {revisions.error ? (
+            <ProblemMessage error={revisions.error} />
+          ) : (
+            revisions.data && <Revisions list={revisions.data} />
           )}
           <Sources sources={registry.data.sources} />
           <section className="card stack" aria-labelledby="rs-verifications">

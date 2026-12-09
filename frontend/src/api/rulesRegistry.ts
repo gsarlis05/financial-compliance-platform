@@ -80,6 +80,22 @@ export type VerificationInput = Omit<
   "id" | "recorded_by" | "recorded_at"
 >;
 
+// "Rules revised since this was prepared" (M9-5, #318): a finished computation whose rules were
+// corrected or replaced, for its period, after it was prepared. Its figures never change.
+export interface RuleRevision {
+  subject: "VAT_RETURN" | "PAY_RUN";
+  subject_id: string;
+  label: string;
+  period_start: string;
+  period_end: string;
+  prepared_at: string;
+  change: "CORRECTION" | "NEW_VERSION";
+  what: string;
+  effective_from: string | null;
+  source: string;
+  changed_at: string;
+}
+
 export function useRuleRegistry() {
   const { base, entityId } = useScope();
   const client = useQueryClient();
@@ -96,6 +112,10 @@ export function useRuleRegistry() {
     queryKey: ["rules", entityId, "cases"],
     queryFn: () => api<RuleCase[]>(`${base}/rules/cases`),
   });
+  const revisions = useQuery({
+    queryKey: ["rules", entityId, "revisions"],
+    queryFn: () => api<RuleRevision[]>(`${base}/rules/revisions`),
+  });
   const record = useMutation({
     mutationFn: (body: VerificationInput) =>
       api<Verification>(`${base}/rules/verifications`, {
@@ -105,5 +125,5 @@ export function useRuleRegistry() {
     onSuccess: () =>
       client.invalidateQueries({ queryKey: ["rules", entityId] }),
   });
-  return { registry, verifications, cases, record };
+  return { registry, verifications, cases, revisions, record };
 }

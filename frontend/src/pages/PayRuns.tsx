@@ -21,6 +21,7 @@ import { useI18n } from "../i18n/I18n";
 import type { MessageKey } from "../i18n/messages";
 import { formatAmount, sum } from "../money";
 import { PayslipEmails } from "./PayslipEmails";
+import { RevisedSince } from "../components/RevisedSince";
 
 const KINDS: PaymentKind[] = ["NET", "CONTRIBUTIONS", "PROVIDENT", "PAYE"];
 
@@ -413,6 +414,7 @@ function RunView({ run }: { run: PayRun }) {
           {t("pay.runEnded")}
         </p>
       ) : null}
+      <RevisedSince flags={run.revised_since} />
       <div className="table-scroll">
         <table className="dense" aria-label={t("pay.runLines")}>
           <thead>
