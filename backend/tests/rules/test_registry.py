@@ -49,6 +49,8 @@ def test_every_rule_set_in_use_is_registered_with_its_hash(books: dict[str, Any]
         assert v["content_hash"] == Stored.objects.get(id=key).content_hash
         assert len(v["content_hash"]) == 64
         assert v["review_status"] in ("PENDING", "OWNER_CHECKED")  # nobody has verified them
+        # Screens word the status themselves, in English or Greek, from its date and checker.
+        assert (v["review_on"] is None) == (v["review_status"] == "PENDING")
         assert v["verified_here"] is False
     # Each stored hash is the hash of the stored definition.
     for row in Stored.objects.all():
@@ -171,6 +173,10 @@ def test_a_professional_verification_applies_to_this_workspace_only(
     pay = versions["CY.PAYROLL/CY:PAY:2026"]
     assert (pay["review_status"], pay["verified_here"]) == ("PROFESSIONALLY_VERIFIED", True)
     assert "Demo Adviser" in pay["review_note"]
+    assert (pay["review_on"], pay["review_by"]) == (
+        "2026-12-01",
+        "Demo Adviser (Synthetic register no. 0000)",
+    )
     # Versions it does not name are not verified by it.
     assert versions["CY.PAYROLL/CY:PAY:2025"]["verified_here"] is False
     event = AuditEvent.objects.get(action="rules.verification.recorded")

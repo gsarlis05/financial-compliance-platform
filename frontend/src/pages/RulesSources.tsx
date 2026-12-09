@@ -11,13 +11,37 @@ import {
   type Verification,
   useRuleRegistry,
 } from "../api/rulesRegistry";
-import { Loading, Page, ProblemMessage } from "../components/common";
+import {
+  Loading,
+  Page,
+  ProblemMessage,
+  ScrollRegion,
+} from "../components/common";
 import { dayMonthYear } from "../components/ReviewNote";
 import { changeText } from "../components/RevisedSince";
 import { useI18n } from "../i18n/I18n";
 import type { MessageKey } from "../i18n/messages";
 
 const today = () => new Date().toISOString().slice(0, 10);
+
+/** The review status in the viewer's language (the API's note is English, for exports). */
+function reviewText(v: RuleVersion, t: (key: MessageKey) => string): string {
+  if (v.review_status === "PENDING") {
+    return t("rs.reviewPending");
+  }
+  if (!v.review_on) {
+    return v.review_status === "PROFESSIONALLY_VERIFIED"
+      ? `${t("rs.verified")}.`
+      : v.review_note;
+  }
+  const on = dayMonthYear(v.review_on);
+  if (v.review_status === "OWNER_CHECKED") {
+    return t("rs.reviewOwner").replace("{on}", on);
+  }
+  return t("rs.reviewProfessional")
+    .replace("{by}", v.review_by ?? "")
+    .replace("{on}", on);
+}
 
 function inForce(v: RuleVersion, open: string): string {
   const from = v.effective_from ? dayMonthYear(v.effective_from) : "…";
@@ -41,7 +65,7 @@ function Versions({ versions }: { versions: RuleVersion[] }) {
             : first.pack_title
           : pack;
         return (
-          <div key={pack} className="table-scroll">
+          <ScrollRegion key={pack} label={`${title} (${pack})`}>
             <table className="dense">
               <caption>
                 {title} ({pack})
@@ -62,7 +86,7 @@ function Versions({ versions }: { versions: RuleVersion[] }) {
                     <th scope="row">{v.version}</th>
                     <td>{inForce(v, t("rs.open"))}</td>
                     <td>
-                      {v.review_note}
+                      {reviewText(v, t)}
                       {v.verified_here ? ` ${t("rs.here")}` : ""}
                     </td>
                     <td>
@@ -94,7 +118,7 @@ function Versions({ versions }: { versions: RuleVersion[] }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         );
       })}
     </section>
@@ -131,7 +155,7 @@ function Cases({ list }: { list: RuleCase[] }) {
     <section className="card stack" aria-labelledby="rs-cases">
       <h2 id="rs-cases">{t("rs.casesTitle")}</h2>
       <p className="muted">{t("rs.casesHint")}</p>
-      <div className="table-scroll">
+      <ScrollRegion label={t("rs.casesTitle")}>
         <table className="dense">
           <caption className="visually-hidden">{t("rs.casesTitle")}</caption>
           <thead>
@@ -173,7 +197,7 @@ function Cases({ list }: { list: RuleCase[] }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
     </section>
   );
 }
@@ -407,7 +431,7 @@ function Revisions({ list }: { list: RuleRevision[] }) {
       {list.length === 0 ? (
         <p>{t("rv.none")}</p>
       ) : (
-        <div className="table-scroll">
+        <ScrollRegion label={t("rv.list")}>
           <table>
             <caption className="visually-hidden">{t("rv.list")}</caption>
             <thead>
@@ -425,7 +449,7 @@ function Revisions({ list }: { list: RuleRevision[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
     </section>
   );

@@ -29,6 +29,8 @@ class Status:
     status: reviews.Status
     label: str
     workspace: bool  # True: from this workspace's own verification record
+    on: date | None = None  # the date of the check, for screens that word it themselves
+    by: str = ""  # who checked: for a professional, the name and qualification
 
 
 def gaps_of_source(s: RuleSource) -> list[str]:
@@ -61,13 +63,14 @@ def latest_verifications(ctx: WorkspaceContext) -> dict[str, ProfessionalVerific
 def status(v: RuleVersion, mine: dict[str, ProfessionalVerification]) -> Status:
     record = mine.get(v.pack)
     if record and record.outcome == record.Outcome.VERIFIED and v.version in record.versions:
+        who = f"{record.professional} ({record.qualification})"
         return Status("PROFESSIONALLY_VERIFIED",
-                      f"Verified by {record.professional} ({record.qualification}) on "
-                      f"{record.verified_on:%d/%m/%Y} for this workspace.", True)  # fmt: skip
+                      f"Verified by {who} on {record.verified_on:%d/%m/%Y} for this workspace.",
+                      True, record.verified_on, who)  # fmt: skip
     if v.verified:
         return Status("PROFESSIONALLY_VERIFIED", "Verified by a professional.", False)
     found = reviews.review(v.review_subject)
-    return Status(found.status, found.label(), False)
+    return Status(found.status, found.label(), False, found.on, found.by)
 
 
 def versions(ctx: WorkspaceContext, entity_id: UUID) -> list[RuleVersion]:

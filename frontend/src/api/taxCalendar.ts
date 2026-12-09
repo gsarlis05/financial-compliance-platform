@@ -36,6 +36,11 @@ export interface DueItem {
   done_on: string | null;
   payment_ref: string;
   notes: string[];
+  // The same texts in Greek; empty when only the English exists.
+  label_el?: string;
+  unknown_reason_el?: string;
+  subject_label_el?: string;
+  notes_el?: string[];
 }
 
 export interface ManualTaxPayment {

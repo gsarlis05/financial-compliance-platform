@@ -801,6 +801,10 @@ class DueItemOut(Schema):
     done_on: date | None
     payment_ref: str
     notes: list[str]
+    label_el: str = Field("", description="The label in Greek (empty: the English applies)")
+    unknown_reason_el: str = ""
+    subject_label_el: str = ""
+    notes_el: list[str] = Field(default_factory=list)
 
 
 class TaxCalendarQuery(Schema):

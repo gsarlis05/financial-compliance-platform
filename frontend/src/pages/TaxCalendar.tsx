@@ -16,8 +16,19 @@ import { useI18n } from "../i18n/I18n";
 import type { MessageKey } from "../i18n/messages";
 import { formatAmount } from "../money";
 
+/** The item's texts in the screen's language: the Greek ones where the server gives them. */
+function texts(i: DueItem, locale: string) {
+  const el = locale === "el";
+  return {
+    label: (el && i.label_el) || i.label,
+    notes: el && i.notes_el?.length ? i.notes_el : i.notes,
+    subject: (el && i.subject_label_el) || i.subject_label,
+    reason: (el && i.unknown_reason_el) || i.unknown_reason,
+  };
+}
+
 function Basis({ item }: { item: DueItem }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   if (item.basis === "RULE" && item.rule) {
     return (
       <div className="stack">
@@ -41,10 +52,10 @@ function Basis({ item }: { item: DueItem }) {
     );
   }
   return (
-    <div className="stack">
-      <span>{t(`tc.basis.${item.basis}` as MessageKey)}</span>
+    <div>
+      <div>{t(`tc.basis.${item.basis}` as MessageKey)}</div>
       {item.unknown_reason && (
-        <span className="muted">{item.unknown_reason}</span>
+        <div className="muted">{texts(item, locale).reason}</div>
       )}
     </div>
   );
@@ -74,8 +85,8 @@ function Items({ items }: { items: DueItem[] }) {
                 {i.due_date ? dayMonthYear(i.due_date) : t("tc.dateUnknown")}
               </td>
               <td>
-                {i.label}
-                {i.notes.map((n) => (
+                {texts(i, locale).label}
+                {texts(i, locale).notes.map((n) => (
                   <div key={n} className="muted">
                     {n}
                   </div>
@@ -92,7 +103,7 @@ function Items({ items }: { items: DueItem[] }) {
                 {i.done_on && ` ${dayMonthYear(i.done_on)}`}
                 {i.payment_ref && ` · ${i.payment_ref}`}
               </td>
-              <td>{i.subject_label}</td>
+              <td>{texts(i, locale).subject}</td>
               <td>
                 <Basis item={i} />
               </td>

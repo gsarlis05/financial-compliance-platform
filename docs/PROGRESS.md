@@ -7,7 +7,26 @@ The single place to see where implementation stands. It is updated with every PR
 depends on a chat session. Until 2026-11-16 branches were stacked (each PR targeted the previous one); since the
 consolidation every new PR targets `main`.
 
-## Status (updated 2026-12-01)
+## Status (updated 2026-12-09)
+
+**M9-7: screens, live checks and the Milestone 9 report** (2026-12-09, #320;
+[report](milestone-9-report.md)):
+- **Live checks:** Rules and sources, VAT judgments, Tax calendar, VAT and Payroll, in English and
+  Greek at 1280 px and 390 px, on the demo company: no horizontal scroll, axe clean, no errors.
+- **Fixes they found:**
+  - Greek payroll tabs wrap at phone width;
+  - scrolling tables are labelled, keyboard-focusable regions;
+  - the review status is worded in Greek on the Greek screen (the registry API adds `review_on` and
+    `review_by`);
+  - the calendar's items, notes and reasons are given in Greek too (`label_el`, `notes_el`,
+    `subject_label_el`, `unknown_reason_el`), and "No sourced rule" sits on its own line.
+- **Tests:** the M9 screens are tested with axe in Greek as well as English.
+- **Report:** every gap for the owner:
+  - M9-3 is blocked on the VAT guide (#316), so no official example is encoded (AC-R4 not met);
+  - VAT and payroll due dates are not known;
+  - no professional verifier yet;
+  - corporate tax payments are matched by hand;
+  - reminders are checked when the calendar is opened, not on a schedule.
 
 **M9-6: tax calendar fed from computations** (2026-12-09, #319; ADR-0091;
 [guide](user-guide/tax-calendar.md)):

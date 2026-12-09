@@ -5,19 +5,23 @@
   "unknown": [
     {
       "obligation": "VAT_RETURN",
-      "reason": "No readable source yet. The Tax Department's VAT guide (www.gov.cy) refuses automated downloads (HTTP 403) and the professional summaries tried (PwC, KPMG, Andersen, Rödl & Partner, IBCCS, Avalara) are not reachable from the development environment (2026-12-08). Enter the due date on the VAT return, or add the rule with its source."
+      "reason": "No readable source yet. The Tax Department's VAT guide (www.gov.cy) refuses automated downloads (HTTP 403) and the professional summaries tried (PwC, KPMG, Andersen, Rödl & Partner, IBCCS, Avalara) are not reachable from the development environment (2026-12-08). Enter the due date on the VAT return, or add the rule with its source.",
+      "reason_el": "Δεν υπάρχει ακόμη πηγή που να διαβάζεται. Ο οδηγός ΦΠΑ του Τμήματος Φορολογίας (www.gov.cy) αρνείται τις αυτόματες λήψεις (HTTP 403) και οι επαγγελματικές περιλήψεις που δοκιμάστηκαν (PwC, KPMG, Andersen, Rödl & Partner, IBCCS, Avalara) δεν είναι προσβάσιμες από το περιβάλλον ανάπτυξης (2026-12-08). Καταχωρήστε την ημερομηνία λήξης στη δήλωση ΦΠΑ ή προσθέστε τον κανόνα με την πηγή του."
     },
     {
       "obligation": "VAT_PAYMENT",
-      "reason": "No readable source yet. The Tax Department's VAT guide (www.gov.cy) refuses automated downloads (HTTP 403) and the professional summaries tried (PwC, KPMG, Andersen, Rödl & Partner, IBCCS, Avalara) are not reachable from the development environment (2026-12-08). Enter the due date on the VAT return, or add the rule with its source."
+      "reason": "No readable source yet. The Tax Department's VAT guide (www.gov.cy) refuses automated downloads (HTTP 403) and the professional summaries tried (PwC, KPMG, Andersen, Rödl & Partner, IBCCS, Avalara) are not reachable from the development environment (2026-12-08). Enter the due date on the VAT return, or add the rule with its source.",
+      "reason_el": "Δεν υπάρχει ακόμη πηγή που να διαβάζεται. Ο οδηγός ΦΠΑ του Τμήματος Φορολογίας (www.gov.cy) αρνείται τις αυτόματες λήψεις (HTTP 403) και οι επαγγελματικές περιλήψεις που δοκιμάστηκαν (PwC, KPMG, Andersen, Rödl & Partner, IBCCS, Avalara) δεν είναι προσβάσιμες από το περιβάλλον ανάπτυξης (2026-12-08). Καταχωρήστε την ημερομηνία λήξης στη δήλωση ΦΠΑ ή προσθέστε τον κανόνα με την πηγή του."
     },
     {
       "obligation": "PAYROLL_SI",
-      "reason": "No readable source yet. The Social Insurance Services pages (www.gov.cy) refuse automated downloads (HTTP 403) and the professional summaries tried (PwC, Andersen, IBCCS) are not reachable from the development environment (2026-12-08). Add the rule with its source."
+      "reason": "No readable source yet. The Social Insurance Services pages (www.gov.cy) refuse automated downloads (HTTP 403) and the professional summaries tried (PwC, Andersen, IBCCS) are not reachable from the development environment (2026-12-08). Add the rule with its source.",
+      "reason_el": "Δεν υπάρχει ακόμη πηγή που να διαβάζεται. Οι σελίδες των Υπηρεσιών Κοινωνικών Ασφαλίσεων (www.gov.cy) αρνούνται τις αυτόματες λήψεις (HTTP 403) και οι επαγγελματικές περιλήψεις που δοκιμάστηκαν (PwC, Andersen, IBCCS) δεν είναι προσβάσιμες από το περιβάλλον ανάπτυξης (2026-12-08). Προσθέστε τον κανόνα με την πηγή του."
     },
     {
       "obligation": "PAYROLL_PAYE",
-      "reason": "No readable source yet. The Tax Department's pages (www.gov.cy) refuse automated downloads (HTTP 403) and the professional summaries tried (PwC, Andersen, IBCCS) are not reachable from the development environment (2026-12-08). Add the rule with its source."
+      "reason": "No readable source yet. The Tax Department's pages (www.gov.cy) refuse automated downloads (HTTP 403) and the professional summaries tried (PwC, Andersen, IBCCS) are not reachable from the development environment (2026-12-08). Add the rule with its source.",
+      "reason_el": "Δεν υπάρχει ακόμη πηγή που να διαβάζεται. Οι σελίδες του Τμήματος Φορολογίας (www.gov.cy) αρνούνται τις αυτόματες λήψεις (HTTP 403) και οι επαγγελματικές περιλήψεις που δοκιμάστηκαν (PwC, Andersen, IBCCS) δεν είναι προσβάσιμες από το περιβάλλον ανάπτυξης (2026-12-08). Προσθέστε τον κανόνα με την πηγή του."
     }
   ]
 }

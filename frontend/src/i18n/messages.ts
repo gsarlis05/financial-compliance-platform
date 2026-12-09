@@ -450,6 +450,11 @@ export const en = {
   "rv.recorded": "recorded",
   "rv.source": "source",
   "rv.list": "Rules revised since",
+  "common.tableRegion": "Table: {name}",
+  "rs.reviewPending": "Pending verification.",
+  "rs.reviewOwner":
+    "Checked by the owner on {on} (not a professional verification).",
+  "rs.reviewProfessional": "Verified by {by} on {on}.",
   "rv.listHelp":
     "Finalised or filed VAT returns and posted pay runs whose rules were corrected or replaced, for their period, after they were prepared. Their figures never change: prepare an amendment if one is needed.",
   "rv.none":
@@ -3391,6 +3396,11 @@ export const el: Record<MessageKey, string> = {
   "rv.recorded": "καταχωρίστηκε",
   "rv.source": "πηγή",
   "rv.list": "Αναθεωρήσεις κανόνων",
+  "common.tableRegion": "Πίνακας: {name}",
+  "rs.reviewPending": "Εκκρεμεί επαλήθευση.",
+  "rs.reviewOwner":
+    "Ελέγχθηκε από τον ιδιοκτήτη στις {on} (όχι επαγγελματική επαλήθευση).",
+  "rs.reviewProfessional": "Επαληθεύτηκε από {by} στις {on}.",
   "rv.listHelp":
     "Οριστικοποιημένες ή υποβληθείσες δηλώσεις ΦΠΑ και καταχωρημένες μισθοδοσίες των οποίων οι κανόνες διορθώθηκαν ή αντικαταστάθηκαν, για την περίοδό τους, μετά την ετοιμασία τους. Τα ποσά τους δεν αλλάζουν ποτέ: ετοιμάστε τροποποίηση αν χρειάζεται.",
   "rv.none":

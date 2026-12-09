@@ -32,6 +32,8 @@ const version = (over: Record<string, unknown>) => ({
   review_status: "OWNER_CHECKED",
   review_note:
     "Checked by the owner on 01/12/2026 (not a professional verification).",
+  review_on: "2026-12-01",
+  review_by: "Owner",
   verified_here: false,
   citations: [
     {
@@ -217,5 +219,52 @@ describe("Rules and sources", () => {
         reference: "",
       },
     });
+  });
+});
+
+describe("Rules and sources in Greek", () => {
+  it("words the review status in Greek and stays axe clean", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          respond(
+            /\/rules\/(verifications|revisions|cases)$/.test(url)
+              ? []
+              : registry,
+          ),
+        ),
+      ),
+    );
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider locale="el">
+          <MemoryRouter initialEntries={["/w/ws/e/e1/rules"]}>
+            <Routes>
+              <Route
+                path="/w/:slug/e/:entityId/rules"
+                element={<RulesSourcesPage />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    const payroll = await screen.findByRole("table", {
+      name: "Εισφορές μισθοδοσίας και ΠΑΥΕ (CY.PAYROLL)",
+    });
+    expect(payroll).toHaveTextContent(
+      "Ελέγχθηκε από τον ιδιοκτήτη στις 01/12/2026 (όχι επαγγελματική επαλήθευση).",
+    );
+    expect(payroll).not.toHaveTextContent("Checked by the owner");
+    expect(
+      screen.getByRole("region", {
+        name: "Πίνακας: Εισφορές μισθοδοσίας και ΠΑΥΕ (CY.PAYROLL)",
+      }),
+    ).toHaveAttribute("tabindex", "0");
+    const results = await axe.run(container, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 });
