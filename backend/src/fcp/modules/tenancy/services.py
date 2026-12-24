@@ -112,6 +112,7 @@ def create_workspace(
     kind: str,
     entity_name: str | None = None,
     entity_type: str | None = None,
+    registration_no: str = "",
 ) -> WorkspaceContext:
     """Create a workspace with the creator as owner. PERSONAL workspaces get their single
     household entity automatically; BUSINESS workspaces need their first legal entity."""
@@ -153,6 +154,7 @@ def create_workspace(
             tenant=tenant,
             legal_name=entity_name,
             entity_type=entity_type or LegalEntity.EntityType.COMPANY,
+            registration_no=registration_no,
             created_by=user,
         )
     if entity is not None:

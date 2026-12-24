@@ -317,8 +317,13 @@ export function usePayRuns() {
 export function usePayRunMutations() {
   const { base, entityId } = useScope();
   const client = useQueryClient();
+  // A pay run and its payments prepare journal entries, so the lists of entries change too.
   const refresh = () =>
-    client.invalidateQueries({ queryKey: ["payroll", entityId] });
+    Promise.all(
+      ["payroll", "entries"].map((key) =>
+        client.invalidateQueries({ queryKey: [key, entityId] }),
+      ),
+    );
   return {
     preview: useMutation({
       mutationFn: (body: RunAsk) =>

@@ -52,6 +52,9 @@ def set_multi_currency(ctx: WorkspaceContext, entity: LegalEntity, enabled: bool
         entity.save(update_fields=["multi_currency_enabled"])
 
 
+# Used by the Invoicing & Payroll app (fcp.invoicepay), which sets a company up in one step.
+open_workspace = services.create_workspace
+set_one_person_enabled = one_person.set_enabled
 on_workspace_export = lifecycle.on_export
 on_workspace_purge = lifecycle.on_purge
 
@@ -69,11 +72,13 @@ __all__ = [
     "get_entity",
     "on_workspace_export",
     "on_workspace_purge",
+    "open_workspace",
     "permitted_entities",
     "require_feature",
     "router",
     "self_approval_allowed",
     "set_multi_currency",
+    "set_one_person_enabled",
     "workspace_ctx",
 ]
 

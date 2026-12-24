@@ -5,6 +5,8 @@ export
 .PHONY: help install dev-env dev dev-down dev-reset migrate run-backend run-frontend \
 	services synthetic iac-check restore-drill e2e-login e2e-ui e2e-walkthrough demo images container-smoke openapi openapi-check review-list ops-checks validation test lint backend-test frontend-test backend-lint frontend-lint security prove-gates
 
+.PHONY: invoicepay-migrate invoicepay-backend invoicepay-frontend invoicepay-test invoicepay-install
+
 help:
 	@echo "make dev           start local services (creates .env, installs deps, migrates)"
 	@echo "make run-backend   Django dev server on http://localhost:8000"
@@ -18,6 +20,9 @@ help:
 	@echo "make synthetic     generate synthetic business + household datasets into var/"
 	@echo "make local-install EMAIL=you@example.com   version 1 on your computer (also local-start,"
 	@echo "                   local-stop, local-backup, local-restore FILE=..., local-upgrade)"
+	@echo "make invoicepay-install EMAIL=you@example.com   the Invoicing & Payroll app on your computer"
+	@echo "make invoicepay-migrate | invoicepay-backend | invoicepay-frontend | invoicepay-test"
+	@echo "                   develop that app (http://localhost:5174; docs/adr/0092)"
 	@echo "make test | lint | security | prove-gates"
 	@echo "make dev-down      stop services (data kept); make dev-reset deletes local data"
 
@@ -156,3 +161,18 @@ ops-checks:
 	cd backend && DB_ROLE=owner uv run python manage.py audit_verify
 	cd backend && DB_ROLE=owner uv run python manage.py ledger_integrity_check
 	cd backend && DB_ROLE=owner uv run python manage.py actuals_verify
+
+# The Invoicing & Payroll app (ADR-0092). Its database is created beside the platform's.
+INVOICEPAY_DEV = DJANGO_SETTINGS_MODULE=fcp.invoicepay.settings.dev
+invoicepay-migrate:
+	printf '%s\n' "SELECT 'CREATE DATABASE fcp_invoicepay OWNER fcp_owner' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'fcp_invoicepay') \gexec" \
+		| docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d postgres'
+	cd backend && $(INVOICEPAY_DEV) DB_ROLE=owner uv run python manage.py migrate --noinput
+invoicepay-backend:
+	cd backend && $(INVOICEPAY_DEV) uv run python manage.py runserver 127.0.0.1:8001
+invoicepay-frontend:
+	cd frontend && pnpm dev:invoicepay
+invoicepay-test:
+	cd backend && DJANGO_SETTINGS_MODULE=fcp.invoicepay.settings.test uv run pytest tests_invoicepay
+invoicepay-install:
+	scripts/local/invoicepay.sh install --email $(EMAIL)

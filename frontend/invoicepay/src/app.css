@@ -1,0 +1,241 @@
+/* Invoicing & Payroll: its colours, and a layout for thumbs on a phone and a menu bar on a
+   laptop. The tables, forms and badges of the shared screens come from the platform's styles. */
+:root {
+  --primary: #0f5f73;
+  --topbar-bg: #0f4c5c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #6cc4d8;
+    --topbar-bg: #0a2f39;
+  }
+}
+.ip-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  padding-top: calc(0.5rem + env(safe-area-inset-top));
+  background: var(--topbar-bg);
+  color: #fff;
+}
+.ip-top form {
+  margin: 0;
+}
+.ip-top .link-button {
+  color: #fff;
+}
+.ip-top select {
+  min-width: 0;
+}
+.ip-brand {
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-decoration: none;
+  margin-inline-end: auto;
+}
+.ip-company {
+  max-width: 16rem;
+}
+.ip-menu {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.ip-menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.7rem 0.9rem;
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+.ip-menu a.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  font-weight: 600;
+}
+.ip-menu svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ip-list {
+  list-style: none;
+  margin: 0.75rem 0 1.25rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.ip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.8rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+}
+a.ip-row {
+  text-decoration: none;
+}
+.ip-row p {
+  margin: 0.15rem 0 0;
+}
+.ip-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ip-invoice > :first-child {
+  flex: 1 1 16rem;
+}
+.ip-owed {
+  display: grid;
+  text-align: end;
+}
+.ip-owed strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.ip-late {
+  color: var(--danger);
+  font-weight: 600;
+}
+.ip-form {
+  display: grid;
+  gap: 0.8rem;
+  max-width: 32rem;
+}
+.ip-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+.ip-inline {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  max-width: none;
+  width: 100%;
+  align-items: start;
+}
+.ip-inline > .problem,
+.ip-inline > .ip-row-actions {
+  grid-column: 1 / -1;
+}
+.ip-shell .card {
+  padding: 1rem;
+  margin-block: 0.75rem;
+}
+.ip-shell td :is(a, button) {
+  white-space: nowrap;
+}
+.ip-tiles .tile-value {
+  font-size: 1.4rem;
+}
+
+@media (max-width: 700px) {
+  /* 16px stops iOS from zooming into a field; 44px is a comfortable touch target. */
+  .ip-shell input:not([type="checkbox"], [type="radio"]),
+  .ip-shell select,
+  .ip-shell textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .ip-shell button,
+  .ip-shell .button {
+    min-height: 44px;
+  }
+  .ip-shell .button {
+    display: inline-flex;
+    align-items: center;
+  }
+  /* An invoice's lines: each line a stack of labelled fields instead of a wide table. */
+  .invoice-editor .lines,
+  .invoice-editor .lines :is(tbody, tfoot, tr, th, td) {
+    display: block;
+    text-align: start;
+  }
+  .invoice-editor .lines thead,
+  .invoice-editor .lines td:empty {
+    display: none;
+  }
+  .invoice-editor .lines :is(tr, td, th) {
+    border: 0;
+    padding: 0.25rem 0;
+  }
+  .invoice-editor .lines tr {
+    border-bottom: 1px solid var(--border);
+    padding-block: 0.6rem;
+  }
+  .invoice-editor .lines td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.875rem;
+  }
+  .invoice-editor .lines td.amount[data-label],
+  .invoice-editor .lines td.amount.strong {
+    display: flex;
+    justify-content: space-between;
+  }
+  .invoice-editor .lines td.amount.strong {
+    justify-content: flex-end;
+  }
+  .invoice-editor .lines input.qty {
+    width: 100%;
+  }
+  .ip-top {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+  .with-menu .ip-brand {
+    display: none;
+  }
+  .ip-company {
+    flex: 1;
+  }
+  .with-menu main {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  .ip-menu {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    gap: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    border-top: 1px solid var(--border);
+    border-bottom: 0;
+  }
+  .ip-menu a {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.45rem 0.1rem;
+    font-size: 0.75rem;
+    border-bottom: 0;
+    border-top: 3px solid transparent;
+  }
+  .ip-menu a.active {
+    border-top-color: var(--primary);
+  }
+  .ip-menu span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ip-tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+}

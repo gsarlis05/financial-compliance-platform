@@ -480,7 +480,7 @@ function InvoiceEditor({
               <tbody>
                 {rows.map((r, i) => (
                   <tr key={r.key}>
-                    <td>
+                    <td data-label={t("inv.description")}>
                       <input
                         aria-label={`${t("inv.description")} ${i + 1}`}
                         maxLength={300}
@@ -494,7 +494,7 @@ function InvoiceEditor({
                         field={`lines.${i}.description`}
                       />
                     </td>
-                    <td>
+                    <td data-label={t("inv.quantity")}>
                       <input
                         aria-label={`${t("inv.quantity")} ${i + 1}`}
                         className="amount qty"
@@ -506,7 +506,7 @@ function InvoiceEditor({
                       />
                       <FieldError error={error} field={`lines.${i}.quantity`} />
                     </td>
-                    <td>
+                    <td data-label={t("inv.unitPrice")}>
                       <input
                         aria-label={`${t("inv.unitPrice")} ${i + 1}`}
                         className="amount"
@@ -517,7 +517,7 @@ function InvoiceEditor({
                         }
                       />
                     </td>
-                    <td>
+                    <td data-label={t("inv.vatCode")}>
                       <VatCodePicker
                         index={i}
                         codes={codes}
@@ -532,7 +532,7 @@ function InvoiceEditor({
                         field={`lines.${i}.vat_code_id`}
                       />
                     </td>
-                    <td>
+                    <td data-label={t("inv.revenue")}>
                       <AccountPicker
                         label={`${t("inv.revenue")} ${i + 1}`}
                         choices={income}
@@ -547,10 +547,18 @@ function InvoiceEditor({
                         field={`lines.${i}.revenue_account_id`}
                       />
                     </td>
-                    <td className="amount" data-testid={`net-${i + 1}`}>
+                    <td
+                      data-label={t("inv.net")}
+                      className="amount"
+                      data-testid={`net-${i + 1}`}
+                    >
                       {figures[i] ? money(figures[i].net) : ""}
                     </td>
-                    <td className="amount" data-testid={`vat-${i + 1}`}>
+                    <td
+                      data-label={t("inv.vat")}
+                      className="amount"
+                      data-testid={`vat-${i + 1}`}
+                    >
                       {figures[i] ? money(figures[i].vat) : ""}
                     </td>
                     <td>
@@ -576,10 +584,18 @@ function InvoiceEditor({
                   <th scope="row" colSpan={5}>
                     {t("inv.totals")}
                   </th>
-                  <td className="amount" data-testid="inv-net">
+                  <td
+                    data-label={t("inv.net")}
+                    className="amount"
+                    data-testid="inv-net"
+                  >
                     {money(sum("net"))}
                   </td>
-                  <td className="amount" data-testid="inv-vat">
+                  <td
+                    data-label={t("inv.vat")}
+                    className="amount"
+                    data-testid="inv-vat"
+                  >
                     {money(sum("vat"))}
                   </td>
                   <td />

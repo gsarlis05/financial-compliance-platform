@@ -22,7 +22,12 @@ from fcp.core.errors import NotFoundError, ValidationFailedError
 from fcp.core.export import book as export_book
 from fcp.modules.audit_log.api import record as audit
 from fcp.modules.identity.api import require_recent_auth
-from fcp.modules.tenancy.api import LegalEntity, get_entity, workspace_ctx
+from fcp.modules.tenancy.api import (
+    LegalEntity,
+    get_entity,
+    self_approval_allowed,
+    workspace_ctx,
+)
 
 from . import (
     accounts,
@@ -87,6 +92,7 @@ __all__ = [
     "create_system_draft",
     "dimension_list",
     "entry_vat_lines",
+    "finish_entry",
     "fiscal_year_list",
     "post_approved_document",
     "posted_dimension_totals",
@@ -241,6 +247,24 @@ def post_approved_document(
         entries.submit(ctx, entity_id, draft.id)
         entries.approve(ctx, entity_id, draft.id)
         return _posted(entries.post(ctx, entity_id, draft.id))
+
+
+def finish_entry(ctx: Any, entity_id: UUID, entry_id: UUID) -> JournalEntry:
+    """Take an entry as far as this person may: send it for approval, approve it, post it.
+
+    Each step is the ledger's own, with its permission, checks and audit record. The person who
+    prepared an entry stops at "sent for approval", unless the workspace is one-person.
+    """
+    state = JournalEntry.Status
+    with transaction.atomic():
+        entry = entries.get_entry(ctx, entity_id, entry_id, lock=True)
+        if entry.status in (state.DRAFT, state.REJECTED):
+            entry = entries.submit(ctx, entity_id, entry_id)
+            if not self_approval_allowed(ctx):
+                return entry
+        if entry.status == state.SUBMITTED:
+            entry = entries.approve(ctx, entity_id, entry_id)
+        return entries.post(ctx, entity_id, entry_id)
 
 
 def reverse_approved_document(

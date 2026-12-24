@@ -98,7 +98,7 @@ def test_responses_forbid_framing() -> None:
 
 
 def test_readyz_reports_unavailable_database() -> None:
-    with mock.patch("fcp.urls.connection.cursor", side_effect=DatabaseError("down")):
+    with mock.patch("fcp.core.http.probes.connection.cursor", side_effect=DatabaseError("down")):
         response = Client().get("/readyz")
     assert response.status_code == 503
     assert response.json()["database"] == "unreachable"

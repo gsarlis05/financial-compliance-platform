@@ -48,6 +48,7 @@ known-first-party = ["fcp", "tools"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR0913"]
+"tests_invoicepay/**" = ["S101", "PLR0913"]
 "**/migrations/*.py" = ["RUF012", "E501"]
 "**/models.py" = ["RUF012"]
 
@@ -94,6 +95,12 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "The platform never depends on the Invoicing & Payroll app built from it (ADR-0092)"
+type = "forbidden"
+source_modules = ["fcp.core", "fcp.modules", "fcp.settings", "fcp.urls", "fcp.api"]
+forbidden_modules = ["fcp.invoicepay"]
+
+[[tool.importlinter.contracts]]
 name = "The AI client never imports the ledger (ADR-0005: no write path)"
 type = "forbidden"
 source_modules = ["fcp.modules.ai"]
@@ -104,7 +111,7 @@ allow_indirect_imports = true
 python_version = "3.13"
 strict = true
 mypy_path = "src"
-files = ["src", "tests", "tools"]
+files = ["src", "tests", "tests_invoicepay", "tools"]
 plugins = ["mypy_django_plugin.main"]
 
 [[tool.mypy.overrides]]
@@ -142,7 +149,8 @@ dev = [
 [tool.coverage.run]
 branch = true
 source = ["fcp"]
-omit = ["*/fcp/wsgi.py", "*/fcp/asgi.py", "*/fcp/settings/dev.py"]
+omit = ["*/fcp/wsgi.py", "*/fcp/asgi.py", "*/fcp/settings/dev.py",
+        "*/fcp/invoicepay/*"]  # a separate app with its own test run, tests_invoicepay
 
 [tool.coverage.report]
 fail_under = 90

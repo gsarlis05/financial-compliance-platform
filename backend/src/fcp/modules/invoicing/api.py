@@ -20,7 +20,11 @@ from fcp.modules.tenancy.api import workspace_ctx
 from . import pdf, services
 from .models import Invoice
 
-__all__ = ["router"]
+__all__ = ["Invoice", "SettingsInput", "invoice_list", "router", "save_invoice_settings"]
+
+SettingsInput = services.SettingsInput
+invoice_list = services.listing
+save_invoice_settings = services.save_settings
 
 router = Router(tags=["invoicing"])
 BASE = "/w/{slug}/entities/{uuid:entity_id}"

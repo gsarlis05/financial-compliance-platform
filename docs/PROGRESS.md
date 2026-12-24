@@ -7,7 +7,21 @@ The single place to see where implementation stands. It is updated with every PR
 depends on a chat session. Until 2026-11-16 branches were stacked (each PR targeted the previous one); since the
 consolidation every new PR targets `main`.
 
-## Status (updated 2026-12-09)
+## Status (updated 2026-12-24)
+
+**Invoicing & Payroll: a separate app** (2026-12-24, owner request; ADR-0092;
+[guide](user-guide/invoicing-and-payroll-app.md)):
+- **What it is:** one app for invoices and payroll, for laptops and phones, with its own address,
+  database, sign-ins and screens. It uses the platform's engines through their public interfaces,
+  so the payroll rates, VAT codes and posting rules exist once.
+- **Flow:** company set up in one step; invoice to PDF to recorded payment; employee to pay run to
+  payslips to salaries paid; reports as PDF, Excel and CSV; English and Greek.
+- **Checked:** the whole flow in a real browser at 1280 px and 390 px (no sideways scroll, no
+  errors), its own backend and front-end tests, and the platform's tests.
+- **Not checked:** installing it with Docker (`scripts/local/invoicepay.sh`), and with it the
+  Keycloak sign-in. Container images could not be downloaded in the development environment.
+- **Open for the owner:** hosting, which use on a phone needs; professional verification of the
+  payroll rates; the questions in #312 (audience, e-mailing reports, more Excel exports).
 
 **M9-7: screens, live checks and the Milestone 9 report** (2026-12-09, #320;
 [report](milestone-9-report.md)):

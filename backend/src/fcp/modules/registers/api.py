@@ -37,6 +37,7 @@ __all__ = [
     "DueStatus",
     "OpenItem",
     "add_counterparty",
+    "allocate",
     "business_days",
     "commitment_flows_between",
     "counterparty_list",
@@ -54,6 +55,7 @@ __all__ = [
 OpenItem = services.OpenItem
 CounterpartyInput = services.CounterpartyInput
 add_counterparty = services.create_counterparty
+allocate = services.allocate
 counterparty_list = services.list_counterparties
 open_items = services.open_items
 commitment_flows_between = commitments.flows

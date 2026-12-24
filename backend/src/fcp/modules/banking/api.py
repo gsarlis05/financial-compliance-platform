@@ -26,11 +26,15 @@ from .parsers import DATE_FORMATS, ENCODINGS, MAX_BYTES
 __all__: list[str] = [
     "BankAccountStatus",
     "active_bank_account",
+    "add_bank_account",
     "bank_account_iban",
     "reconciliation_status",
     "router",
     "valid_iban",
 ]
+
+
+add_bank_account = services.create_account
 
 
 @dataclass(frozen=True)

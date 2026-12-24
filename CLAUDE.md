@@ -29,5 +29,6 @@ repository owner is the product owner and approves scope, merges and anything ou
 | Plan, specs, ADRs | `docs/MASTER-PLAN.md`, `docs/planning/`, `docs/adr/` |
 | Backend (Django, modular monolith) | `backend/src/fcp/` (`core/`, `modules/<name>/api.py` public interface) |
 | Frontend (React + TypeScript) | `frontend/src/` |
+| Invoicing & Payroll app (separate app, same engines; ADR-0092) | `backend/src/fcp/invoicepay/`, `backend/tests_invoicepay/`, `frontend/invoicepay/`, `deploy/invoicepay/` |
 | Local services, IaC | `compose.yaml`, `infra/` (Terraform, never applied) |
 | Commands | `make help` (dev, test, lint, security, demo, container-smoke, e2e-ui, ops-checks) |

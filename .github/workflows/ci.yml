@@ -91,6 +91,11 @@ jobs:
           docker logs clamav | tail -20; docker logs s3 | tail -20; exit 1
       - name: Tests with coverage gate
         run: uv run pytest --cov --cov-report=term --cov-report=xml
+      - name: Invoicing & Payroll app (ADR-0092), on its own database and modules
+        run: |
+          export DJANGO_SETTINGS_MODULE=fcp.invoicepay.settings.test
+          uv run python manage.py makemigrations --check --dry-run
+          uv run pytest tests_invoicepay
       - name: Money library requires 100% branch coverage (AC-M0-7)
         run: uv run coverage report --include='*/fcp/core/money/*' --fail-under=100
       - name: Dependency audit
@@ -113,6 +118,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm build:invoicepay
       - name: Dependency audit (high and critical block)
         run: pnpm audit --audit-level high
 

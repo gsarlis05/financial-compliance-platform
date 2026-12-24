@@ -13,7 +13,10 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -f "$CA_SECRET" ]; then export NODE_EXTRA_CA_CERTS="$CA_SECRET" npm_config_cafile="$CA_SECRET"; fi; \
     npm install -g pnpm@10.28.0 --no-fund --no-audit && pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm build
+# APP=invoicepay builds the Invoicing & Payroll app instead of the platform (ADR-0092).
+ARG APP=platform
+RUN if [ "$APP" = invoicepay ]; then pnpm build:invoicepay && mv dist-invoicepay dist; \
+    else pnpm build; fi
 
 FROM nginxinc/nginx-unprivileged:1.29.8-alpine AS runtime
 COPY --from=build /app/dist /usr/share/nginx/html

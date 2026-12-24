@@ -1,0 +1,121 @@
+# The Invoicing & Payroll app on the owner's own computer (ADR-0092), separate from the platform:
+# its own containers, database, sign-ins and ports, so both can run at the same time. Started by
+# scripts/local/invoicepay.sh, which writes the secrets to deploy/invoicepay/.env (never
+# committed). Every port binds to 127.0.0.1 only.
+#   http://localhost:8090  the app       http://localhost:8081  sign-in (Keycloak)
+#   http://localhost:8026  the emails it sends (Mailpit; nothing leaves the computer)
+name: invoicepay
+
+x-app: &app
+  image: invoicepay-backend:local
+  read_only: true
+  tmpfs: ["/tmp"]
+  restart: unless-stopped
+  environment: &app-env
+    DJANGO_SETTINGS_MODULE: fcp.invoicepay.settings.local
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+    CSRF_TRUSTED_ORIGINS: http://localhost:8090
+    POSTGRES_HOST: postgres
+    INVOICEPAY_DB: invoicepay
+    POSTGRES_APP_USER: fcp_app
+    POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
+    OIDC_ISSUER: http://localhost:8081/realms/fcp
+    OIDC_METADATA_URL: http://keycloak:8080/realms/fcp/.well-known/openid-configuration
+    OIDC_CLIENT_ID: fcp-backend
+    OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+    OIDC_REDIRECT_URI: http://localhost:8090/auth/callback
+    OIDC_POST_LOGOUT_REDIRECT_URI: http://localhost:8090/
+    SMTP_HOST: mail
+    SMTP_PORT: "1025"
+    APP_URL: http://localhost:8090
+  depends_on:
+    postgres: {condition: service_healthy}
+
+services:
+  postgres:
+    image: postgres:17.11
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: invoicepay
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_OWNER_PASSWORD: ${POSTGRES_OWNER_PASSWORD}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+    volumes:
+      - "pgdata:/var/lib/postgresql/data"
+      - "../local/postgres/01-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro"
+      - "../../scripts/db/create_roles.sql:/fcp/create_roles.sql:ro"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d invoicepay"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  keycloak:
+    image: keycloak/keycloak:26.8.1
+    restart: unless-stopped
+    command: ["start", "--import-realm", "--http-enabled=true", "--health-enabled=true",
+              "--hostname=http://localhost:8081", "--hostname-backchannel-dynamic=true"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      FCP_OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+    ports: ["127.0.0.1:8081:8080"]
+    volumes: ["./keycloak:/opt/keycloak/data/import:ro"]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  mail:
+    image: axllent/mailpit:v1.33.0
+    restart: unless-stopped
+    ports: ["127.0.0.1:8026:8025"]
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    environment:
+      <<: *app-env
+      DB_ROLE: owner
+      POSTGRES_OWNER_USER: fcp_owner
+      POSTGRES_OWNER_PASSWORD: ${POSTGRES_OWNER_PASSWORD}
+    healthcheck: {disable: true}
+
+  api:
+    <<: *app
+    command: ["gunicorn", "-c", "gunicorn.conf.py", "fcp.invoicepay.wsgi"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+
+  jobs:
+    <<: *app
+    command: ["/bin/sh", "/fcp/jobs.sh"]
+    environment:
+      <<: *app-env
+      POSTGRES_OWNER_USER: fcp_owner
+      POSTGRES_OWNER_PASSWORD: ${POSTGRES_OWNER_PASSWORD}
+    volumes: ["./jobs.sh:/fcp/jobs.sh:ro"]
+    healthcheck: {disable: true}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  web:
+    image: invoicepay-web:local
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:uid=101,gid=101", "/etc/nginx/conf.d:uid=101,gid=101"]
+    environment:
+      API_UPSTREAM: http://api:8000
+      IDP_ORIGIN: http://localhost:8081
+      FORWARDED_PROTO: http
+    ports: ["127.0.0.1:8090:8080"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
