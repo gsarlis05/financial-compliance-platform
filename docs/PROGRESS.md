@@ -7,7 +7,17 @@ The single place to see where implementation stands. It is updated with every PR
 depends on a chat session. Until 2026-11-16 branches were stacked (each PR targeted the previous one); since the
 consolidation every new PR targets `main`.
 
-## Status (updated 2026-12-09)
+## Status (updated 2026-12-24)
+
+**Milestone 10 brief proposed** (2026-12-24, epic #85;
+[brief 29](planning/29-milestone-10-brief.md)), awaiting the owner's answers to D1–D6:
+- **Scope:** the corporate tax computation of an actual year (adjustments with sources or
+  evidence, losses by year, sign-off, tax journals, automatic payment matching), provisional tax,
+  SDC, the IR4 layout and statutory financial statements with notes.
+- **Already built:** projections already use the corporate tax rule sets.
+- **Sources:** primary sources are to come from the owner as PDFs.
+- **Carried over:** M9-3, the official VAT examples (#316), moves to M10, still blocked on the
+  VAT guide. Milestone 9's epic (#84) is closed.
 
 **M9-7: screens, live checks and the Milestone 9 report** (2026-12-09, #320;
 [report](milestone-9-report.md)):
